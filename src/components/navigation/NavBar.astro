@@ -9,6 +9,7 @@ const items = [
   { label: 'buildher', href: '/buildher/' },
   { label: 'about us', href: '/about-us/' },
   { label: 'join', href: '/join/' },
+  { label: 'giving week', href: '/giving-week/' },
 ];
 ---
 
@@ -23,7 +24,7 @@ const items = [
         <div class="nav-bar-item">
           <a
             href={item.href}
-            class:list={['nav-bar-link', { 'nav-bar-link--join': item.label === 'join' }]}
+            class:list={['nav-bar-link', { 'nav-bar-link--join': item.label === 'join', 'nav-bar-link--give': item.label === 'giving week' }]}
           >
             {item.label}
           </a>
@@ -123,6 +124,16 @@ const items = [
       transparent 92%
     );
   }
+  /* Giving week: a filled ink button with sun type, so it reads as the call to action. */
+  .nav-bar-link--give {
+    padding: 10px 18px 12px;
+    background: var(--cseed-ink);
+    color: var(--cseed-sun);
+  }
+  :global(.is-on-dark) .nav-bar-link--give {
+    background: var(--cseed-sun);
+    color: var(--cseed-ink);
+  }
   .nav-bar :global(.nav-bar-rule) {
     position: absolute;
     left: 0;
@@ -167,6 +178,9 @@ const items = [
     }
     :global(html[data-responsive]) .nav-bar-logo {
       width: 72px;
+    }
+    :global(html[data-responsive]) .nav-bar-link--give {
+      padding: 8px 12px 10px;
     }
     :global(html[data-responsive]) .nav-bar-link {
       font-size: 24px;

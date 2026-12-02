@@ -68,6 +68,17 @@ export const SEO_PAGES: Record<string, PageSEO> = {
       'Apply to join cseed, a community for University of Washington student builders. Open to all majors at UW Seattle, Bothell, and Tacoma. Build with us.',
     label: 'Join cseed',
   },
+  '/giving-week/': {
+    title: 'cseed | giving week',
+    description:
+      'Become a Friend of cseed this giving week. Help Seattle student builders with tools, programs, and mentorship. Give by Zelle, ACH transfer, or check.',
+    label: 'Giving week',
+    images: [
+      '/images/giving-week/event.webp',
+      '/images/giving-week/builders.webp',
+      '/images/giving-week/hardware.webp',
+    ],
+  },
   '/code-of-conduct/': {
     title: 'cseed | code of conduct',
     description:

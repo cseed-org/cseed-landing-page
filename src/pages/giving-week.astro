@@ -1,0 +1,518 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import Reveal from '../components/core/Reveal.astro';
+
+/* Giving week 2026 landing page, modeled on the "Friends of cseed" pamphlet
+   (cseed-giving-week-general.pdf): same copy and order, with Zelle added as the
+   primary way to give. */
+const ZELLE_ID = 'cseed-foundation';
+const EMAIL = 'partnerships@cseed.co';
+
+const STATS = [
+  { value: '1,200+', label: 'members' },
+  { value: '300+', label: 'projects built' },
+  { value: '<4', label: 'years old' },
+  { value: '5', label: 'programs' },
+];
+
+const GIFT_USES = [
+  {
+    title: 'tools to build with',
+    body: 'Hardware and software for buildspace, where ~60 students each cohort bring <b>passion projects</b> to life.',
+  },
+  {
+    title: 'community programs',
+    body: 'Rooms, food, and mentors for general events, <b>buildher, creator series, and saturdays</b>.',
+  },
+  {
+    title: 'bring the world to seattle',
+    body: 'Flying in <b>creators, founders, and engineers</b> to meet and mentor Seattle’s student builders.',
+  },
+];
+---
+
+<PageLayout title="cseed | giving week" compactFooter responsive>
+  <div class="gw-shrink">
+    <div class="gw-top-space"></div>
+
+    <header class="gw-head">
+      <Reveal><div class="t-eyebrow">friends of cseed · giving week 2026</div></Reveal>
+      <Reveal delay={120}>
+        <h1 class="t-serif gw-title">
+          good people. <span class="gw-mark">curious ideas.</span>
+        </h1>
+      </Reveal>
+      <Reveal delay={240}>
+        <div class="gw-head-row">
+          <p class="gw-sub">a place for your next <em>what if.</em></p>
+          <a class="gw-cta" href="#give">give with zelle <span aria-hidden="true">↓</span></a>
+        </div>
+      </Reveal>
+    </header>
+
+    <Reveal mode="fade" delay={200}>
+      <div class="gw-photos">
+        <img class="gw-photo gw-photo--event" src="/images/giving-week/event.webp" alt="A packed room of cseed members at a general event" width="1600" height="1066" />
+        <img class="gw-photo gw-photo--builders" src="/images/giving-week/builders.webp" alt="Two cseed members smiling over their laptops" width="1600" height="1066" loading="lazy" />
+        <img class="gw-photo gw-photo--hardware" src="/images/giving-week/hardware.webp" alt="Hands wiring a hardware project on a breadboard" width="1600" height="1066" loading="lazy" />
+      </div>
+    </Reveal>
+
+    <div class="gw-stats">
+      {
+        STATS.map((s, i) => (
+          <Reveal delay={i * 100}>
+            <div class="gw-stat">
+              <span class="gw-stat-value">{s.value}</span>
+              <span class="t-eyebrow t-eyebrow-sm">{s.label}</span>
+            </div>
+          </Reveal>
+        ))
+      }
+    </div>
+
+    <section class="gw-story">
+      <Reveal>
+        <div class="gw-thanks">
+          <h2 class="gw-h2">thank you for taking a few minutes to learn about cseed.</h2>
+          <p>
+            We bring curious people together to build, design, and try something new. All
+            experience levels welcome. In less than four years, that has grown into one of the{" "}
+            <b>largest student-led builder communities in Seattle</b>.
+          </p>
+          <p>
+            This giving week, we’re inviting friends, family, and neighbors to become{" "}
+            <b>Friends of cseed</b>, so more people have the resources, mentorship, and community
+            to turn an idea into something real.
+          </p>
+        </div>
+      </Reveal>
+      <Reveal delay={150}>
+        <div class="gw-uses">
+          <div class="t-eyebrow">where your gift goes</div>
+          <ol>
+            {
+              GIFT_USES.map((u, i) => (
+                <li>
+                  <span class="gw-use-num">{i + 1}</span>
+                  <div>
+                    <h3>{u.title}</h3>
+                    <p set:html={u.body} />
+                  </div>
+                </li>
+              ))
+            }
+          </ol>
+        </div>
+      </Reveal>
+    </section>
+
+    <section class="gw-give" id="give">
+      <div class="gw-give-tier">
+        <div class="t-eyebrow t-eyebrow-sm">friends of cseed</div>
+        <div class="gw-amount">$500</div>
+      </div>
+      <div class="gw-give-pitch">
+        <h2 class="gw-h2">become a friend of cseed.</h2>
+        <p>
+          Every gift counts toward our goal of <b>$30,000 by March 31, 2027</b> for the next
+          year of student builders in Seattle.
+        </p>
+      </div>
+      <div class="gw-give-how">
+        <div class="t-eyebrow t-eyebrow-sm">how to give</div>
+        <div class="gw-zelle">
+          <img
+            class="gw-qr"
+            src="/images/giving-week/zelle-qr.gif"
+            alt={`Zelle QR code for ${ZELLE_ID}`}
+            width="371"
+            height="371"
+          />
+          <div class="gw-zelle-info">
+            <div class="gw-zelle-label">Zelle</div>
+            <button class="gw-zelle-id" type="button" data-copy={ZELLE_ID} aria-label={`Copy Zelle ID ${ZELLE_ID}`}>
+              <span>{ZELLE_ID}</span>
+              <span class="gw-copy-state" data-copy-state>copy</span>
+            </button>
+            <p class="gw-zelle-hint">
+              Scan with your phone’s camera, or open Zelle in your bank app and send to{" "}
+              <b>{ZELLE_ID}</b>.
+            </p>
+          </div>
+        </div>
+        <p class="gw-alt">
+          Prefer <b>ACH transfer</b> or <b>check</b>? Make it out to CSEED Foundation and email{" "}
+          <a href={`mailto:${EMAIL}`}><b>{EMAIL}</b></a> for details. Giving by check? We’d love to
+          pick it up and thank you in person.
+        </p>
+      </div>
+    </section>
+
+    <p class="gw-fine">
+      <b>CSEED Foundation is not yet a 501(c)(3) tax-exempt organization, and gifts are not
+      tax-deductible at this time.</b> We are a Washington nonprofit corporation and our 501(c)(3)
+      status is pending.
+    </p>
+
+    <div class="gw-sign">
+      <span>cseed.co · <a href={`mailto:${EMAIL}`}>{EMAIL}</a></span>
+      <span class="gw-sign-line">come as you are. make something yours.</span>
+    </div>
+
+    <div style="height:200px"></div>
+  </div>
+</PageLayout>
+
+<script>
+  document.querySelectorAll<HTMLButtonElement>('[data-copy]').forEach((btn) => {
+    const state = btn.querySelector<HTMLElement>('[data-copy-state]');
+    btn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(btn.dataset.copy ?? '');
+        if (state) state.textContent = 'copied!';
+      } catch {
+        if (state) state.textContent = 'select & copy';
+      }
+      setTimeout(() => state && (state.textContent = 'copy'), 2000);
+    });
+  });
+</script>
+
+<style>
+  /* Same 85% rendering as the about page. */
+  .gw-shrink {
+    zoom: 0.85;
+    width: var(--canvas-width);
+    margin-inline: auto;
+    --gw-pad: 100px;
+  }
+  .gw-top-space {
+    height: 200px;
+  }
+  .gw-head,
+  .gw-photos,
+  .gw-stats,
+  .gw-story,
+  .gw-fine,
+  .gw-sign {
+    margin-inline: var(--gw-pad);
+  }
+  .gw-title {
+    margin-top: 36px;
+    font-size: 170px;
+    line-height: 1.02;
+  }
+  .gw-mark {
+    padding: 0 14px;
+    margin: 0 -6px;
+    background: linear-gradient(transparent 38%, var(--cseed-sun) 38%, var(--cseed-sun) 94%, transparent 94%);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  .gw-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+    margin-top: 28px;
+  }
+  .gw-sub {
+    margin: 0;
+    font: 300 44px/1.2 var(--font-body);
+    color: var(--text-muted);
+  }
+  .gw-cta {
+    display: inline-flex;
+    align-items: center;
+    gap: 16px;
+    padding: 22px 40px;
+    background: var(--cseed-ink);
+    color: var(--cseed-sun);
+    font: 400 36px/1 var(--font-display);
+    text-decoration: none;
+    transition: transform var(--dur-hover) var(--ease-soft), background var(--dur-hover) var(--ease-soft);
+  }
+  .gw-cta:hover {
+    transform: translateY(-3px);
+  }
+
+  .gw-photos {
+    margin-top: 70px;
+    display: grid;
+    grid-template-columns: 1.7fr 1fr 1fr;
+    gap: 22px;
+    height: 720px;
+  }
+  .gw-photo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .gw-photo--builders {
+    object-position: 62% 50%;
+  }
+  .gw-photo--hardware {
+    object-position: 80% 50%;
+  }
+
+  .gw-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 44px 0 40px;
+    border-bottom: 1.5px solid var(--cseed-ink);
+  }
+  .gw-stat {
+    display: flex;
+    align-items: baseline;
+    gap: 20px;
+  }
+  .gw-stat-value {
+    font: 400 64px/1 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  .gw-story {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 110px;
+    padding-top: 80px;
+  }
+  .gw-h2 {
+    margin: 0;
+    font: 400 64px/1.12 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .gw-thanks .gw-h2 {
+    max-width: 860px;
+  }
+  .gw-thanks p,
+  .gw-uses p,
+  .gw-give p {
+    font: 400 28px/1.6 var(--font-body);
+    margin: 28px 0 0;
+  }
+  .gw-thanks b,
+  .gw-uses b,
+  .gw-give b {
+    font-weight: 600;
+  }
+  .gw-uses ol {
+    list-style: none;
+    margin: 26px 0 0;
+    padding: 0;
+  }
+  .gw-uses li {
+    display: grid;
+    grid-template-columns: 70px 1fr;
+    padding: 34px 0;
+    border-top: 1.5px solid rgba(0, 0, 0, 0.35);
+  }
+  .gw-use-num {
+    font: 400 40px/1.2 var(--font-display);
+  }
+  .gw-uses h3 {
+    margin: 0;
+    font: 400 44px/1.2 var(--font-display);
+  }
+  .gw-uses li p {
+    margin-top: 8px;
+  }
+
+  .gw-give {
+    margin: 90px var(--gw-pad) 0;
+    padding: 80px 70px;
+    background: var(--cseed-sun);
+    display: grid;
+    grid-template-columns: auto 1fr 1.45fr;
+    column-gap: 0;
+    scroll-margin-top: 140px;
+  }
+  .gw-give > div {
+    padding: 0 60px;
+  }
+  .gw-give > div + div {
+    border-left: 1.5px solid rgba(0, 0, 0, 0.45);
+  }
+  .gw-give-tier {
+    padding-left: 0 !important;
+  }
+  .gw-amount {
+    margin-top: 18px;
+    font: 400 190px/1 var(--font-display);
+    letter-spacing: -0.04em;
+  }
+  .gw-zelle {
+    margin-top: 30px;
+    display: flex;
+    gap: 36px;
+    align-items: center;
+  }
+  .gw-qr {
+    flex: none;
+    width: 230px;
+    height: 230px;
+    background: #fff;
+    padding: 12px;
+    image-rendering: pixelated;
+  }
+  .gw-zelle-label {
+    font: 400 52px/1 var(--font-display);
+  }
+  .gw-zelle-id {
+    white-space: nowrap;
+    margin-top: 18px;
+    display: inline-flex;
+    align-items: center;
+    gap: 22px;
+    padding: 16px 22px;
+    border: 1.5px solid var(--cseed-ink);
+    background: rgba(255, 255, 255, 0.55);
+    font: 500 30px/1 var(--font-body);
+    color: var(--cseed-ink);
+    cursor: pointer;
+    transition: background var(--dur-quick) var(--ease-soft);
+  }
+  .gw-zelle-id:hover {
+    background: #fff;
+  }
+  .gw-copy-state {
+    font: 400 18px/1 var(--font-body);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    padding: 8px 12px;
+    background: var(--cseed-ink);
+    color: var(--cseed-sun);
+  }
+  .gw-give .gw-zelle-hint {
+    font-size: 24px;
+    line-height: 1.5;
+    margin-top: 18px;
+  }
+  .gw-give .gw-alt {
+    margin-top: 34px;
+    padding-top: 26px;
+    border-top: 1px solid rgba(0, 0, 0, 0.3);
+    font-size: 24px;
+  }
+  .gw-alt a {
+    color: inherit;
+  }
+
+  .gw-fine {
+    margin-top: 40px;
+    font: 400 22px/1.55 var(--font-body);
+    color: var(--text-muted);
+  }
+  .gw-fine b {
+    color: var(--cseed-ink);
+    font-weight: 600;
+  }
+  .gw-sign {
+    margin-top: 40px;
+    padding-top: 30px;
+    border-top: 1.5px solid rgba(0, 0, 0, 0.35);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font: 400 24px/1.4 var(--font-body);
+    color: var(--text-muted);
+  }
+  .gw-sign a {
+    color: inherit;
+  }
+  .gw-sign-line {
+    font: 400 34px/1.2 var(--font-display);
+    color: var(--cseed-ink);
+  }
+
+  /* ---------- Mobile canvas (780px, phones and tablets) ---------- */
+  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
+    .gw-shrink {
+      zoom: 1;
+      width: auto;
+      --gw-pad: 40px;
+    }
+    .gw-top-space {
+      height: 150px;
+    }
+    .gw-title {
+      font-size: 96px;
+    }
+    .gw-head-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 36px;
+    }
+    .gw-sub {
+      font-size: 36px;
+    }
+    .gw-cta {
+      font-size: 34px;
+    }
+    .gw-photos {
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 420px 300px;
+      height: auto;
+      gap: 14px;
+    }
+    .gw-photo--event {
+      grid-column: 1 / -1;
+    }
+    .gw-stats {
+      grid-template-columns: 1fr 1fr;
+      row-gap: 30px;
+    }
+    .gw-stat-value {
+      font-size: 60px;
+    }
+    .gw-story {
+      grid-template-columns: 1fr;
+      row-gap: 80px;
+    }
+    .gw-h2 {
+      font-size: 58px;
+    }
+    .gw-thanks p,
+    .gw-uses p,
+    .gw-give p {
+      font-size: 30px;
+    }
+    .gw-give {
+      grid-template-columns: 1fr;
+      padding: 56px 40px;
+      row-gap: 48px;
+    }
+    .gw-give > div {
+      padding: 0 !important;
+    }
+    .gw-give > div + div {
+      border-left: 0;
+      border-top: 1.5px solid rgba(0, 0, 0, 0.45);
+      padding-top: 48px !important;
+    }
+    .gw-amount {
+      font-size: 150px;
+    }
+    .gw-zelle {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+    .gw-qr {
+      width: 280px;
+      height: 280px;
+    }
+    .gw-give .gw-zelle-hint,
+    .gw-give .gw-alt {
+      font-size: 28px;
+    }
+    .gw-fine {
+      font-size: 24px;
+    }
+    .gw-sign {
+      flex-direction: column;
+      gap: 20px;
+    }
+  }
+</style>
