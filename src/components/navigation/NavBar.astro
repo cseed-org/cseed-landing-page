@@ -9,7 +9,7 @@ const items = [
   { label: 'buildher', href: '/buildher/' },
   { label: 'about us', href: '/about-us/' },
   { label: 'join', href: '/join/' },
-  { label: 'giving week', href: '/giving-week/' },
+  { label: 'giving month', href: '/giving-week/' },
 ];
 ---
 
@@ -18,8 +18,8 @@ const items = [
     <img class="nav-bar-logo" src="/images/cseed-logo.png" alt="cseed" width="69" height="16" />
     <img class="nav-bar-logo nav-bar-logo--white" src="/images/cseed-logo-white.png" alt="" aria-hidden="true" width="69" height="16" />
   </a>
-  <!-- Phones: giving week stays in the bar; the other links fold into the menu. -->
-  <a class="nav-bar-link nav-bar-link--give nav-bar-give-mobile" href="/giving-week/">giving week</a>
+  <!-- Phones: giving month stays in the bar; the other links fold into the menu. -->
+  <a class="nav-bar-link nav-bar-link--give nav-bar-give-mobile" href="/giving-week/">giving month</a>
   <button
     type="button"
     class="nav-bar-toggle"
@@ -32,10 +32,10 @@ const items = [
   <div class="nav-bar-items" id="nav-bar-menu">
     {
       items.map((item) => (
-        <div class:list={['nav-bar-item', { 'nav-bar-item--give': item.label === 'giving week' }]}>
+        <div class:list={['nav-bar-item', { 'nav-bar-item--give': item.label === 'giving month' }]}>
           <a
             href={item.href}
-            class:list={['nav-bar-link', { 'nav-bar-link--join': item.label === 'join', 'nav-bar-link--give': item.label === 'giving week' }]}
+            class:list={['nav-bar-link', { 'nav-bar-link--give': item.label === 'giving month' }]}
           >
             {item.label}
           </a>
@@ -109,9 +109,6 @@ const items = [
   :global(.is-on-dark) .nav-bar-link {
     color: var(--cseed-white);
   }
-  :global(.is-on-dark) .nav-bar-link--join {
-    background: none;
-  }
   :global(.is-on-dark) .nav-bar :global(.nav-bar-rule) {
     background: rgba(255, 255, 255, 0.4) !important;
   }
@@ -156,9 +153,11 @@ const items = [
       opacity: 0.45;
     }
   }
-  .nav-bar-link--join {
+  /* Giving month: black type on a yellow highlight, so it reads as the call to action. */
+  .nav-bar-link--give {
     padding: 0 8px;
     margin: 0 -8px;
+    color: var(--cseed-ink);
     background: linear-gradient(
       transparent 42%,
       var(--cseed-sun) 42%,
@@ -166,15 +165,11 @@ const items = [
       transparent 92%
     );
   }
-  /* Giving week: a filled ink button with sun type, so it reads as the call to action. */
-  .nav-bar-link--give {
-    padding: 10px 18px 12px;
-    background: var(--cseed-ink);
+  /* Over a dark hero (buildspace's galaxy), the highlight would leave the tops of the
+     letters black on black, so it turns to sun-yellow type instead. */
+  :global(.is-on-dark) .nav-bar:not(.is-open) .nav-bar-link--give {
+    background: none;
     color: var(--cseed-sun);
-  }
-  :global(.is-on-dark) .nav-bar-link--give {
-    background: var(--cseed-sun);
-    color: var(--cseed-ink);
   }
   .nav-bar :global(.nav-bar-rule) {
     position: absolute;
@@ -223,10 +218,7 @@ const items = [
     :global(html[data-responsive]) .nav-bar-link {
       font-size: 34px;
     }
-    :global(html[data-responsive]) .nav-bar-link--give {
-      padding: 10px 18px 12px;
-    }
-    /* giving week stays in the bar, next to the menu button. */
+    /* giving month stays in the bar, next to the menu button. */
     :global(html[data-responsive]) .nav-bar-give-mobile {
       display: inline-block;
       margin-left: auto;
@@ -315,12 +307,6 @@ const items = [
     :global(html[data-responsive]) .nav-bar-items .nav-bar-link::after {
       content: none;
     }
-    /* join keeps its yellow highlight, sized to the word rather than the whole row. */
-    :global(html[data-responsive]) .nav-bar-items .nav-bar-link--join {
-      width: auto;
-      margin: 28px 0 28px -8px;
-      padding: 0 8px;
-    }
 
     /* Over a dark hero the bar is see-through with white type; once the menu opens it
        turns solid again so the list is readable. */
@@ -335,18 +321,6 @@ const items = [
     }
     :global(html[data-responsive]) :global(.is-on-dark) .nav-bar.is-open .nav-bar-link {
       color: var(--text-body);
-    }
-    :global(html[data-responsive]) :global(.is-on-dark) .nav-bar.is-open .nav-bar-link--give {
-      background: var(--cseed-ink);
-      color: var(--cseed-sun);
-    }
-    :global(html[data-responsive]) :global(.is-on-dark) .nav-bar.is-open .nav-bar-link--join {
-      background: linear-gradient(
-        transparent 42%,
-        var(--cseed-sun) 42%,
-        var(--cseed-sun) 92%,
-        transparent 92%
-      );
     }
     :global(html[data-responsive]) :global(.is-on-dark) .nav-bar-toggle {
       color: var(--cseed-white);

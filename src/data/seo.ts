@@ -69,10 +69,10 @@ export const SEO_PAGES: Record<string, PageSEO> = {
     label: 'Join cseed',
   },
   '/giving-week/': {
-    title: 'cseed | giving week',
+    title: 'cseed | giving month',
     description:
-      'Become a Friend of cseed this giving week. Help Seattle student builders with tools, programs, and mentorship. Give by Zelle, ACH transfer, or check.',
-    label: 'Giving week',
+      'Become a Friend of cseed this giving month. Help Seattle student builders with tools, programs, and mentorship. Give by Zelle, ACH transfer, or check.',
+    label: 'Giving month',
     images: [
       '/images/giving-week/event.webp',
       '/images/giving-week/builders.webp',

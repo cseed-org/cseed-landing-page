@@ -2,7 +2,7 @@
 import PageLayout from '../layouts/PageLayout.astro';
 import Reveal from '../components/core/Reveal.astro';
 
-/* Giving week 2026 landing page, modeled on the "Friends of cseed" pamphlet
+/* Giving month 2026 landing page, modeled on the "Friends of cseed" pamphlet
    (cseed-giving-week-general.pdf): same copy and order, with Zelle added as the
    primary way to give. */
 const ZELLE_ID = 'cseed-foundation';
@@ -31,12 +31,12 @@ const GIFT_USES = [
 ];
 ---
 
-<PageLayout title="cseed | giving week" compactFooter responsive>
+<PageLayout title="cseed | giving month" compactFooter responsive>
   <div class="gw-shrink">
     <div class="gw-top-space"></div>
 
     <header class="gw-head">
-      <Reveal><div class="t-eyebrow">friends of cseed · giving week 2026</div></Reveal>
+      <Reveal><div class="t-eyebrow">friends of cseed · giving month 2026</div></Reveal>
       <Reveal delay={120}>
         <h1 class="t-serif gw-title">
           good people. <span class="gw-mark">curious ideas.</span>
@@ -45,7 +45,7 @@ const GIFT_USES = [
       <Reveal delay={240}>
         <div class="gw-head-row">
           <p class="gw-sub">a place for your next <em>what if.</em></p>
-          <a class="gw-cta" href="#give">give with zelle <span aria-hidden="true">↓</span></a>
+          <a class="gw-cta" href="#give">give with zelle</a>
         </div>
       </Reveal>
     </header>
@@ -81,7 +81,7 @@ const GIFT_USES = [
             <b>largest student-led builder communities in Seattle</b>.
           </p>
           <p>
-            This giving week, we’re inviting friends, family, and neighbors to become{" "}
+            This giving month, we’re inviting friends, family, and neighbors to become{" "}
             <b>Friends of cseed</b>, so more people have the resources, mentorship, and community
             to turn an idea into something real.
           </p>

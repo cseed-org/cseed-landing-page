@@ -2,7 +2,6 @@
 export const TEAM: { name: string; photo: string }[] = [
   ['Leonard Paya', 'leonard.jpg'],
   ['Angela Wu', 'angela-wu'],
-  ['Ishaan Awasthi', 'ishaan-awasthi'],
   ['Shiloh Dhasan', 'shiloh-dhasan'],
   ['Talal Kheiry', 'talal-kheiry'],
   ['Angela Yang', 'angela-yang'],
