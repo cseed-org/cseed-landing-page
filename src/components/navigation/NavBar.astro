@@ -18,10 +18,21 @@ const items = [
     <img class="nav-bar-logo" src="/images/cseed-logo.png" alt="cseed" width="69" height="16" />
     <img class="nav-bar-logo nav-bar-logo--white" src="/images/cseed-logo-white.png" alt="" aria-hidden="true" width="69" height="16" />
   </a>
-  <div class="nav-bar-items">
+  <!-- Phones: giving week stays in the bar; the other links fold into the menu. -->
+  <a class="nav-bar-link nav-bar-link--give nav-bar-give-mobile" href="/giving-week/">giving week</a>
+  <button
+    type="button"
+    class="nav-bar-toggle"
+    aria-expanded="false"
+    aria-controls="nav-bar-menu"
+    aria-label="Open menu"
+  >
+    <span class="nav-bar-toggle-lines" aria-hidden="true"></span>
+  </button>
+  <div class="nav-bar-items" id="nav-bar-menu">
     {
       items.map((item) => (
-        <div class="nav-bar-item">
+        <div class:list={['nav-bar-item', { 'nav-bar-item--give': item.label === 'giving week' }]}>
           <a
             href={item.href}
             class:list={['nav-bar-link', { 'nav-bar-link--join': item.label === 'join', 'nav-bar-link--give': item.label === 'giving week' }]}
@@ -34,6 +45,37 @@ const items = [
   </div>
   <Rule width={2085} weight={1} class="nav-bar-rule" />
 </div>
+
+<script>
+  /* Phone menu: the button opens and closes the list of links. It closes again when a
+     link is chosen, on Escape, on a tap outside the bar, or when the screen gets wide
+     enough for the full row of links. */
+  document.querySelectorAll<HTMLElement>('.nav-bar').forEach((bar) => {
+    const toggle = bar.querySelector<HTMLButtonElement>('.nav-bar-toggle');
+    if (!toggle) return;
+    const setOpen = (open: boolean) => {
+      bar.classList.toggle('is-open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    };
+    toggle.addEventListener('click', () => setOpen(!bar.classList.contains('is-open')));
+    bar.querySelectorAll('.nav-bar-items a').forEach((a) =>
+      a.addEventListener('click', () => setOpen(false)),
+    );
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && bar.classList.contains('is-open')) {
+        setOpen(false);
+        toggle.focus();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!bar.contains(e.target as Node)) setOpen(false);
+    });
+    window
+      .matchMedia('(max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px)')
+      .addEventListener('change', () => setOpen(false));
+  });
+</script>
 
 <style>
   .nav-bar-logo {
@@ -140,6 +182,10 @@ const items = [
     bottom: 0;
     pointer-events: none;
   }
+  .nav-bar-toggle,
+  .nav-bar-give-mobile {
+    display: none;
+  }
 
   /* Mobile canvas (responsive pages only). The band grows to 88px (about 44px on a
      phone), and each link's tap area stretches to the band's full height. The wordmark
@@ -171,19 +217,142 @@ const items = [
       position: static;
       flex: none;
     }
-    :global(html[data-responsive]) .nav-bar-items {
-      position: static;
-      min-width: 0;
-      gap: 16px;
-    }
     :global(html[data-responsive]) .nav-bar-logo {
-      width: 72px;
-    }
-    :global(html[data-responsive]) .nav-bar-link--give {
-      padding: 8px 12px 10px;
+      width: 96px;
     }
     :global(html[data-responsive]) .nav-bar-link {
-      font-size: 24px;
+      font-size: 34px;
+    }
+    :global(html[data-responsive]) .nav-bar-link--give {
+      padding: 10px 18px 12px;
+    }
+    /* giving week stays in the bar, next to the menu button. */
+    :global(html[data-responsive]) .nav-bar-give-mobile {
+      display: inline-block;
+      margin-left: auto;
+    }
+    :global(html[data-responsive]) .nav-bar-toggle {
+      display: flex;
+      flex: none;
+      align-items: center;
+      justify-content: center;
+      width: 88px;
+      height: var(--nav-h);
+      margin-right: -22px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--text-body);
+      cursor: pointer;
+    }
+    /* Three lines that turn into an X while the menu is open. */
+    :global(html[data-responsive]) .nav-bar-toggle-lines,
+    :global(html[data-responsive]) .nav-bar-toggle-lines::before,
+    :global(html[data-responsive]) .nav-bar-toggle-lines::after {
+      display: block;
+      width: 40px;
+      height: 3px;
+      background: currentColor;
+      transition: transform var(--dur-hover) var(--ease-soft), background var(--dur-hover) var(--ease-soft);
+    }
+    :global(html[data-responsive]) .nav-bar-toggle-lines {
+      position: relative;
+    }
+    :global(html[data-responsive]) .nav-bar-toggle-lines::before,
+    :global(html[data-responsive]) .nav-bar-toggle-lines::after {
+      content: '';
+      position: absolute;
+      left: 0;
+    }
+    :global(html[data-responsive]) .nav-bar-toggle-lines::before {
+      transform: translateY(-12px);
+    }
+    :global(html[data-responsive]) .nav-bar-toggle-lines::after {
+      transform: translateY(12px);
+    }
+    :global(html[data-responsive]) .nav-bar.is-open .nav-bar-toggle-lines {
+      background: transparent;
+    }
+    :global(html[data-responsive]) .nav-bar.is-open .nav-bar-toggle-lines::before {
+      transform: rotate(45deg);
+    }
+    :global(html[data-responsive]) .nav-bar.is-open .nav-bar-toggle-lines::after {
+      transform: rotate(-45deg);
+    }
+
+    /* The menu: a full-width list that drops down under the bar. */
+    :global(html[data-responsive]) .nav-bar-items {
+      display: none;
+      position: absolute;
+      top: var(--nav-h);
+      left: 0;
+      right: 0;
+      height: auto;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      padding: 8px 40px 28px;
+      background: var(--surface-page);
+      border-bottom: 1.5px solid var(--cseed-ink);
+      box-shadow: 0 24px 40px rgba(0, 0, 0, 0.12);
+    }
+    :global(html[data-responsive]) .nav-bar.is-open .nav-bar-items {
+      display: flex;
+    }
+    :global(html[data-responsive]) .nav-bar-item {
+      height: auto;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.14);
+    }
+    :global(html[data-responsive]) .nav-bar-item--give {
+      display: none;
+    }
+    :global(html[data-responsive]) .nav-bar-items .nav-bar-link {
+      display: block;
+      width: 100%;
+      padding: 28px 0;
+      font-size: 48px;
+    }
+    :global(html[data-responsive]) .nav-bar-items .nav-bar-link::after {
+      content: none;
+    }
+    /* join keeps its yellow highlight, sized to the word rather than the whole row. */
+    :global(html[data-responsive]) .nav-bar-items .nav-bar-link--join {
+      width: auto;
+      margin: 28px 0 28px -8px;
+      padding: 0 8px;
+    }
+
+    /* Over a dark hero the bar is see-through with white type; once the menu opens it
+       turns solid again so the list is readable. */
+    :global(html[data-responsive]) :global(.is-on-dark) .nav-bar.is-open {
+      background: var(--surface-page);
+    }
+    :global(html[data-responsive]) :global(.is-on-dark) .nav-bar.is-open .nav-bar-logo {
+      display: block;
+    }
+    :global(html[data-responsive]) :global(.is-on-dark) .nav-bar.is-open .nav-bar-logo--white {
+      display: none;
+    }
+    :global(html[data-responsive]) :global(.is-on-dark) .nav-bar.is-open .nav-bar-link {
+      color: var(--text-body);
+    }
+    :global(html[data-responsive]) :global(.is-on-dark) .nav-bar.is-open .nav-bar-link--give {
+      background: var(--cseed-ink);
+      color: var(--cseed-sun);
+    }
+    :global(html[data-responsive]) :global(.is-on-dark) .nav-bar.is-open .nav-bar-link--join {
+      background: linear-gradient(
+        transparent 42%,
+        var(--cseed-sun) 42%,
+        var(--cseed-sun) 92%,
+        transparent 92%
+      );
+    }
+    :global(html[data-responsive]) :global(.is-on-dark) .nav-bar-toggle {
+      color: var(--cseed-white);
+    }
+    :global(html[data-responsive]) :global(.is-on-dark) .nav-bar.is-open .nav-bar-toggle {
+      color: var(--text-body);
     }
     :global(html[data-responsive]) .nav-bar :global(.nav-bar-rule) {
       width: 100% !important;

@@ -3,7 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const origin = process.argv[2] ?? 'http://localhost:4321';
 const routes = readdirSync(new URL('../src/pages/', import.meta.url))
-  .filter((file) => file.endsWith('.astro'))
+  // 404.astro is the not-found page: not a public, indexable route.
+  .filter((file) => file.endsWith('.astro') && file !== '404.astro')
   .map((file) => (file === 'index.astro' ? '/' : `/${file.replace('.astro', '')}/`));
 const titles = new Set();
 const descriptions = new Set();

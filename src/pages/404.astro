@@ -1,0 +1,167 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import Reveal from '../components/core/Reveal.astro';
+import Rule from '../components/core/Rule.astro';
+
+/* Shown for any address that doesn't exist (wrangler.jsonc: not_found_handling).
+   It keeps the site's nav and footer, says plainly what happened, and offers the
+   main pages so a visitor can carry on instead of leaving. */
+const links = [
+  { label: 'home', href: '/', note: 'start from the beginning' },
+  { label: 'buildspace', href: '/buildspace/', note: 'our six-week build cohort' },
+  { label: 'buildher', href: '/buildher/', note: 'community and mentorship' },
+  { label: 'join', href: '/join/', note: 'become a member' },
+];
+---
+
+<PageLayout
+  title="cseed | page not found"
+  description="This page doesn't exist. Find your way back to cseed."
+  compactFooter
+  responsive
+>
+  <div class="nf">
+    <header class="nf-header">
+      <Reveal><div class="t-eyebrow">error 404</div></Reveal>
+      <Reveal delay={120}>
+        <h1 class="t-serif nf-title">
+          this page <span class="nf-mark">wandered off.</span>
+        </h1>
+      </Reveal>
+      <Reveal delay={240}>
+        <p class="nf-sub">
+          The link may be old, or the address may have a typo. Here are a few places to go instead.
+        </p>
+      </Reveal>
+    </header>
+    <div class="nf-rule"><Rule width="100%" weight={0.5} animate /></div>
+    <Reveal mode="fade" delay={200}>
+      <nav class="nf-links" aria-label="Main pages">
+        {
+          links.map((l) => (
+            <a class="nf-link" href={l.href}>
+              <span class="nf-link-label">{l.label}</span>
+              <span class="nf-link-note">{l.note}</span>
+              <span class="nf-link-arrow" aria-hidden="true">
+                →
+              </span>
+            </a>
+          ))
+        }
+      </nav>
+    </Reveal>
+    <div class="nf-end"></div>
+  </div>
+</PageLayout>
+
+<style>
+  /* Rendered at 85% like the document pages, widened by 1/0.85 to fill the screen. */
+  .nf {
+    zoom: 0.85;
+    width: calc(var(--canvas-width) / 0.85);
+  }
+  .nf-header {
+    padding: 260px 100px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+  .nf-title {
+    margin: 0;
+    font-size: 120px;
+  }
+  .nf-mark {
+    padding: 0 10px;
+    white-space: nowrap;
+    background: var(--cseed-sun);
+  }
+  .nf-sub {
+    max-width: 900px;
+    margin: 0;
+    font: 300 32px/1.4 var(--font-body);
+    color: var(--text-muted);
+  }
+  .nf-rule {
+    padding: 0 100px;
+    margin-top: 80px;
+  }
+  .nf-links {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 80px;
+    padding: 20px 100px 0;
+  }
+  .nf-link {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    row-gap: 6px;
+    padding: 36px 0;
+    border-bottom: 1px solid rgba(0, 0, 0, 0.2);
+    color: var(--cseed-ink);
+    text-decoration: none;
+  }
+  .nf-link-label {
+    font: 400 56px/1.1 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .nf-link-note {
+    grid-column: 1;
+    font: 300 24px/1.4 var(--font-body);
+    color: var(--text-muted);
+  }
+  .nf-link-arrow {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+    font: 400 44px/1 var(--font-display);
+    transition: transform var(--dur-hover) var(--ease-soft);
+  }
+  @media (hover: hover) {
+    .nf-link:hover .nf-link-arrow {
+      transform: translateX(8px);
+    }
+  }
+  .nf-end {
+    height: 260px;
+  }
+
+  /* ---------- Mobile canvas (780px, phones and tablets) ---------- */
+  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
+    .nf {
+      zoom: 1;
+      width: auto;
+    }
+    .nf-header {
+      padding: 200px 40px 0;
+      gap: 30px;
+    }
+    /* Beats the site's mobile .t-serif size. */
+    :global(html[data-responsive]) .nf-title {
+      font-size: 96px;
+    }
+    .nf-sub {
+      font-size: 30px;
+    }
+    .nf-rule {
+      padding: 0 40px;
+      margin-top: 50px;
+    }
+    .nf-links {
+      grid-template-columns: 1fr;
+      padding: 0 40px;
+    }
+    .nf-link {
+      padding: 32px 0;
+    }
+    .nf-link-label {
+      font-size: 54px;
+    }
+    .nf-link-note {
+      font-size: 28px;
+    }
+    .nf-end {
+      height: 200px;
+    }
+  }
+</style>

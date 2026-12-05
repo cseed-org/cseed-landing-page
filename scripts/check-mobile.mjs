@@ -29,7 +29,8 @@ const out = new URL(`../.mobile-check/run-${Date.now()}/`, import.meta.url);
 mkdirSync(new URL('shots/', out), { recursive: true });
 
 const routes = readdirSync(new URL('../src/pages/', import.meta.url))
-  .filter((file) => file.endsWith('.astro'))
+  // 404.astro is the not-found page, served with a 404 status rather than a 200.
+  .filter((file) => file.endsWith('.astro') && file !== '404.astro')
   .map((file) => (file === 'index.astro' ? '/' : `/${file.replace('.astro', '')}/`));
 
 // CSS viewport sizes of real devices, with separate portrait and landscape tablet layouts.
@@ -292,10 +293,14 @@ function measure() {
   );
   if (logo) {
     const mark = logo.getBoundingClientRect();
-    const links = [...document.querySelectorAll('.nav-bar-link')].map((a) => ({
-      text: a.textContent.trim(),
-      box: a.getBoundingClientRect(),
-    }));
+    // Only what is showing in the bar: on phones the links fold into the menu, which
+    // is closed here, leaving the giving week button and the menu button.
+    const links = [...document.querySelectorAll('.nav-bar-link, .nav-bar-toggle')]
+      .filter((a) => a.getClientRects().length)
+      .map((a) => ({
+        text: a.textContent.trim() || a.getAttribute('aria-label') || 'menu button',
+        box: a.getBoundingClientRect(),
+      }));
     links.forEach((link, i) => {
       if (link.box.left < mark.right) nav.push(`"${link.text}" runs into the logo`);
       if (link.box.right > width + 1) nav.push(`"${link.text}" runs off the screen`);
