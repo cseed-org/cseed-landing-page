@@ -1,4 +1,4 @@
-import { validateMembership, ValidationError } from './appropriateness.js';
+import { canonicalEmail, validateMembership, ValidationError } from './appropriateness.js';
 import { verifyTurnstile } from './turnstile.js';
 import { exportMemberNames, dispatchMemberWall } from './member-wall.js';
 
@@ -136,25 +136,55 @@ export default {
         return reply(403, { error: 'Please complete a fresh bot verification and try again.' });
       }
 
-      // The UUID is retained by the browser for retries. Both inserts are atomic
+      // One member per school address. A retry (same ID) or a second sign-up with
+      // an address that already belongs to a member gets the same success reply
+      // and writes nothing, so the form never reveals who has joined.
+      const emails = [
+        ...new Set(
+          [payload.uw_email, payload.cs_email].filter(Boolean).map((e) => canonicalEmail(e)),
+        ),
+      ];
+      const claimed = () =>
+        env.DB.prepare(
+          `SELECT 1 AS found FROM Member_identities WHERE email IN (${emails.map(() => '?').join(', ')})`,
+        )
+          .bind(...emails)
+          .first();
+      if (await claimed()) return reply(201, { ok: true });
+
+      // The UUID is retained by the browser for retries. All inserts are atomic
       // and repeated requests with the same ID cannot create additional members.
       const id = payload.submission_id;
       const now = new Date().toISOString();
-      const results = await env.DB.batch([
-        env.DB.prepare(
-          `INSERT INTO People (
+      const identities = emails.map((email) =>
+        env.DB.prepare('INSERT INTO Member_identities (email, person_id) VALUES (?, ?)').bind(
+          email,
+          id,
+        ),
+      );
+      let results;
+      try {
+        results = await env.DB.batch([
+          env.DB.prepare(
+            `INSERT INTO People (
           person_id, uw_email, first_name, last_name, preferred_name, major,
           grad_year, pronouns, demographics, cs_email, campus, join_date,
           agreed_to_membership_agreement, has_been_cseed_officer
         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)
         ON CONFLICT(person_id) DO NOTHING`,
-        ).bind(id, ...PERSON_FIELDS.map((key) => payload[key] ?? null), now),
-        env.DB.prepare(
-          `INSERT INTO Membership_submissions
+          ).bind(id, ...PERSON_FIELDS.map((key) => payload[key] ?? null), now),
+          env.DB.prepare(
+            `INSERT INTO Membership_submissions
           (submission_id, person_id, payload_json, received_at) VALUES (?, ?, ?, ?)
           ON CONFLICT(submission_id) DO NOTHING`,
-        ).bind(id, id, JSON.stringify(payload), now),
-      ]);
+          ).bind(id, id, JSON.stringify(payload), now),
+          ...identities,
+        ]);
+      } catch (error) {
+        // Two sign-ups for one address at the same moment: the other one won.
+        if (await claimed()) return reply(201, { ok: true });
+        throw error;
+      }
       if (results.some((result) => !result.success)) throw new Error('Write failed');
       // The database trigger marks the wall pending; the daily cron rebuilds the site.
       return reply(201, { ok: true });

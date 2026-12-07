@@ -22,10 +22,11 @@ export async function exportMemberNames(request, env) {
   if (different) return reply(401, { error: 'Unauthorized.' });
   try {
     // Project only the display name in SQL. Never read whole membership records.
+    // Rows that repeat an earlier member's address (migration 0003) stay off the wall.
     const result = await env.DB.prepare(
       `SELECT
       COALESCE(NULLIF(TRIM(preferred_name), ''), TRIM(first_name)) || ' ' || TRIM(last_name) AS name
-      FROM People`,
+      FROM People WHERE duplicate_of IS NULL`,
     ).all();
     if (!result.success) throw new Error('Export failed');
     const names = [
