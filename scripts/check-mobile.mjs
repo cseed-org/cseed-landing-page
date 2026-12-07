@@ -294,7 +294,7 @@ function measure() {
   if (logo) {
     const mark = logo.getBoundingClientRect();
     // Only what is showing in the bar: on phones the links fold into the menu, which
-    // is closed here, leaving the giving week button and the menu button.
+    // is closed here, leaving the giving month button and the menu button.
     const links = [...document.querySelectorAll('.nav-bar-link, .nav-bar-toggle')]
       .filter((a) => a.getClientRects().length)
       .map((a) => ({
