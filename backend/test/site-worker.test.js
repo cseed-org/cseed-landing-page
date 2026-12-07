@@ -10,6 +10,24 @@ test('www redirects before serving the form, retaining path and query', async ()
   assert.equal(response.headers.get('Location'), 'https://cseed.co/join/?from=club');
 });
 
+test('old giving-week links permanently redirect to giving-month, keeping the query', async () => {
+  const env = {
+    ASSETS: {
+      fetch() {
+        throw new Error('moved pages must not be served from assets');
+      },
+    },
+  };
+  for (const path of ['/giving-week/', '/giving-week']) {
+    const response = await site.fetch(new Request(`https://cseed.co${path}`), env);
+    assert.equal(response.status, 301, path);
+    assert.equal(response.headers.get('Location'), '/giving-month/', path);
+  }
+  const tagged = await site.fetch(new Request('https://cseed.co/giving-week/?utm_source=qr'), env);
+  assert.equal(tagged.status, 301);
+  assert.equal(tagged.headers.get('Location'), '/giving-month/?utm_source=qr');
+});
+
 test('membership forwards the original request and preserves API errors', async () => {
   const request = new Request('https://cseed.co/api/membership', {
     method: 'POST',
