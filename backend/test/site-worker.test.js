@@ -95,3 +95,92 @@ test('production CORS permits both site hosts but rejects unrelated origins', as
     assert.equal(response.headers.get('Access-Control-Allow-Origin'), trusted ? origin : null);
   }
 });
+
+// Node has no HTMLRewriter; this stand-in applies the same script handler with a regex.
+function withHtmlRewriter(fn) {
+  return async () => {
+    const previous = globalThis.HTMLRewriter;
+    globalThis.HTMLRewriter = class {
+      on(selector, handler) {
+        this.handler = handler;
+        return this;
+      }
+      // The real transform returns a Response; the async fetch handler awaits either.
+      async transform(response) {
+        const html = (await response.text()).replace(/<script\b/g, () => {
+          const attrs = {};
+          this.handler.element({ setAttribute: (name, value) => (attrs[name] = value) });
+          return `<script nonce="${attrs.nonce}"`;
+        });
+        return new Response(html, response);
+      }
+    };
+    try {
+      await fn();
+    } finally {
+      globalThis.HTMLRewriter = previous;
+    }
+  };
+}
+
+const assetsServing = (body, headers) => ({
+  ASSETS: { fetch: async () => new Response(body, { headers }) },
+});
+
+test(
+  'pages get a nonce-based CSP and security headers; each response has a new nonce',
+  withHtmlRewriter(async () => {
+    const html = '<html><script type="module">a()</script><script src="/x.js"></script></html>';
+    const env = assetsServing(html, { 'Content-Type': 'text/html; charset=utf-8', ETag: '"x"' });
+    const nonces = [];
+    for (let i = 0; i < 2; i++) {
+      const response = await site.fetch(new Request('https://cseed.co/join/'), env);
+      const csp = response.headers.get('Content-Security-Policy');
+      const nonce = csp.match(/'nonce-([A-Za-z0-9+/=]+)'/)[1];
+      nonces.push(nonce);
+      const body = await response.text();
+      assert.equal(body.split(`nonce="${nonce}"`).length - 1, 2);
+      assert.match(csp, /frame-ancestors 'none'/);
+      assert.match(csp, /script-src 'self' 'nonce-[^']+' https:\/\/challenges\.cloudflare\.com/);
+      assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com/);
+      assert.doesNotMatch(csp, /unsafe-eval|script-src[^;]*unsafe-inline/);
+      assert.equal(response.headers.get('ETag'), null);
+      assert.equal(response.headers.get('X-Frame-Options'), 'DENY');
+      assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+      assert.equal(response.headers.get('Referrer-Policy'), 'strict-origin-when-cross-origin');
+      assert.match(response.headers.get('Strict-Transport-Security'), /^max-age=\d{8}/);
+      assert.match(response.headers.get('Permissions-Policy'), /camera=\(\)/);
+    }
+    assert.notEqual(nonces[0], nonces[1]);
+  }),
+);
+
+test('non-HTML assets, redirects and API responses get security headers but no page CSP', async () => {
+  const responses = [
+    await site.fetch(
+      new Request('https://cseed.co/favicon.svg'),
+      assetsServing('<svg/>', { 'Content-Type': 'image/svg+xml' }),
+    ),
+    await site.fetch(new Request('https://www.cseed.co/'), {}),
+    await site.fetch(new Request('https://cseed.co/giving-week/'), {}),
+    await site.fetch(new Request('https://cseed.co/api/membership'), {
+      MEMBERSHIP_API: { fetch: async () => Response.json({ ok: true }, { status: 202 }) },
+    }),
+  ];
+  for (const response of responses) {
+    assert.equal(response.headers.get('X-Content-Type-Options'), 'nosniff');
+    assert.ok(response.headers.get('Strict-Transport-Security'));
+    assert.equal(response.headers.get('Content-Security-Policy'), null);
+  }
+});
+
+test('a 304 for a page keeps the stored policy instead of sending a mismatched nonce', async () => {
+  const response = await site.fetch(new Request('https://cseed.co/'), {
+    ASSETS: {
+      fetch: async () =>
+        new Response(null, { status: 304, headers: { 'Content-Type': 'text/html' } }),
+    },
+  });
+  assert.equal(response.status, 304);
+  assert.equal(response.headers.get('Content-Security-Policy'), null);
+});

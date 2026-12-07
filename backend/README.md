@@ -22,7 +22,7 @@ backend/
 │   ├── cleaning.js        Unicode/whitespace normalization
 │   ├── turnstile.js       Turnstile Siteverify
 │   └── member-wall.js     Names-only export + site deploy hook trigger
-├── migrations/            D1 schema (0001 membership, 0002 member wall)
+├── migrations/            D1 schema (0001 membership, 0002 member wall, 0003 one member per address)
 ├── test/                  node:test, synthetic data, in-memory SQLite
 └── wrangler.jsonc         API Worker config, D1 binding, rate limits, cron
 ```
@@ -228,7 +228,7 @@ CSE majors: Computer Science, Computer Engineering, Electrical Engineering, Inte
 
 | Status | When                                                         |
 | ------ | ------------------------------------------------------------ |
-| 201    | `{ "ok": true }` saved                                       |
+| 201    | `{ "ok": true }` saved, or the address is already a member   |
 | 204    | CORS preflight                                               |
 | 400    | validation / bad JSON                                        |
 | 403    | origin not allowed, no client IP, Turnstile failed           |
@@ -252,10 +252,15 @@ Returns `{ "names": [...] }` — SQL selects display name only. 401 bad token, 5
 | `Membership_submissions`       | Cleaned full answers as `payload_json`, linked to `People`. No raw body/token/honeypot                                                                         |
 | `Graduation_email_submissions` | For future grad follow-up form (not implemented). History per person                                                                                           |
 | `Member_wall_sync`             | Singleton `revision` / `dispatched_revision` counters. No member data                                                                                          |
+| `Member_identities`            | One row per school address (lowercase, `+tag` removed) → `person_id`. Primary key = one member per address                                                   |
 
 - Both signup inserts in one atomic D1 batch. Timestamps server UTC.
 - DB triggers enforce `uw_email` → `@uw.edu`, `cs_email` → `@cs.washington.edu` on insert/update.
-- Same email submitted twice = two people (no dedup yet).
+- One member per school address. A sign-up whose address (case and `+tag` ignored) already belongs to a
+  member gets the same `201` and writes nothing, so the API never reveals who has joined.
+- `People.duplicate_of`: set by migration 0003 on rows that repeated an earlier member's address. They stay
+  in the database for officers to reconcile and are left off the member wall. List them with
+  `wrangler d1 execute DB --remote --command "SELECT person_id, duplicate_of, join_date FROM People WHERE duplicate_of IS NOT NULL"`.
 - `grad_year` options are baked into static frontend → rebuild each year.
 
 ## Validation & abuse controls
@@ -265,7 +270,8 @@ Returns `{ "names": [...] }` — SQL selects display name only. 401 bad token, 5
 - Turnstile: must pass, action `membership`, hostname = request origin, 8s timeout, no fail-open
 - Text: NFC, trimmed, whitespace collapsed; emails lowercased. Rejects `<`, `>`, control/bidi chars
 - Structural validation only, not moderation. Escape on any future display
-- Origin check is browser-only protection; email domain ≠ proven ownership
+- Origin check is browser-only protection; email domain ≠ proven ownership. Email verification is
+  deliberately not implemented yet (issue #8 finding 1): the first sign-up for an address owns it
 
 ## Migrations
 

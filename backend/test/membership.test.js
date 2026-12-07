@@ -236,12 +236,15 @@ test('persists requested columns and cleaned JSON atomically; retries do not dup
 
 test('protected export returns only deduplicated display names, with preferred-name fallback', async (t) => {
   const { send, env } = setup(t);
-  for (const fields of [
+  for (const [i, fields] of [
     { first_name: 'Zoe', last_name: 'Test', preferred_name: 'Amy' },
     { first_name: 'Other', last_name: 'Test', preferred_name: 'Amy' },
     { first_name: 'Ben', last_name: 'Example', preferred_name: '' },
-  ])
-    assert.equal((await send({ ...payload(), ...fields })).status, 201);
+  ].entries())
+    assert.equal(
+      (await send({ ...payload(), uw_email: `synthetic-${i}@uw.edu`, ...fields })).status,
+      201,
+    );
   const request = (token) =>
     new Request('https://api.example/internal/member-names', {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
@@ -521,15 +524,144 @@ test('preflight, rate limits, kill switch and missing bindings never write', asy
 });
 
 test('all engineering majors can join with a UW email and no CSE email', async (t) => {
-  const { send } = setup(t);
-  for (const major of [
+  const { send, db } = setup(t);
+  const majors = [
     'Computer Science and Engineering',
     'Electrical and Computer Engineering',
     'Computer Science',
     'Computer Engineering',
     'Electrical Engineering',
     'Intended CSE',
-  ]) {
-    assert.equal((await send({ ...payload(), major })).status, 201, major);
+  ];
+  for (const [i, major] of majors.entries()) {
+    const uw_email = `synthetic-${i}@uw.edu`;
+    assert.equal((await send({ ...payload(), uw_email, major })).status, 201, major);
   }
+  assert.equal(db.prepare('SELECT count(*) AS n FROM People').get().n, majors.length);
+});
+
+test('one school address is one member, across case, +tags and new submission IDs', async (t) => {
+  const { send, db } = setup(t);
+  const count = (table) => db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n;
+  const first = { ...payload(), uw_email: 'Twin@UW.edu' };
+  assert.equal((await send(first)).status, 201);
+  // Each duplicate gets the same reply as a new member and writes nothing.
+  for (const uw_email of ['twin@uw.edu', 'TWIN+again@uw.edu', 'twin+club@UW.EDU']) {
+    const response = await send({ ...payload(), uw_email, first_name: 'Impostor' });
+    assert.equal(response.status, 201, uw_email);
+    assert.deepEqual(await response.json(), { ok: true });
+  }
+  // Retrying the original submission stays safe too.
+  assert.equal((await send({ ...first, turnstile_token: 'retry' })).status, 201);
+  assert.equal(count('People'), 1);
+  assert.equal(count('Membership_submissions'), 1);
+  assert.equal(db.prepare('SELECT first_name FROM People').get().first_name, first.first_name);
+  // The stored address is unchanged; only the identity key is canonical.
+  assert.equal(db.prepare('SELECT uw_email FROM People').get().uw_email, 'twin@uw.edu');
+  assert.deepEqual(
+    db
+      .prepare('SELECT email FROM Member_identities')
+      .all()
+      .map((r) => r.email),
+    ['twin@uw.edu'],
+  );
+  // A CSE address that is already a member's cannot be reused with a new UW address.
+  assert.equal(
+    (await send({ ...payload(), uw_email: 'other@uw.edu', cs_email: 'cse@cs.washington.edu' }))
+      .status,
+    201,
+  );
+  assert.equal(
+    (await send({ ...payload(), uw_email: 'third@uw.edu', cs_email: 'CSE@cs.washington.edu' }))
+      .status,
+    201,
+  );
+  assert.equal(count('People'), 2);
+  // The database itself refuses a second person for a claimed address.
+  db.exec(
+    "INSERT INTO People (person_id, first_name, last_name, join_date) VALUES ('p2', 'X', 'Y', '2026-01-01')",
+  );
+  assert.throws(() =>
+    db.exec("INSERT INTO Member_identities (email, person_id) VALUES ('twin@uw.edu', 'p2')"),
+  );
+});
+
+test('a sign-up that loses a same-address race still gets success without a second member', async (t) => {
+  const { send, env, db } = setup(t);
+  const batch = env.DB.batch;
+  env.DB.batch = async (statements) => {
+    // Another request claims the address between the check and this write.
+    db.exec(
+      "INSERT INTO People (person_id, first_name, last_name, join_date, uw_email) VALUES ('rival', 'R', 'V', '2026-01-01', 'race@uw.edu')",
+    );
+    db.exec("INSERT INTO Member_identities (email, person_id) VALUES ('race@uw.edu', 'rival')");
+    env.DB.batch = batch;
+    return batch(statements);
+  };
+  assert.equal((await send({ ...payload(), uw_email: 'race@uw.edu' })).status, 201);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM People').get().n, 1);
+});
+
+test('migration 0003 keeps existing members and hides later duplicates without deleting them', async (t) => {
+  const { db, send, env } = setup(t);
+  // Rebuild the schema as production has it before this change, with legacy rows.
+  db.exec('PRAGMA foreign_keys = OFF');
+  for (const table of [
+    'Member_identities',
+    'Graduation_email_submissions',
+    'Membership_submissions',
+    'People',
+    'Member_wall_sync',
+  ])
+    db.exec(`DROP TABLE ${table}`);
+  db.exec('PRAGMA foreign_keys = ON');
+  const migration = (name) =>
+    db.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
+  migration('0001_membership.sql');
+  migration('0002_member_wall.sql');
+  const legacy = db.prepare(
+    'INSERT INTO People (person_id, first_name, last_name, join_date, uw_email, cs_email) VALUES (?, ?, ?, ?, ?, ?)',
+  );
+  legacy.run('first', 'Ada', 'Early', '2026-09-01T00:00:00Z', 'ada@uw.edu', null);
+  legacy.run('copy', 'Mallory', 'Later', '2026-09-02T00:00:00Z', 'Ada+x@uw.edu', null);
+  legacy.run('cse', 'Cy', 'Cse', '2026-09-03T00:00:00Z', null, 'cy@cs.washington.edu');
+  db.exec(
+    "INSERT INTO People (person_id, first_name, last_name, join_date) VALUES ('officer', 'Olive', 'Officer', '2026-01-01')",
+  );
+  const revision = db.prepare('SELECT revision FROM Member_wall_sync').get().revision;
+  migration('0003_member_identities.sql');
+  assert.deepEqual(
+    db
+      .prepare('SELECT email, person_id FROM Member_identities ORDER BY email')
+      .all()
+      .map((r) => ({ ...r })),
+    [
+      { email: 'ada@uw.edu', person_id: 'first' },
+      { email: 'cy@cs.washington.edu', person_id: 'cse' },
+    ],
+  );
+  assert.deepEqual(
+    db
+      .prepare('SELECT person_id, duplicate_of FROM People ORDER BY person_id')
+      .all()
+      .map((r) => ({ ...r })),
+    [
+      { person_id: 'copy', duplicate_of: 'first' },
+      { person_id: 'cse', duplicate_of: null },
+      { person_id: 'first', duplicate_of: null },
+      { person_id: 'officer', duplicate_of: null },
+    ],
+  );
+  assert.equal(db.prepare('SELECT revision FROM Member_wall_sync').get().revision, revision + 1);
+  env.MEMBER_NAMES_EXPORT_TOKEN = 'synthetic-export-secret';
+  const exported = await worker.fetch(
+    new Request('https://api.example/internal/member-names', {
+      headers: { Authorization: 'Bearer synthetic-export-secret' },
+    }),
+    env,
+  );
+  assert.deepEqual((await exported.json()).names, ['Ada Early', 'Cy Cse', 'Olive Officer']);
+  // A legacy member's address cannot add another person.
+  assert.equal((await send({ ...payload(), uw_email: 'ADA@uw.edu' })).status, 201);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM People').get().n, 4);
 });

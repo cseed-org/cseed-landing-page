@@ -26,6 +26,15 @@ const REFERRALS = [
   'Poster on campus',
   'other...',
 ];
+// One mailbox, one identity: lowercase, and drop a +tag from the local part
+// (netid+club@uw.edu delivers to netid@uw.edu). Migration 0003 matches this.
+export function canonicalEmail(address) {
+  const lower = address.trim().toLowerCase();
+  const at = lower.lastIndexOf('@');
+  const plus = lower.indexOf('+');
+  return plus > 0 && plus < at ? lower.slice(0, plus) + lower.slice(at) : lower;
+}
+
 const fail = (message) => {
   throw new ValidationError(message);
 };
