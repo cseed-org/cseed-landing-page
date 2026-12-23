@@ -10,6 +10,24 @@ test('www redirects before serving the form, retaining path and query', async ()
   assert.equal(response.headers.get('Location'), 'https://cseed.co/join/?from=club');
 });
 
+test('http redirects to https on cseed.co only, without a loop', async () => {
+  const response = await site.fetch(new Request('http://cseed.co/join/?from=club'), {});
+  assert.equal(response.status, 308);
+  const location = response.headers.get('Location');
+  assert.equal(location, 'https://cseed.co/join/?from=club');
+
+  const env = { ASSETS: { fetch: async () => new Response('asset') } };
+  for (const url of [location, 'http://localhost:8787/join/', 'http://127.0.0.1:8787/join/']) {
+    const served = await site.fetch(new Request(url), env);
+    assert.equal(served.status, 200, url);
+    assert.equal(await served.text(), 'asset', url);
+  }
+
+  // http + www takes one hop, not two.
+  const www = await site.fetch(new Request('http://www.cseed.co/'), {});
+  assert.equal(www.headers.get('Location'), 'https://cseed.co/');
+});
+
 test('old giving-week links permanently redirect to giving-month, keeping the query', async () => {
   const env = {
     ASSETS: {
