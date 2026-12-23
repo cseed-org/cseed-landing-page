@@ -126,8 +126,9 @@ export default {
       if (checkEmail) requireEmailCheckConfig(env);
       const raw = await readPayload(request);
       if (confirming) {
-        return (await confirmSignup(env, raw?.token))
-          ? reply(201, { ok: true })
+        const confirmed = await confirmSignup(env, raw?.token);
+        return confirmed
+          ? reply(201, { ok: true, name: confirmed.name })
           : reply(400, {
               error: "This link doesn't work. It may have expired or already been used.",
             });

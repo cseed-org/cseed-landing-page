@@ -791,7 +791,7 @@ test('a sign-up becomes a member only when its emailed link is confirmed', async
 
   const confirmed = await confirm(token);
   assert.equal(confirmed.status, 201);
-  assert.equal(await confirmed.text(), '{"ok":true}');
+  assert.equal(await confirmed.text(), '{"ok":true,"name":"Syn Test"}');
   assert.deepEqual(members(), [1, 1, 1]);
   assert.equal(count('Pending_signups'), 0);
   const person = db.prepare('SELECT * FROM People').get();
@@ -913,8 +913,10 @@ test('simultaneous confirms create one member', async (t) => {
   const { submit, confirm, emails, members } = setupEmailCheck(t);
   await submit();
   const token = tokenIn(emails[0]);
-  const statuses = (await Promise.all([1, 2, 3, 4].map(() => confirm(token)))).map((r) => r.status);
-  assert.deepEqual(statuses.sort(), [201, 400, 400, 400]);
+  const responses = await Promise.all([1, 2, 3, 4].map(() => confirm(token)));
+  assert.deepEqual(responses.map((r) => r.status).sort(), [201, 400, 400, 400]);
+  const replies = await Promise.all(responses.map((r) => r.json()));
+  assert.equal(replies.filter((reply) => 'name' in reply).length, 1, 'the name is sent once');
   assert.deepEqual(members(), [1, 1, 1]);
 });
 
@@ -925,7 +927,9 @@ test('an address claimed after the email went out adds nobody', async (t) => {
     "INSERT INTO People (person_id, first_name, last_name, join_date) VALUES ('rival', 'R', 'V', '2026-01-01')",
   );
   db.exec("INSERT INTO Member_identities (email, person_id) VALUES ('race@uw.edu', 'rival')");
-  assert.equal((await confirm(tokenIn(emails[0]))).status, 201);
+  const response = await confirm(tokenIn(emails[0]));
+  assert.equal(response.status, 201);
+  assert.deepEqual(await response.json(), { ok: true, name: null }, 'no name was added');
   assert.deepEqual(members(), [1, 0, 1]);
   assert.equal(count('Pending_signups'), 0);
 });
@@ -1209,6 +1213,65 @@ test('a blocked name still signs up, is never logged, and stored names are check
   assert.doesNotMatch(logs.join('\n'), /zorbla/i);
 });
 
+const exportedNames = async (env) => {
+  env.MEMBER_NAMES_EXPORT_TOKEN = 'synthetic-export-secret';
+  const response = await worker.fetch(
+    new Request('https://api.example/internal/member-names', {
+      headers: { Authorization: 'Bearer synthetic-export-secret' },
+    }),
+    env,
+  );
+  assert.equal(response.status, 200);
+  return (await response.json()).names;
+};
+
+test('the name returned on confirming is exactly the one the wall export will hold', async (t) => {
+  const { env, submit, confirm, emails } = setupEmailCheck(t);
+  const returned = [];
+  for (const [i, fields] of [
+    { first_name: 'Zoe', last_name: 'Sample', preferred_name: '  Amy   Lou ' },
+    { first_name: 'Ben', last_name: "O'Example-Test", preferred_name: '' },
+    { first_name: 'Cy', last_name: 'Test', preferred_name: null },
+    { first_name: 'E\u0301lodie', last_name: 'Mu\u0308ster', preferred_name: '   ' },
+    { first_name: '\u674e', last_name: '\u793a\u4f8b' },
+  ].entries()) {
+    await submit({ uw_email: `synthetic-${i}@uw.edu`, ...fields });
+    returned.push((await (await confirm(tokenIn(emails[i]))).json()).name);
+  }
+  assert.deepEqual(returned, [
+    'Amy Lou Sample',
+    "Ben O'Example-Test",
+    'Cy Test',
+    '\u00c9lodie M\u00fcster',
+    '\u674e \u793a\u4f8b',
+  ]);
+  assert.deepEqual((await exportedNames(env)).sort(), returned.sort());
+});
+
+test('a blocked name stays off the wall and out of the confirm reply, but is a member', async (t) => {
+  const { env, submit, confirm, emails, members } = setupEmailCheck(t);
+  block(t, 'zorbla');
+  const names = [
+    [{ first_name: 'Zorbla', last_name: 'Test' }, null],
+    [{ first_name: 'Ann', last_name: 'Zórbla' }, null],
+    [{ first_name: 'Ann', last_name: 'Example', preferred_name: 'z-o-r-b-l-a' }, null],
+    [{ first_name: 'Ann', last_name: 'z.o.r.b.l.a' }, null],
+    [{ first_name: 'Zor', last_name: 'Bla' }, null],
+    [{ first_name: 'Ann', last_name: 'Zorbla7' }, null],
+    [{ first_name: 'Ann', last_name: 'Zorblason' }, 'Ann Zorblason'],
+    // Only the name that would be shown counts.
+    [{ first_name: 'Zorbla', last_name: 'Test', preferred_name: 'Bea' }, 'Bea Test'],
+  ];
+  for (const [i, [fields, name]] of names.entries()) {
+    await submit({ uw_email: `synthetic-${i}@uw.edu`, ...fields });
+    const response = await confirm(tokenIn(emails[i]));
+    assert.equal(response.status, 201);
+    assert.deepEqual(await response.json(), { ok: true, name }, JSON.stringify(fields));
+  }
+  assert.deepEqual(await exportedNames(env), ['Ann Zorblason', 'Bea Test']);
+  assert.deepEqual(members(), [8, 8, 8]);
+});
+
 test('the blocked names list ignores blank lines and comments', () => {
   const list = '\n# note\n\n  Zórbla \r\nplimf\n';
   assert.deepEqual(
@@ -1249,7 +1312,11 @@ test('logs and replies never contain tokens, addresses, answers or Resend replie
     await read(submit({ uw_email: 'secret@uw.edu', first_name: 'Hushhush' }));
   }
   await read(confirm('B'.repeat(43)));
-  await read(confirm(tokenIn(emails.at(-1))));
+  // The one reply that carries a name: the token's holder gets their own back.
+  assert.deepEqual(await (await confirm(tokenIn(emails.at(-1)))).json(), {
+    ok: true,
+    name: 'Hushhush Test',
+  });
   db.exec('DROP TABLE Signup_emails; DROP TABLE Pending_signups');
   await read(submit({ uw_email: 'secret@uw.edu', first_name: 'Hushhush' }));
   await read(confirm(tokenIn(emails[0])));
