@@ -162,8 +162,9 @@ const choices = [
     window.addEventListener('popstate', restore);
     restore();
 
-    window.addEventListener('resize', fit);
-    document.fonts?.ready.then(fit);
+    // Also when the text changes size: a font arriving late, or larger text in the browser.
+    const observer = new ResizeObserver(() => requestAnimationFrame(fit));
+    [bar, ...buttons].forEach((element) => observer.observe(element));
   }
 </script>
 
