@@ -1,0 +1,40 @@
+---
+/* A photo cut to a lilypad's shape, on its painted rim. */
+interface Props {
+  pad: 1 | 2;
+  src: string;
+  alt: string;
+}
+const { pad, src, alt } = Astro.props;
+const outline = `/images/buildher/lilypad-outline${pad}.png`;
+---
+
+<div
+  class="lily-photo"
+  style={`aspect-ratio:${pad === 1 ? '1039 / 985' : '1043 / 1025'}; --pad:url('${outline}')`}
+>
+  <img class="lily-photo-rim" src={outline} alt="" loading="lazy" />
+  <img class="lily-photo-image" src={src} alt={alt} loading="lazy" />
+</div>
+
+<style>
+  .lily-photo {
+    position: relative;
+    filter: drop-shadow(0 14px 22px rgba(0, 20, 24, 0.36));
+  }
+  .lily-photo-rim {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .lily-photo-image {
+    position: absolute;
+    inset: 2.5%;
+    width: 95%;
+    height: 95%;
+    object-fit: cover;
+    -webkit-mask: var(--pad) center / contain no-repeat;
+    mask: var(--pad) center / contain no-repeat;
+  }
+</style>

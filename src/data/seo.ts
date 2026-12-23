@@ -39,8 +39,8 @@ export const SEO_PAGES: Record<string, PageSEO> = {
       'Build a passion project with cseed buildspace. Find community, mentorship, and weekly accountability, then showcase what you create after six weeks.',
     label: 'buildspace',
     images: [
-      '/images/buildspace/intro-cohort3.webp',
-      '/images/buildspace/what-passion.webp',
+      '/images/buildspace.webp',
+      '/images/buildspace/endless.webp',
       '/images/buildspace/what-community.webp',
       '/images/buildspace/what-showcase.webp',
     ],
@@ -55,6 +55,13 @@ export const SEO_PAGES: Record<string, PageSEO> = {
       '/images/buildher/launchpad.webp',
       '/images/buildher/mentors.webp',
     ],
+  },
+  '/launchpad/': {
+    title: 'cseed | launchpad',
+    description:
+      'Join launchpad, buildHER’s six-week cohort for women and non-binary builders at cseed. It runs every winter quarter, for personal projects and startups.',
+    label: 'launchpad',
+    images: ['/images/buildher/launchpad5.webp', '/images/buildher/launchpad2.webp'],
   },
   '/saturdays/': {
     title: 'cseed | saturdays',

@@ -1,0 +1,18 @@
+---
+/* One page section on a program page: the shared gutters and the gap above it. */
+interface Props {
+  class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<section class:list={['program-section', className]}><slot /></section>
+
+<style>
+  .program-section {
+    padding: var(--section-gap) var(--page-inset) 0;
+  }
+  .program-section:last-child {
+    padding-bottom: var(--section-gap);
+  }
+</style>

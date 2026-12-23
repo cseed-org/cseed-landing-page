@@ -1,0 +1,17 @@
+---
+/* The facts row under a program's title: <ProgramFacts slot="facts" facts={[[label, value]]} />.
+   ProgramHero styles it. */
+interface Props {
+  facts: [label: string, value: string][];
+}
+const { facts } = Astro.props;
+---
+
+{
+  facts.map(([label, value]) => (
+    <div>
+      <dt>{label}</dt>
+      <dd>{value}</dd>
+    </div>
+  ))
+}

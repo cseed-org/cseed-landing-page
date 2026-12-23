@@ -265,8 +265,12 @@ const LUMA = 'https://luma.com/uwcseed';
     <header class="sat-hero" data-nav-dark-hero>
       <div class="sat-hero-art" aria-hidden="true">
         <div class="sat-scene sat-scene--hero is-day">
-          <img class="sat-ly" src={`${IMG}/scene/meadow-sky.webp`} alt="" />
-          <img class="sat-ly sat-drift" src={`${IMG}/scene/meadow-clouds.webp`} alt="" />
+          <img class="sat-ly sat-ly--sky" src={`${IMG}/scene/meadow-sky.webp`} alt="" />
+          <img
+            class="sat-ly sat-ly--sky sat-drift"
+            src={`${IMG}/scene/meadow-clouds.webp`}
+            alt=""
+          />
           <img class="sat-ly" src={`${IMG}/scene/meadow-land.webp`} alt="" />
           <svg
             class="sat-art"
@@ -340,16 +344,18 @@ const LUMA = 'https://luma.com/uwcseed';
                 stroke="#ffc21a"
                 stroke-width="5"></path>
             </g>
-            <g transform="translate(160 150) scale(0.85)">
-              <g class="sat-float" style="animation-delay:-3s">
-                <path
-                  d="M50 6C18 6 8 34 20 56C28 70 38 78 42 88L58 88C62 78 72 70 80 56C92 34 82 6 50 6ZM50 6C36 26 36 62 44 88M50 6C64 26 64 62 56 88M42 90L43 100M58 90L57 100M40 102L60 102L58 118L42 118Z"
-                  stroke="#1b1040"
-                  stroke-width="9"></path>
-                <path
-                  d="M50 6C18 6 8 34 20 56C28 70 38 78 42 88L58 88C62 78 72 70 80 56C92 34 82 6 50 6ZM50 6C36 26 36 62 44 88M50 6C64 26 64 62 56 88M42 90L43 100M58 90L57 100M40 102L60 102L58 118L42 118Z"
-                  stroke="#ffc21a"
-                  stroke-width="4"></path>
+            <g class="sat-up">
+              <g transform="translate(160 150) scale(0.85)">
+                <g class="sat-float" style="animation-delay:-3s">
+                  <path
+                    d="M50 6C18 6 8 34 20 56C28 70 38 78 42 88L58 88C62 78 72 70 80 56C92 34 82 6 50 6ZM50 6C36 26 36 62 44 88M50 6C64 26 64 62 56 88M42 90L43 100M58 90L57 100M40 102L60 102L58 118L42 118Z"
+                    stroke="#1b1040"
+                    stroke-width="9"></path>
+                  <path
+                    d="M50 6C18 6 8 34 20 56C28 70 38 78 42 88L58 88C62 78 72 70 80 56C92 34 82 6 50 6ZM50 6C36 26 36 62 44 88M50 6C64 26 64 62 56 88M42 90L43 100M58 90L57 100M40 102L60 102L58 118L42 118Z"
+                    stroke="#ffc21a"
+                    stroke-width="4"></path>
+                </g>
               </g>
             </g>
             {
@@ -368,9 +374,14 @@ const LUMA = 'https://luma.com/uwcseed';
         </div>
 
         <div class="sat-scene sat-scene--hero is-night">
-          <img class="sat-ly" src={`${IMG}/scene/meadow-night-sky.webp`} alt="" loading="lazy" />
           <img
-            class="sat-ly sat-drift sat-drift--slow"
+            class="sat-ly sat-ly--sky"
+            src={`${IMG}/scene/meadow-night-sky.webp`}
+            alt=""
+            loading="lazy"
+          />
+          <img
+            class="sat-ly sat-ly--sky sat-drift sat-drift--slow"
             src={`${IMG}/scene/meadow-night-clouds.webp`}
             alt=""
             loading="lazy"
@@ -389,35 +400,37 @@ const LUMA = 'https://luma.com/uwcseed';
                 <stop offset="1" stop-color="#ff9a3d" stop-opacity="0"></stop>
               </radialGradient>
             </defs>
-            {
-              stars.map((s) => (
-                <circle
-                  class="sat-twinkle"
-                  cx={s.cx}
-                  cy={s.cy}
-                  r={s.r}
-                  fill="#fff6d8"
-                  style={`animation-delay:${s.delay}s`}
-                />
-              ))
-            }
-            {
-              lanterns.map((l, i) => (
-                <g transform={`translate(${l.x} ${l.y}) scale(${l.s})`}>
-                  <g class="sat-rise" style={`animation-delay:${(-i * 2.3).toFixed(1)}s`}>
-                    <circle r="46" cy="4" fill="url(#sat-lantern-glow)" />
-                    <path
-                      d="M-13 -16C-8 -21 8 -21 13 -16L10 16L-10 16Z"
-                      fill="#ffb84a"
-                      stroke="#1b1040"
-                      stroke-width="3"
-                    />
-                    <path d="M-7 -13L-5 13M7 -13L5 13" stroke="#ff8a2b" stroke-width="2" />
-                    <ellipse cy="16" rx="6" ry="4" fill="#fff3b8" />
+            <g class="sat-up">
+              {
+                stars.map((s) => (
+                  <circle
+                    class="sat-twinkle"
+                    cx={s.cx}
+                    cy={s.cy}
+                    r={s.r}
+                    fill="#fff6d8"
+                    style={`animation-delay:${s.delay}s`}
+                  />
+                ))
+              }
+              {
+                lanterns.map((l, i) => (
+                  <g transform={`translate(${l.x} ${l.y}) scale(${l.s})`}>
+                    <g class="sat-rise" style={`animation-delay:${(-i * 2.3).toFixed(1)}s`}>
+                      <circle r="46" cy="4" fill="url(#sat-lantern-glow)" />
+                      <path
+                        d="M-13 -16C-8 -21 8 -21 13 -16L10 16L-10 16Z"
+                        fill="#ffb84a"
+                        stroke="#1b1040"
+                        stroke-width="3"
+                      />
+                      <path d="M-7 -13L-5 13M7 -13L5 13" stroke="#ff8a2b" stroke-width="2" />
+                      <ellipse cy="16" rx="6" ry="4" fill="#fff3b8" />
+                    </g>
                   </g>
-                </g>
-              ))
-            }
+                ))
+              }
+            </g>
             <g class="sat-stroll">
               <g transform="translate(930 662) scale(0.95)">
                 <path
@@ -485,7 +498,7 @@ const LUMA = 'https://luma.com/uwcseed';
         aria-hidden="true"
         class="sat-spin sat-sprinkle"
         viewBox="0 0 40 40"
-        style="left:7%;top:300px;width:54px;height:54px"
+        style="left:7%;top:calc(300 * var(--u));width:54px;height:54px"
         ><path
           d="M20 2L25 14.5L38.5 15.5L28 24L31.5 37L20 29.8L8.5 37L12 24L1.5 15.5L15 14.5Z"
           fill="#f5d140"
@@ -497,7 +510,7 @@ const LUMA = 'https://luma.com/uwcseed';
         aria-hidden="true"
         class="sat-spin sat-sprinkle is-day"
         viewBox="0 0 40 40"
-        style="left:88%;top:380px;width:38px;height:38px"
+        style="left:88%;top:calc(380 * var(--u));width:38px;height:38px"
         fill="none"
         stroke-linecap="round"
         ><path
@@ -512,7 +525,7 @@ const LUMA = 'https://luma.com/uwcseed';
         aria-hidden="true"
         class="sat-spin sat-sprinkle is-day"
         viewBox="0 0 40 40"
-        style="left:78%;top:90px;width:26px;height:26px"
+        style="left:78%;top:calc(90 * var(--u));width:26px;height:26px"
         ><path
           d="M20 2L25 14.5L38.5 15.5L28 24L31.5 37L20 29.8L8.5 37L12 24L1.5 15.5L15 14.5Z"
           fill="#fff"
@@ -524,7 +537,7 @@ const LUMA = 'https://luma.com/uwcseed';
         aria-hidden="true"
         class="sat-spin sat-sprinkle"
         viewBox="0 0 40 40"
-        style="left:16%;top:100px;width:30px;height:30px"
+        style="left:16%;top:calc(100 * var(--u));width:30px;height:30px"
         fill="none"
         stroke-linecap="round"
         ><path
@@ -542,7 +555,7 @@ const LUMA = 'https://luma.com/uwcseed';
             letters.map((l) => (
               <span class="sat-ch" tabindex="0" aria-hidden="true">
                 <span class="sat-ch-t">{l.ch}</span>
-                <span class:list={['sat-ch-g', { 'is-low': l.low }]} style={`--h:${l.h}px`}>
+                <span class:list={['sat-ch-g', { 'is-low': l.low }]} style={`--h:${l.h}`}>
                   {l.img ? (
                     <img src={`${IMG}/letters/${l.img}.webp`} alt="" />
                   ) : (
@@ -931,8 +944,9 @@ const LUMA = 'https://luma.com/uwcseed';
     --sat-plank-filter: none;
 
     /* The design is drawn on a 1280px board; scale it to fill the 2083px site canvas. */
+    --sat-zoom: 1.627344;
     width: 1280px;
-    zoom: 1.627344;
+    zoom: var(--sat-zoom);
     background: var(--sat-bg);
     color: var(--sat-ink);
     font-family: Poppins, sans-serif;
@@ -1017,7 +1031,7 @@ const LUMA = 'https://luma.com/uwcseed';
   .sat-h2--process {
     font-size: 64px;
     line-height: 1.1;
-    white-space: nowrap;
+    text-wrap: balance;
   }
   .sat-p {
     margin: 0;
@@ -1051,13 +1065,13 @@ const LUMA = 'https://luma.com/uwcseed';
     transform: translate(-2px, -2px);
   }
   .sat .sat-btn--hero {
-    margin-top: 22px;
+    margin-top: calc(22 * var(--u));
     background: #f5d140;
     color: #000;
     border: 2px solid #000;
     box-shadow: 5px 5px 0 #000;
-    padding: 14px 26px;
-    font-size: 22px;
+    padding: calc(14 * var(--u)) calc(26 * var(--u));
+    font-size: calc(22 * var(--u));
   }
   :global(html[data-sat-time='night']) .sat .sat-btn--hero {
     box-shadow:
@@ -1142,9 +1156,18 @@ const LUMA = 'https://luma.com/uwcseed';
   }
 
   /* ---------- hero ---------- */
+  /* Ends at the line every program hero ends at (--hero-height, a real size, so the canvas
+     and board scales are divided out). --u is one design px, smaller when the hero is shorter
+     than the 940px it was drawn at, so the copy and photo shrink together and always fit. */
   .sat-hero {
+    --sat-hero-h: calc(var(--hero-height) / var(--page-zoom, 1) / var(--sat-zoom));
+    --u: min(1px, var(--sat-hero-h) / 940);
+    /* How much of the 900px painting doesn't fit. */
+    --sat-crop: max(0px, 900px - var(--sat-hero-h));
     position: relative;
-    height: 940px;
+    display: flex;
+    flex-direction: column;
+    min-height: var(--sat-hero-h);
     color: #fff;
     text-align: center;
     background: var(--sat-hero-bg);
@@ -1154,18 +1177,34 @@ const LUMA = 'https://luma.com/uwcseed';
     inset: 0;
     overflow: hidden;
   }
+  /* The painting covers a hero taller than itself. In a shorter one the sky moves down and
+     the land part of the way, so neither the moon nor the meadow is cut off. */
+  .sat-hero-art .sat-scene {
+    width: max(100%, 1280px, var(--sat-hero-h) * 1280 / 900);
+  }
+  .sat-hero-art .sat-ly,
+  .sat-hero-art .sat-art {
+    translate: 0 calc(var(--sat-crop) * 0.4);
+  }
+  .sat-hero-art .sat-ly--sky {
+    translate: 0 var(--sat-crop);
+  }
+  /* Inside .sat-art, which has already moved. */
+  .sat-up {
+    transform: translateY(calc(var(--sat-crop) * 0.6));
+  }
   .sat-hero-copy {
     position: relative;
     z-index: 2;
-    padding: 128px 24px 0;
+    padding: calc(128 * var(--u)) 24px calc(30 * var(--u));
   }
   .sat-word {
     margin: 0;
     display: flex;
     justify-content: center;
-    height: 250px;
+    height: calc(250 * var(--u));
     font:
-      400 200px/250px 'Playfair Display',
+      400 calc(200 * var(--u)) / calc(250 * var(--u)) 'Playfair Display',
       Georgia,
       serif;
     letter-spacing: -0.06em;
@@ -1186,7 +1225,7 @@ const LUMA = 'https://luma.com/uwcseed';
   .sat-ch-g {
     position: absolute;
     left: 50%;
-    bottom: 36px;
+    bottom: calc(36 * var(--u));
     transform: translateX(-50%);
     opacity: 0;
     pointer-events: none;
@@ -1199,7 +1238,7 @@ const LUMA = 'https://luma.com/uwcseed';
   .sat-ch-g img,
   .sat-ch-g svg {
     display: block;
-    height: var(--h);
+    height: calc(var(--h) * var(--u));
     width: auto;
     max-width: none;
     filter: drop-shadow(2px 0 0 #1b1040) drop-shadow(-2px 0 0 #1b1040) drop-shadow(0 2px 0 #1b1040)
@@ -1220,18 +1259,17 @@ const LUMA = 'https://luma.com/uwcseed';
   .sat-hero-sub {
     margin: 0;
     font:
-      400 34px 'Shadows Into Light Two',
+      400 calc(34 * var(--u)) 'Shadows Into Light Two',
       cursive;
     text-shadow:
       0 1px 2px var(--sat-hero-halo),
       0 2px 14px var(--sat-hero-halo);
   }
   .sat-polaroid--hero {
-    position: absolute;
-    left: 50%;
-    bottom: -70px;
-    width: 520px;
-    margin-left: -260px;
+    /* Hangs over the hero's end by 70px. */
+    align-self: center;
+    width: calc(520 * var(--u));
+    margin: auto 0 -70px;
     z-index: 3;
   }
 
@@ -1683,8 +1721,8 @@ const LUMA = 'https://luma.com/uwcseed';
      The board narrows to 390px and doubles, so one design px is one phone px. */
   @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
     .sat {
+      --sat-zoom: 2;
       width: 390px;
-      zoom: 2;
     }
     .sat-row {
       flex-direction: column;
@@ -1717,33 +1755,32 @@ const LUMA = 'https://luma.com/uwcseed';
       letter-spacing: 0.16em;
     }
     .sat-hero {
-      height: 700px;
+      --u: min(1px, var(--sat-hero-h) / 620);
     }
     .sat-hero-copy {
-      padding: 104px 16px 0;
+      padding: calc(104 * var(--u)) 16px calc(30 * var(--u));
     }
     .sat-word {
-      height: 110px;
-      font-size: 74px;
-      line-height: 110px;
+      height: calc(110 * var(--u));
+      font-size: calc(74 * var(--u));
+      line-height: calc(110 * var(--u));
     }
     .sat-ch-g {
-      bottom: 14px;
+      bottom: calc(14 * var(--u));
       zoom: 0.37;
     }
     .sat-hero-sub {
-      font-size: 21px;
+      font-size: calc(21 * var(--u));
     }
     .sat .sat-btn--hero {
-      font-size: 18px;
+      font-size: calc(18 * var(--u));
     }
     .sat-btn {
       font-size: 17px;
     }
     .sat-polaroid--hero {
-      width: 300px;
-      margin-left: -150px;
-      bottom: -60px;
+      width: calc(300 * var(--u));
+      margin-bottom: -60px;
     }
     .sat-polaroid figcaption {
       font-size: 22px;
@@ -1817,8 +1854,8 @@ const LUMA = 'https://luma.com/uwcseed';
   /* Landscape tablets (1440px canvas): the stacked layout on a 720px board. */
   @media (hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape) {
     :global(html[data-responsive]) .sat {
+      --sat-zoom: 2;
       width: 720px;
-      zoom: 2;
     }
   }
 </style>

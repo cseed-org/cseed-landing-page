@@ -1,0 +1,35 @@
+---
+/* The section heading on every program page. Pages can't resize it, so they all match. */
+import Reveal from '../core/Reveal.astro';
+
+interface Props {
+  eyebrow?: string;
+}
+const { eyebrow } = Astro.props;
+---
+
+<div class="program-heading">
+  {
+    eyebrow && (
+      <Reveal>
+        <p class="t-eyebrow program-heading-eyebrow">{eyebrow}</p>
+      </Reveal>
+    )
+  }
+  <Reveal delay={eyebrow ? 120 : 0}><h2 class="t-serif"><slot /></h2></Reveal>
+</div>
+
+<style>
+  .program-heading {
+    display: grid;
+    gap: clamp(0.75rem, 0.6rem + 0.6vw, 1.5rem);
+  }
+  .program-heading-eyebrow {
+    margin: 0;
+    letter-spacing: 0.06em;
+    text-transform: none;
+  }
+  .t-serif {
+    text-wrap: balance;
+  }
+</style>
