@@ -27,6 +27,6 @@ const shown: JournalEntry[] = entries.slice(0, parseInt(variant)).map((entry, in
 }));
 ---
 
-<PageLayout title={`journal fixture: ${variant}`} layout="fluid">
+<PageLayout title={`journal fixture: ${variant}`}>
   <FrontPage journal={{ entries: shown, featured: featuredEntry(shown), samples: true }} />
 </PageLayout>

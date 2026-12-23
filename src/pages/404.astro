@@ -9,7 +9,7 @@ import Rule from '../components/core/Rule.astro';
 const links = [
   { label: 'home', href: '/', note: 'start from the beginning' },
   { label: 'buildspace', href: '/buildspace/', note: 'our six-week build cohort' },
-  { label: 'buildher', href: '/buildher/', note: 'community and mentorship' },
+  { label: 'buildHER', href: '/buildher/', note: 'community and mentorship' },
   { label: 'join', href: '/join/', note: 'become a member' },
 ];
 ---
@@ -17,8 +17,6 @@ const links = [
 <PageLayout
   title="cseed | page not found"
   description="This page doesn't exist. Find your way back to cseed."
-  compactFooter
-  responsive
 >
   <div class="nf">
     <header class="nf-header">
@@ -34,7 +32,7 @@ const links = [
         </p>
       </Reveal>
     </header>
-    <div class="nf-rule"><Rule width="100%" weight={0.5} animate /></div>
+    <div class="nf-rule"><Rule width="100%" weight={1} animate /></div>
     <Reveal mode="fade" delay={200}>
       <nav class="nf-links" aria-label="Main pages">
         {
@@ -50,71 +48,71 @@ const links = [
         }
       </nav>
     </Reveal>
-    <div class="nf-end"></div>
   </div>
 </PageLayout>
 
 <style>
-  /* Rendered at 85% like the document pages, widened by 1/0.85 to fill the screen. */
   .nf {
-    zoom: 0.85;
-    width: calc(var(--canvas-width) / 0.85);
+    padding: calc(var(--nav-height) + clamp(2.5rem, 1.5rem + 4vw, 6rem)) var(--page-inset)
+      var(--section-gap);
   }
   .nf-header {
-    padding: 260px 100px 0;
-    display: flex;
-    flex-direction: column;
-    gap: 40px;
+    display: grid;
+    gap: clamp(0.75rem, 0.6rem + 0.6vw, 1.5rem);
   }
   .nf-title {
-    margin: 0;
-    font-size: 120px;
+    isolation: isolate;
+    line-height: 1.1;
   }
   .nf-mark {
-    padding: 0 10px;
-    white-space: nowrap;
+    position: relative;
+    display: inline-block;
+    padding: 0 0.08em;
+  }
+  /* Behind the text, so it doesn't cover the line above when the title wraps. */
+  .nf-mark::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
     background: var(--cseed-sun);
   }
   .nf-sub {
-    max-width: 900px;
+    max-width: 34em;
     margin: 0;
-    font: 300 32px/1.4 var(--font-body);
+    font: 300 var(--size-lede) / 1.4 var(--font-body);
     color: var(--text-muted);
+    text-wrap: pretty;
   }
   .nf-rule {
-    padding: 0 100px;
-    margin-top: 80px;
+    margin-top: clamp(1.5rem, 1rem + 2vw, 3.5rem);
   }
   .nf-links {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 80px;
-    padding: 20px 100px 0;
+    column-gap: clamp(2rem, 4vw, 4rem);
   }
   .nf-link {
     display: grid;
     grid-template-columns: 1fr auto;
-    align-items: baseline;
-    row-gap: 6px;
-    padding: 36px 0;
+    align-items: center;
+    row-gap: 0.25rem;
+    padding: clamp(1rem, 0.75rem + 1vw, 1.75rem) 0;
     border-bottom: 1px solid rgba(0, 0, 0, 0.2);
     color: var(--cseed-ink);
-    text-decoration: none;
   }
   .nf-link-label {
-    font: 400 56px/1.1 var(--font-display);
+    font: 400 clamp(1.625rem, 1.25rem + 1.4vw, 2.75rem) / 1.1 var(--font-display);
     letter-spacing: -0.02em;
   }
   .nf-link-note {
     grid-column: 1;
-    font: 300 24px/1.4 var(--font-body);
+    font: 300 var(--size-small) / 1.4 var(--font-body);
     color: var(--text-muted);
   }
   .nf-link-arrow {
     grid-column: 2;
     grid-row: 1 / span 2;
-    align-self: center;
-    font: 400 44px/1 var(--font-display);
+    font: 400 var(--size-subheading) / 1 var(--font-display);
     transition: transform var(--dur-hover) var(--ease-soft);
   }
   @media (hover: hover) {
@@ -122,46 +120,9 @@ const links = [
       transform: translateX(8px);
     }
   }
-  .nf-end {
-    height: 260px;
-  }
-
-  /* ---------- Mobile canvas (780px, phones and tablets) ---------- */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    .nf {
-      zoom: 1;
-      width: auto;
-    }
-    .nf-header {
-      padding: 200px 40px 0;
-      gap: 30px;
-    }
-    /* Beats the site's mobile .t-serif size. */
-    :global(html[data-responsive]) .nf-title {
-      font-size: 96px;
-    }
-    .nf-sub {
-      font-size: 30px;
-    }
-    .nf-rule {
-      padding: 0 40px;
-      margin-top: 50px;
-    }
+  @media (min-width: 48em) {
     .nf-links {
-      grid-template-columns: 1fr;
-      padding: 0 40px;
-    }
-    .nf-link {
-      padding: 32px 0;
-    }
-    .nf-link-label {
-      font-size: 54px;
-    }
-    .nf-link-note {
-      font-size: 28px;
-    }
-    .nf-end {
-      height: 200px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 </style>

@@ -7,69 +7,21 @@ import SEO from '../components/core/SEO.astro';
 interface Props {
   title?: string;
   description?: string;
-  /** "fluid" renders normal responsive CSS: no scaled canvas and no script to fit it. */
-  layout?: 'canvas' | 'fluid';
-  /** Canvas pages only. Scale to fill any screen width, with a stacked mobile canvas on narrow screens. */
-  responsive?: boolean;
 }
 
 const {
-  layout = 'canvas',
-  responsive = false,
   title = 'cseed',
   description = 'cseed runs community programs for people who want to build something: buildspace, buildHER, launchpad, and saturdays.',
 } = Astro.props;
-const canvas = layout === 'canvas';
 ---
 
 <!doctype html>
-<html lang="en" data-layout={layout} data-responsive={canvas && responsive ? true : undefined}>
+<html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- The site has no dark theme; stop browsers (Samsung Internet, Chrome) recoloring it. -->
     <meta name="color-scheme" content="only light" />
-    {canvas && (
-    <script is:inline>
-      /* The whole page is authored on a fixed-width canvas and scaled as one unit.
-         This runs inline in the head so the scale is set before the first paint;
-         set any later, phones briefly (or on slow connections, for seconds) paint the
-         unscaled canvas, zoomed in and cut off. Responsive pages scale to exactly fill
-         the screen, up as well as down; the rest only ever scale down. */
-      (function () {
-        var root = document.documentElement;
-        var responsive = root.hasAttribute('data-responsive');
-        // The mobile canvas query, kept identical to the one in styles/tokens/layout.css.
-        var mobile = window.matchMedia(
-          '(max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px)',
-        );
-        var landscapeTablet = window.matchMedia(
-          '(hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape)',
-        );
-        function fit() {
-          // clientWidth, not innerWidth: it leaves out the scrollbar and holds still while
-          // the page is pinch-zoomed.
-          var w = root.clientWidth || window.innerWidth || 2083;
-          var canvas = responsive && landscapeTablet.matches
-            ? 1440
-            : responsive && mobile.matches ? 780 : 2083;
-          var z = responsive ? w / canvas : Math.min(1, w / canvas);
-          var value = String(z || 1);
-          if (root.style.getPropertyValue('--page-zoom') !== value) {
-            root.style.setProperty('--page-zoom', value);
-          }
-        }
-        fit();
-        window.addEventListener('resize', fit);
-        window.addEventListener('load', fit);
-        // Zoom changes the observed page height. Write on the next frame to avoid
-        // resizing the observed element during Safari's observer delivery cycle.
-        if (window.ResizeObserver) new ResizeObserver(function () {
-          requestAnimationFrame(fit);
-        }).observe(root);
-      })();
-    </script>
-    )}
     <!-- The headline and lede faces; everything else loads when used. -->
     <link rel="preload" href={playfair} as="font" type="font/woff2" crossorigin />
     <link rel="preload" href={poppins} as="font" type="font/woff2" crossorigin />
@@ -82,8 +34,15 @@ const canvas = layout === 'canvas';
     <SEO title={title} description={description} />
     <noscript>
       <style is:global>
-        [data-reveal] { opacity: 1 !important; transform: none !important; }
-        [data-navbar-wrap] { opacity: 1 !important; transform: none !important; visibility: visible !important; }
+        [data-reveal] {
+          opacity: 1 !important;
+          transform: none !important;
+        }
+        [data-navbar-wrap] {
+          opacity: 1 !important;
+          transform: none !important;
+          visibility: visible !important;
+        }
       </style>
     </noscript>
   </head>
@@ -106,7 +65,9 @@ const canvas = layout === 'canvas';
       /* Mirrors the source Reveal: IntersectionObserver plus a plain position
          check on scroll, so zero-size or absolutely placed wrappers still fire. */
       function initReveal() {
-        const pending = new Set<Element>(document.querySelectorAll('[data-reveal], [data-draw], [data-rule-animate]'));
+        const pending = new Set<Element>(
+          document.querySelectorAll('[data-reveal], [data-draw], [data-rule-animate]'),
+        );
         const show = (el: Element) => {
           el.classList.add('is-shown');
           pending.delete(el);
@@ -139,12 +100,13 @@ const canvas = layout === 'canvas';
         window.addEventListener('resize', check);
       }
 
-      /* Fluid pages reflow when the width changes (full screen, rotation), which would move the
-         page under the reader. Remember the text just below the nav and put it back there. */
+      /* Pages reflow when the width changes (full screen, rotation), which would move the page
+         under the reader. Remember the text just below the nav and put it back there. */
       function initReadingPosition() {
         const nav = document.querySelector<HTMLElement>('.nav-bar');
-        if (!nav || document.documentElement.dataset.layout !== 'fluid') return;
-        const blocks = [...document.querySelectorAll('main :is(h1, h2, h3, p)')];
+        if (!nav) return;
+        // Not text inside a scrolling box, which can sit far from where the box shows it.
+        const blocks = 'main :is(h1, h2, h3, p, li, [data-letter]):not([role="region"] *)';
         let width = window.innerWidth;
         let anchor: Element | undefined;
         let offset = 0;
@@ -154,7 +116,8 @@ const canvas = layout === 'canvas';
           let nearest = Infinity;
           anchor = undefined;
           if (window.scrollY < 1) return;
-          for (const block of blocks) {
+          for (const block of document.querySelectorAll(blocks)) {
+            if (!block.getClientRects().length || block.closest('[inert]')) continue;
             const { top } = block.getBoundingClientRect();
             if (Math.abs(top - line) >= nearest) continue;
             nearest = Math.abs(top - line);
@@ -180,7 +143,8 @@ const canvas = layout === 'canvas';
       function initAnchorScroll() {
         document.addEventListener('click', (e) => {
           const a = (e.target as HTMLElement)?.closest?.('a') as HTMLAnchorElement | null;
-          if (!a || !a.hash || a.pathname !== location.pathname || a.origin !== location.origin) return;
+          if (!a || !a.hash || a.pathname !== location.pathname || a.origin !== location.origin)
+            return;
           const el = document.getElementById(a.hash.slice(1));
           if (!el) return;
           e.preventDefault();
@@ -210,8 +174,5 @@ const canvas = layout === 'canvas';
   body {
     margin: 0;
     background: var(--surface-page);
-  }
-  .canvas {
-    zoom: var(--page-zoom, 1);
   }
 </style>

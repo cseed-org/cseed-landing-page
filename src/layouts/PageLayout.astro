@@ -8,31 +8,15 @@ import Footer from '../components/landing/Footer.astro';
 interface Props {
   title: string;
   description?: string;
-  /** "fluid" is normal responsive CSS; "canvas" is the scaled layout pages are moving off. */
-  layout?: 'canvas' | 'fluid';
-  /** Canvas pages only: fill any screen width (see BaseLayout). */
-  responsive?: boolean;
-  /** No longer does anything (the footer left the canvas); goes when the last page converts. */
-  compactFooter?: boolean;
 }
-const { title, description, layout = 'canvas', responsive = false } = Astro.props;
+const { title, description } = Astro.props;
 ---
 
-<BaseLayout title={title} description={description} layout={layout} responsive={responsive}>
+<BaseLayout title={title} description={description}>
   <div class="page-nav"><NavBar /></div>
-  {
-    layout === 'fluid' ? (
-      <main id="top">
-        <slot />
-      </main>
-    ) : (
-      <div class="canvas-frame">
-        <div class="canvas page-canvas" id="top">
-          <slot />
-        </div>
-      </div>
-    )
-  }
+  <main id="top">
+    <slot />
+  </main>
   <Footer />
 </BaseLayout>
 
@@ -53,15 +37,6 @@ const { title, description, layout = 'canvas', responsive = false } = Astro.prop
 </script>
 
 <style>
-  .canvas-frame {
-    width: 100%;
-    overflow-x: hidden;
-  }
-  .page-canvas {
-    width: var(--canvas-width);
-    background: var(--surface-page);
-    overflow: hidden;
-  }
   .page-nav {
     position: fixed;
     inset: 0 0 auto;

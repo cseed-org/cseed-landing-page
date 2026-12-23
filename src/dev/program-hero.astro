@@ -15,7 +15,7 @@ const tone = variant === 'galaxy' || variant === 'pond' ? 'dark' : 'light';
 const title = { galaxy: 'new cohort coming soon.', pond: 'buildHER', paper: 'launchpad' }[variant!];
 ---
 
-<PageLayout title={`hero fixture: ${variant}`} layout="fluid">
+<PageLayout title={`hero fixture: ${variant}`}>
   {
     variant === 'paper-short' ? (
       <ProgramHero>

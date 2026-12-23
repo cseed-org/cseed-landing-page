@@ -14,13 +14,13 @@ html {
   background: var(--surface-page);
   /* Anchor targets and focused fields stop below the fixed nav. */
   scroll-padding-top: calc(var(--nav-height) + 1.5rem);
-  /* Stop iOS enlarging text on its own in landscape; canvas pages scale themselves. */
+  /* Stop iOS enlarging text on its own in landscape. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
 
-/* The scaled canvas always fits the screen width exactly; nothing may widen the page
-   past it, or phones let it pan sideways and zoom out to show the overflow. */
+/* Nothing may widen the page past the screen, or phones let it pan sideways and zoom out to
+   show the overflow. */
 html,
 body {
   overflow-x: clip;
@@ -75,44 +75,15 @@ svg {
    (pcSerif / abSerif / bsSerif / jnSerif / saSerif, and the matching eyebrows). */
 .t-serif {
   margin: 0;
-  font: 400 150px/0.95 var(--font-display);
+  font: 400 var(--size-heading) / 0.95 var(--font-display);
   letter-spacing: -0.045em;
   color: var(--cseed-ink);
 }
 .t-eyebrow {
-  font: 400 18px/1 var(--font-body);
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  font: 400 var(--size-small) / 1 var(--font-body);
+  letter-spacing: 0.06em;
   color: var(--cseed-ink);
 }
-/* The smaller eyebrow used for fact labels. */
-.t-eyebrow-sm {
-  font-size: 16px;
-}
-/* Mobile canvas on responsive pages (see tokens/layout.css). The canvas renders at
-   about half size on phones, so eyebrows grow to stay legible. */
-@media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-  html[data-responsive] .t-serif {
-    font-size: 104px;
-  }
-  html[data-responsive] .t-eyebrow {
-    font-size: 24px;
-  }
-  html[data-responsive] .t-eyebrow-sm {
-    font-size: 24px;
-  }
-}
-
-/* Fluid pages: real sizes in place of the canvas ones. */
-html[data-layout='fluid'] .t-serif {
-  font-size: var(--size-heading);
-}
-html[data-layout='fluid'] .t-eyebrow {
-  font-size: var(--size-small);
-  letter-spacing: 0.06em;
-  text-transform: none;
-}
-
 /* Rule draw-in, matching the design system's `Rule animate` prop. */
 [data-rule-animate] {
   transform: scaleX(0);

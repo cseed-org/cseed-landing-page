@@ -9,8 +9,7 @@
 
   --weight-display: 400;
 
-  /* Fluid type scale, for the nav, the footer and pages on the fluid layout. The rem part
-     keeps browser zoom and font-size settings working; nothing goes below 14px. */
+  /* The rem part keeps browser zoom and font-size settings working; nothing goes below 14px. */
   --size-small: clamp(0.875rem, 0.8rem + 0.2vw, 1.0625rem);
   --size-body: clamp(1rem, 0.85rem + 0.45vw, 1.5rem);
   --size-lede: clamp(1.0625rem, 0.9rem + 0.6vw, 1.75rem);
@@ -24,11 +23,7 @@
   --tracking-hero: -0.06em;
   --tracking-body: 0.09em;
 
-  /* TextLink's style, in canvas px. Weight 275 resolves to Poppins ExtraLight (200). */
-  --type-body-default: 275 36px / 61px var(--font-body);
-}
-
-html[data-layout='fluid'] {
+  /* TextLink's two styles. */
   --type-mono-cta: 400 var(--size-body) / 1.4 var(--font-mono);
   --type-body-default: 400 var(--size-body) / 1.5 var(--font-body);
 }

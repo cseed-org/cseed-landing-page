@@ -77,7 +77,9 @@
   * {
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 1ms !important;
+    /* Not 1ms: that would start a transition on every property of every element, so a resize
+       would lay out from the old values for a frame and lose the reader's place. */
+    transition-duration: 0s !important;
   }
 }
 

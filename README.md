@@ -70,20 +70,21 @@ Images are downloaded and resized during the build. See [docs/journal.md](docs/j
 
 Run frontend commands from the repository root:
 
-| Command                     | Purpose                                                              |
-| --------------------------- | -------------------------------------------------------------------- |
-| `npm run dev`               | Start the local development server                                   |
-| `npm run check`             | Check Astro and TypeScript source                                    |
-| `npm run build`             | Generate the static site in `dist/`                                  |
-| `npm run preview`           | Preview the completed production build                               |
-| `npm run test:journal`      | Test the Notion journal source (Node.js 22.18 or newer)              |
-| `npm run test:journal-site` | Build the site from a fake Notion, then publish, edit and unpublish  |
-| `npm run check:seo`         | Verify the running site at `http://localhost:4321`                   |
-| `npm run check:mobile`      | Check the running site's layout on phones and tablets                |
-| `npm run check:tablet`      | Check iPads in Safari/WebKit and Chromium, including rotation        |
-| `npm run check:desktop`     | Verify the original desktop layout at 1024-1920px and after resizing |
-| `npm run lint`              | Check formatting with Prettier                                       |
-| `npm run format`            | Format the project with Prettier                                     |
+| Command                     | Purpose                                                             |
+| --------------------------- | ------------------------------------------------------------------- |
+| `npm run dev`               | Start the local development server                                  |
+| `npm run check`             | Check Astro and TypeScript source                                   |
+| `npm run build`             | Generate the static site in `dist/`                                 |
+| `npm run preview`           | Preview the completed production build                              |
+| `npm run test:journal`      | Test the Notion journal source (Node.js 22.18 or newer)             |
+| `npm run test:journal-site` | Build the site from a fake Notion, then publish, edit and unpublish |
+| `npm run check:seo`         | Verify the running site at `http://localhost:4321`                  |
+| `npm run check:mobile`      | Check the running site's layout on phones and tablets               |
+| `npm run check:tablet`      | Check iPads in Safari/WebKit and Chromium, including rotation       |
+| `npm run check:desktop`     | Check the layout at 1024-1920px and after resizing                  |
+| `npm run test:graduation`   | Check the join form's graduation dates against the API              |
+| `npm run lint`              | Check formatting with Prettier                                      |
+| `npm run format`            | Format the project with Prettier                                    |
 
 For SEO and mobile checks, keep the development server running in another terminal. See [docs/seo.md](docs/seo.md) for the checks and deployment checklist.
 
@@ -93,9 +94,9 @@ For SEO and mobile checks, keep the development server running in another termin
 
 #### Mobile check
 
-`npm run check:mobile` opens every page in the three browser engines: WebKit (every iOS browser), Chromium (Android Chrome, Samsung Internet, and in-app browsers), and Firefox. It uses 11 phone sizes in portrait, 6 in landscape, 8 tablet sizes, and 6 desktop widths. On pages still on the scaled canvas, phones and portrait tablets use the 780px stacked canvas and landscape tablets use the 1440px canvas; fluid pages must use no zoom, no text under 14px, and buttons at least 44px tall. Each view must fit the screen before the first paint, with no text clipped, overlapping, or scrolling sideways. It also renders with text 30% larger (Android's font size setting), with forced dark mode (Samsung Internet), and on a slow repeat visit.
+`npm run check:mobile` opens every page in the three browser engines: WebKit (every iOS browser), Chromium (Android Chrome, Samsung Internet, and in-app browsers), and Firefox. It uses 11 phone sizes in portrait, 6 in landscape, 8 tablet sizes, and 6 desktop widths. Pages must use no zoom, no text under 14px, and buttons at least 44px tall, with no text clipped, overlapping, or scrolling sideways. `/saturdays/`, the one scaled page, must fill the screen exactly from the first paint. The member wall is filled with fictional names, none of which may break mid-word unless the word alone is wider than its column. It also renders with text 30% larger (Android's font size setting), with forced dark mode (Samsung Internet), and on a slow repeat visit.
 
-Install the browsers once with `npx playwright install chromium webkit firefox`. The full run takes about 20 minutes; add `-- --quick` for a representative subset in about 3 minutes. Use `npm run check:desktop` to verify the 2083px desktop composition at narrow and wide desktop widths. Use `npm run check:tablet` to focus on iPads, including large iPads in both orientations, enlarged text, and rotation without reloading. Other options:
+Install the browsers once with `npx playwright install chromium webkit firefox`. The full run takes about 20 minutes; add `-- --quick` for a representative subset in about 3 minutes. Use `npm run check:desktop` for desktop widths only. Use `npm run check:tablet` to focus on iPads, including large iPads in both orientations, enlarged text, and rotation without reloading. Other options:
 
 - `-- <origin>` checks another address, such as `https://cseed.co`.
 - `-- --only about-us` limits the run to page views whose id contains the text.
@@ -149,9 +150,11 @@ npm test
 
 Pages use static Astro markup, scoped CSS, and small browser scripts for interactions such as reveals, tooltips, and the application form. There is no client-side UI framework.
 
-Pages are moving to a normal responsive layout, `<PageLayout layout="fluid">`: sizes come from the `clamp()` tokens in `src/styles/tokens/`, home, about, and the program pages share the sections, headings, and button in `src/components/program/`, and program pages start with `src/components/program/ProgramHero.astro`, which alone decides the hero's height and spacing. The nav and footer already use these tokens on every page; their links, and the date giving month leaves the nav, are in `src/data/navigation.mjs`. Fonts are self-hosted from `src/assets/fonts/`.
+Every page is normal responsive CSS inside `PageLayout.astro` (home uses `BaseLayout.astro` directly). Sizes come from the `clamp()` tokens in `src/styles/tokens/`, home, about, and the program pages share the sections, headings, and button in `src/components/program/`, and program pages start with `src/components/program/ProgramHero.astro`, which alone decides the hero's height and spacing. The links in the nav and footer, and the date giving month leaves the nav, are in `src/data/navigation.mjs`. Fonts are self-hosted from `src/assets/fonts/`.
 
-Pages that have not moved yet use a **2083px desktop canvas** scaled through `BaseLayout.astro`. Pages using the `responsive` prop switch to a **780px stacked canvas on phones and tablets** (screens up to 900px wide, plus touch-first devices without hover up to 1400px wide) and scale to fill the viewport. Landscape touch tablets (901-1400px wide and at least 600px tall) use a **1440px canvas** with smaller photos, a shorter buildher pond, and flowing multi-column layouts. Phones remain on the 780px canvas in both orientations. Above 900px, mouse/trackpad desktops retain the original desktop composition, including laptops with a secondary touchscreen. The scale is set by a small inline script in the page head, so it is in place before the first paint. The mobile media query is defined in `src/styles/tokens/layout.css`, and every component's mobile block repeats it verbatim. Layout tokens live in the same file. Check both narrow and wide screens when changing section dimensions, and check phones and large iPads in both orientations.
+`/saturdays/` is the exception: it is a painted scene, drawn on a board 1280px wide (390px on phones and portrait tablets, 720px on landscape tablets) and zoomed to fill the screen. The board widths and the small inline script that sets the zoom before the first paint are both in `src/pages/saturdays.astro`. Its hero still ends where the other program heroes do.
+
+Check both narrow and wide screens when changing section dimensions, and check phones and large iPads in both orientations.
 
 ## Deployment
 
