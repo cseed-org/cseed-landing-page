@@ -221,7 +221,8 @@ export const SAMPLE_ENTRIES: { draft: EntryDraft; markdown: string }[] = SAMPLES
             ? {
                 speaker: 'Sample Speaker',
                 event: 'Sample event',
-                date: '2026-09-23',
+                // Two days before the notes.
+                date: new Date(Date.parse(date) - 2 * 86_400_000).toISOString().slice(0, 10),
                 // The older talks have none, to show the opener without it.
                 quote: index < 6 ? 'Keep the first version small enough to throw away.' : undefined,
               }

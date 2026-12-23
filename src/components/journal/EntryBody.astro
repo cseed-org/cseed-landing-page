@@ -38,14 +38,26 @@ const { html, largeStart } = Astro.props;
     show(0);
     frame.classList.add('is-ready');
 
-    const timer = window.setInterval(() => {
-      // Checked every time, so changing the system setting takes effect at once.
-      if (still.matches || document.hidden || frame.matches(':hover, :focus-within')) return;
-      show((current + 1) % photos.length);
+    // Checked every time, so changing the system setting takes effect at once.
+    const paused = () => still.matches || document.hidden || frame.matches(':hover, :focus-within');
+    let chosen = false;
+    const timer = window.setInterval(async () => {
+      if (paused()) return;
+      const next = (current + 1) % photos.length;
+      try {
+        await photos[next].querySelector('img')!.decode();
+      } catch {
+        return; // Never fade to a photo that didn't load.
+      }
+      if (chosen || paused()) return;
+      frame.classList.add('is-fading');
+      show(next);
     }, SECONDS * 1000);
     buttons.forEach((button, index) =>
       button.addEventListener('click', () => {
+        chosen = true;
         window.clearInterval(timer);
+        frame.classList.add('is-fading');
         show(index);
       }),
     );
@@ -196,13 +208,18 @@ const { html, largeStart } = Astro.props;
     margin: 0;
     opacity: 0;
     visibility: hidden;
-    transition:
-      opacity 1.4s ease,
-      visibility 0s 1.4s;
   }
   .entry-body :global(.journal-fade.is-ready figure.is-shown) {
     opacity: 1;
     visibility: visible;
+  }
+  /* Only from the first change on, or the second photo would flash while the page loads. */
+  .entry-body :global(.journal-fade.is-fading figure) {
+    transition:
+      opacity 1.4s ease,
+      visibility 0s 1.4s;
+  }
+  .entry-body :global(.journal-fade.is-fading figure.is-shown) {
     transition: opacity 1.4s ease;
   }
   .entry-body :global(.journal-fade.is-ready figcaption) {
@@ -242,7 +259,7 @@ const { html, largeStart } = Astro.props;
     background: var(--cseed-ink);
   }
   @media (prefers-reduced-motion: reduce) {
-    .entry-body :global(.journal-fade.is-ready figure) {
+    .entry-body :global(.journal-fade.is-fading figure) {
       transition: none;
     }
   }
