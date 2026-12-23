@@ -829,9 +829,11 @@ test('known, unknown, capped and failing addresses get byte-identical replies', 
 
   const unknown = await snapshot(await submit({ uw_email: 'stranger@uw.edu' }));
   assert.equal(await snapshot(await submit({ uw_email: 'MEMBER+x@uw.edu' })), unknown);
-  assert.match(emails[2].subject, /already/);
+  assert.equal(emails[2].subject, '[cseed] Membership already active');
   assert.deepEqual(emails[2].to, ['member@uw.edu']);
-  assert.doesNotMatch(emails[2].text + emails[2].html, /https?:|href/);
+  // The only link is the events calendar: a member's email carries no token.
+  assert.deepEqual(emails[2].text.match(/https?:\S+/g), ['https://luma.com/uwcseed']);
+  assert.deepEqual(emails[2].html.match(/https?:[^"<\s]+/g), ['https://luma.com/uwcseed']);
 
   for (const reply of [
     () => new Response('synthetic private reply', { status: 500 }),
@@ -1011,7 +1013,7 @@ test('a second, unconfirmed address is neither claimed nor revealed', async (t) 
   // Naming a member's CSE address must not turn this into "you're already a member".
   await submit({ uw_email: 'nosy@uw.edu', cs_email: 'victim@cs.washington.edu' });
   assert.deepEqual(emails[1].to, ['nosy@uw.edu']);
-  assert.match(emails[1].subject, /Confirm/);
+  assert.equal(emails[1].subject, '[cseed] Membership confirmation');
   await submit({ uw_email: 'two@uw.edu', cs_email: 'free@cs.washington.edu' });
   await confirm(tokenIn(emails[2]));
   assert.deepEqual(members(), [2, 2, 2]);
@@ -1109,13 +1111,14 @@ test('emails carry nothing the submitter typed, no tracking and no remote conten
   assert.deepEqual(Object.keys(email).sort(), ['from', 'html', 'subject', 'text', 'to']);
   assert.equal(email.from, 'cseed <membership@mail.example>');
   const { subject, text, html } = email;
+  assert.equal(subject, '[cseed] Membership confirmation');
   assert.doesNotMatch(subject + text + html, /Mallory|evil|click me|synthetic-test/);
   assert.doesNotMatch(html, /<img|<script|<style|url\(|src=/i);
   const link = `https://cseed.co/join/confirm/#${tokenIn(email)}`;
   assert.deepEqual(text.match(/https?:\S+/g), [link]);
   assert.deepEqual(html.match(/href="[^"]*"/g), [`href="${link}"`]);
   assert.match(text, /24 hours/);
-  assert.match(text, /didn't sign up, ignore/);
+  assert.match(text, /Didn't sign up\? No worries, you can ignore/);
 });
 
 test('logs and replies never contain tokens, addresses, answers or Resend replies', async (t) => {
