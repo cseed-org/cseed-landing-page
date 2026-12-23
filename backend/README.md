@@ -21,7 +21,7 @@ backend/
 │   ├── appropriateness.js Field validation (types, required, allowed values, lengths)
 │   ├── cleaning.js        Unicode/whitespace normalization
 │   ├── turnstile.js       Turnstile Siteverify
-│   ├── email-check.js     Pending sign-ups: store, confirm, expire (off by default)
+│   ├── email-check.js     Pending sign-ups: store, confirm, expire
 │   ├── resend.js          The two sign-up emails, sent through Resend
 │   ├── member-wall.js     Names-only export + daily rebuild
 │   ├── notion-webhook.js  Rebuilds the site when a journal entry changes in Notion
@@ -193,8 +193,8 @@ the build; last good deploy stays live. After changing a build variable, retry l
 
 ## Email check
 
-Off as shipped. When on, nobody becomes a member, reaches the wall or claims an address until they
-open a link sent to it and press the button on `/join/confirm/`.
+On as shipped. Nobody becomes a member, reaches the wall or claims an address until they open a link
+sent to it and press the button on `/join/confirm/`.
 
 1. The form is checked as usual (origin, limits, Turnstile, fields), then saved in `Pending_signups`
    with the SHA-256 of a random token. The token itself exists only in the email.
@@ -215,15 +215,17 @@ open a link sent to it and press the button on `/join/confirm/`.
 
 ### Turning it on
 
+How it was set up for `mail.cseed.co`, and what to repeat for a new domain or Resend account.
+
 1. **Resend account** for the club (resend.com). The free plan sends 100 emails a day and 3,000 a
    month for the whole account; past that, emails silently stop until the next day. Use a paid plan
    (no daily limit) before a fair or other sign-up push. All plans allow 10 requests a second.
 2. **Domain**: Resend → Domains → Add `mail.cseed.co`. Use a subdomain, never `cseed.co`, so
    `questions@cseed.co` mail is unaffected. Leave open and click tracking off (the default) and
    Receiving off.
-3. **DNS**: in Cloudflare → `cseed.co` → DNS, add exactly the records Resend lists: an `MX` and an SPF
-   `TXT` on `send.mail`, and a DKIM `TXT` on `resend._domainkey.mail`. Don't change existing records.
-   Wait until Resend shows the domain as verified (up to 72 hours).
+3. **DNS**: in Cloudflare → `cseed.co` → DNS, add exactly the records Resend lists: a DKIM `TXT` on
+   `resend._domainkey.mail` and a `CNAME` on `send.mail` to `send.forge.rmta.net`. Don't change
+   existing records. Wait until Resend shows the domain as verified (up to 72 hours).
 4. **API key**: Resend → API Keys → Create. Permission **Sending access**, domain `mail.cseed.co` only.
 5. In `backend/`: `npx wrangler secret put RESEND_API_KEY` and paste the key. Never commit it.
 6. Check that the site with `/join/confirm/` is live and that migration `0005` has run (both happen
@@ -234,9 +236,11 @@ open a link sent to it and press the button on `/join/confirm/`.
 
 ### Turning it off
 
-Set `EMAIL_CHECK_ENABLED` back to `"false"` and merge. New sign-ups are members at once again. Links
-already sent stop working (the page offers the form again), and their rows are deleted when they
-expire. Turned back on sooner, those links work again. Members are never affected.
+In a pull request, set `EMAIL_CHECK_ENABLED` back to `"false"` and change the "shipped configuration"
+test in `test/membership.test.js` to expect that; the deploy stops if a test fails. Merging deploys.
+New sign-ups are members at once again. Links already sent stop working (the page offers the form
+again), and their rows are deleted when they expire. Turned back on sooner, those links work again.
+Members are never affected.
 
 ## Member wall flow
 

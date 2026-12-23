@@ -18,8 +18,7 @@
     "ALLOWED_ORIGINS": "https://cseed.co,https://www.cseed.co",
     "SUBMISSIONS_ENABLED": "true",
     // "true" makes new members confirm their school address first. Setup is in README.md.
-    "EMAIL_CHECK_ENABLED": "false",
-    // Placeholder: its domain must be verified in Resend before the switch goes on.
+    "EMAIL_CHECK_ENABLED": "true",
     "EMAIL_FROM": "cseed <membership@mail.cseed.co>",
   },
   "d1_databases": [
