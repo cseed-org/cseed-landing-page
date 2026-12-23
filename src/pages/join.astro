@@ -134,14 +134,6 @@ let last = '';
           }
         </div>
       </div>
-      <!-- Outside the band, which is hidden from assistive technology. -->
-      <button type="button" class="jn-band-toggle" data-jn-band-toggle>
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path class="jn-band-pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"></path>
-          <path class="jn-band-play" d="M3 1.5 14 8 3 14.5z"></path>
-        </svg>
-        <span data-jn-band-label>pause photos</span>
-      </button>
       <div class="jn-header-copy">
         <Reveal><div class="t-eyebrow">cseed membership</div></Reveal>
         <Reveal delay={120}>
@@ -1157,14 +1149,6 @@ let last = '';
   );
   band.querySelectorAll('img[loading="lazy"]').forEach((img) => approaching.observe(img));
 
-  const bandToggle = root.querySelector<HTMLElement>('[data-jn-band-toggle]')!;
-  bandToggle.addEventListener('click', () => {
-    const paused = root.toggleAttribute('data-band-paused');
-    bandToggle.querySelector('[data-jn-band-label]')!.textContent = paused
-      ? 'play photos'
-      : 'pause photos';
-  });
-
   render(stage);
 </script>
 
@@ -1249,8 +1233,7 @@ let last = '';
     display: grid;
     align-items: center;
     min-height: clamp(9.5rem, 19.2vw, 26rem);
-    /* Below the title, room for the pause button in the corner. */
-    padding: 1.25rem var(--page-inset) 3rem;
+    padding: 1.25rem var(--page-inset);
   }
   /* A slow loop of black-and-white event photos behind the title. Two copies of
      the set, moved exactly one copy's width per loop, so the wrap is seamless. */
@@ -1284,46 +1267,9 @@ let last = '';
       transform: translateX(calc(-50% - var(--gap) / 2));
     }
   }
-  .jn[data-band-paused] .jn-band-track {
-    animation-play-state: paused;
-  }
-  /* Sits on the band's bottom right corner. */
-  .jn-band-toggle {
-    position: absolute;
-    z-index: 1;
-    right: var(--page-inset);
-    bottom: 0;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-height: 2rem;
-    padding: 0 0.75rem;
-    border: 0;
-    background: var(--surface-page);
-    color: var(--cseed-ink);
-    font: 400 0.875rem/1 var(--font-body);
-    cursor: pointer;
-  }
-  .jn-band-toggle svg {
-    width: 0.75rem;
-    height: 0.75rem;
-    fill: currentColor;
-  }
-  .jn:not([data-band-paused]) .jn-band-play,
-  .jn[data-band-paused] .jn-band-pause {
-    display: none;
-  }
-  @media (pointer: coarse) {
-    .jn-band-toggle {
-      min-height: 2.75rem;
-    }
-  }
   @media (prefers-reduced-motion: reduce) {
     .jn-band-track {
       animation: none;
-    }
-    .jn-band-toggle {
-      display: none;
     }
   }
   .jn-header-copy {
