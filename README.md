@@ -29,7 +29,7 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | `/buildspace/`      | Cohort program, tracks, and projects                         |
 | `/buildher/`        | Pond-themed program page, community, and mentorship          |
 | `/launchpad/`       | buildHER's yearly six-week cohort                            |
-| `/saturdays/`       | Weekly build sessions, live countdown, and FAQ               |
+| `/saturdays/`       | Weekly build sessions, schedule, and event calendar link      |
 | `/join/`            | Membership application and member wall                       |
 | `/code-of-conduct/` | Community expectations, also shown in the application        |
 | `/mit-license/`     | The MIT license for the template code                        |
@@ -133,7 +133,7 @@ npm test
 
 ### How layouts work
 
-Pages use static Astro markup, scoped CSS, and small browser scripts for interactions such as reveals, countdowns, tooltips, and the application form. There is no client-side UI framework.
+Pages use static Astro markup, scoped CSS, and small browser scripts for interactions such as reveals, tooltips, and the application form. There is no client-side UI framework.
 
 Pages are moving to a normal responsive layout, `<PageLayout layout="fluid">`: sizes come from the `clamp()` tokens in `src/styles/tokens/`, and program pages start with `src/components/program/ProgramHero.astro`, which alone decides the hero's height and spacing. The nav and footer already use these tokens on every page; their links, and the date giving month leaves the nav, are in `src/data/navigation.mjs`. Fonts are self-hosted from `src/assets/fonts/`.
 

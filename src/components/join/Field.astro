@@ -1,28 +1,44 @@
 ---
 interface Props {
+  /** The id of the control in the slot; the label, help and error text hang off it. */
+  id: string;
   label: string;
   help?: string;
   span?: number;
   required?: boolean;
 }
-const { label, help, span = 1, required = false } = Astro.props;
+const { id, label, help, span = 1, required = false } = Astro.props;
 ---
 
-<label
+<div
   class="jn-field"
   style={`grid-column: span ${span}`}
+  data-jn-field
   data-jn-required={required ? '' : undefined}
 >
-  <span class="jn-label">
+  <label class="jn-label" id={`${id}-label`} for={id}>
     {label}
-    {required && <span class="jn-req">*</span>}
-  </span>
+    {
+      required && (
+        <span class="jn-req" aria-hidden="true">
+          *
+        </span>
+      )
+    }
+  </label>
   <div class="jn-control">
     <slot />
     <div class="jn-focus-bar"></div>
   </div>
-  {help && <span class="jn-help">{help}</span>}
-</label>
+  {
+    help && (
+      <span class="jn-help" id={`${id}-help`}>
+        {help}
+      </span>
+    )
+  }
+  <p class="jn-error" id={`${id}-error`} data-jn-error hidden></p>
+</div>
 
 <style>
   .jn-field {
@@ -59,7 +75,7 @@ const { label, help, span = 1, required = false } = Astro.props;
     color: var(--cseed-ink-soft);
     margin-left: 4px;
   }
-  /* Flagged by the join form's step validation when a required field is left empty. */
+  /* Flagged by the join form's step validation. */
   .jn-field.is-invalid .jn-label {
     color: #b3261e;
   }
