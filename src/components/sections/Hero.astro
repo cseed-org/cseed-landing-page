@@ -1,46 +1,26 @@
 ---
 import TextLink from '../core/TextLink.astro';
+import ProgramButton from '../program/ProgramButton.astro';
+import { EVENTS_URL } from '../../data/socials';
 
-/*
- * Source node "hero" -- a photograph bled past the 2083px-wide canvas,
- * plant logo, display line in --cseed-sun, and a centred white
- * mono CTA. All other positions below are the literal pixel values
- * from the source design, authored against this fixed canvas -- the whole
- * page (see BaseLayout's script) is scaled as one unit via CSS `zoom`, so
- * mobile overrides use the narrower 780px canvas.
- *
- * Height is set client-side to fill the viewport (see `fitHero()` in
- * BaseLayout's script); 1293 is only the pre-JS default.
- */
-interface Props {
-  display?: string;
-  cta?: string;
-}
-const { display = 'good people. curious ideas.', cta = 'scroll down' } = Astro.props;
+/* The home page's full-screen photo. BaseLayout shows the nav once data-hero has scrolled by. */
 ---
 
-<section class="hero" data-hero style="height:1293px">
+<section class="hero" data-hero>
   <div class="hero-photo" aria-hidden="true"></div>
   <div class="hero-scrim" aria-hidden="true"></div>
   <div class="hero-wordmark">
     <img src="/images/cseed-logo-white.png" alt="cseed" width="266" height="60" />
   </div>
   <div class="hero-content">
-    <h1 class="hero-display">{display}</h1>
-    <a
-      class="hero-events"
-      href="https://luma.com/uwcseed"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Event Calendar
-      <svg class="hero-events-tri" viewBox="0 0 10 10" aria-hidden="true">
-        <path d="M5 0 L10 10 L0 10 Z" fill="currentColor"></path>
-      </svg>
-    </a>
-  </div>
-  <div class="hero-cta" data-hero-cta>
-    <TextLink variant="mono" href="#programs" style="font-size:32px">{cta}</TextLink>
+    <h1 class="hero-display">good people. curious ideas.</h1>
+    <div class="hero-actions">
+      <ProgramButton href={EVENTS_URL} external>event calendar</ProgramButton>
+      <TextLink href="/join/" color="var(--link-on-photo)" arrowLength={22}>join cseed</TextLink>
+    </div>
+    <div class="hero-cta" data-hero-cta>
+      <TextLink variant="mono" href="#programs">scroll down</TextLink>
+    </div>
   </div>
 </section>
 
@@ -65,41 +45,43 @@ const { display = 'good people. curious ideas.', cta = 'scroll down' } = Astro.p
 <style>
   .hero {
     position: relative;
-    width: var(--canvas-width);
-    min-height: 640px;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    /* min-height, not height: enlarged text makes the hero grow, never clip. */
+    min-height: 100svh;
+    padding: clamp(1.75rem, 1.2rem + 1.4vw, 4rem) var(--gutter) clamp(1rem, 4svh, 3rem);
     overflow: hidden;
     background: var(--surface-photo);
   }
   .hero-photo {
     position: absolute;
-    left: -19px;
-    top: -112px;
-    width: 2417px;
-    height: max(1603px, calc(100% + 280px));
-    background: url('/images/hero.webp') center / cover no-repeat;
+    inset: 0;
+    z-index: -2;
+    /* Keeps both faces in a tall frame. */
+    background: url('/images/hero.webp') 43% center / cover no-repeat;
     animation:
       cseed-fade var(--dur-hero) var(--ease-soft) both,
       cseed-hero-drift 24000ms var(--ease-soft) both;
   }
   .hero-scrim {
     position: absolute;
-    left: -58px;
-    top: 28px;
-    right: -315px;
-    bottom: -168px;
-    pointer-events: none;
-    background: linear-gradient(rgba(20, 16, 10, 0) 28%, rgba(20, 16, 10, 0.52) 52%, rgba(20, 16, 10, 0.72) 100%);
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      rgba(20, 16, 10, 0) 28%,
+      rgba(20, 16, 10, 0.52) 60%,
+      rgba(20, 16, 10, 0.72) 100%
+    );
   }
   .hero-wordmark {
-    --logo-width: 266px;
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 60px;
+    --logo-width: clamp(8.25rem, 4.5rem + 7.5vw, 16.5rem);
     /* The letters occupy the first 471px of the 640px logo. Center that
        portion and let the plant extend to its right. */
     width: calc(var(--logo-width) * 471 / 640);
-    margin-inline: auto;
     animation: cseed-fade-up var(--dur-hero) var(--ease-soft) 200ms both;
   }
   .hero-wordmark img {
@@ -107,120 +89,73 @@ const { display = 'good people. curious ideas.', cta = 'scroll down' } = Astro.p
     max-width: none;
     height: auto;
   }
-  /* Keep the headline and calendar together as text wraps or grows. */
   .hero-content {
-    position: absolute;
-    left: 40px;
-    right: 40px;
-    bottom: 214px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 36px;
+    width: 100%;
   }
   .hero-display {
     margin: 0;
-    width: 100%;
-    line-height: 1.2;
-    text-align: center;
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
+    font: var(--weight-display) clamp(2.75rem, 1.2rem + 8.4vw, 8.5rem) / 1 var(--font-display);
     letter-spacing: var(--tracking-hero);
+    text-align: center;
+    text-wrap: balance;
     color: var(--text-display-hero);
-    white-space: nowrap;
-    font-size: 130px;
     animation: cseed-hero-settle var(--dur-hero) var(--ease-soft) 420ms both;
   }
-  .hero-events {
-    display: inline-flex;
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 14px;
-    min-height: max(76px, calc(44px / var(--page-zoom, 1)));
-    padding: 0 8px;
-    color: var(--text-on-photo);
-    font: 400 28px/1.2 var(--font-mono);
-    text-decoration: none;
+    gap: 0.5rem clamp(1.5rem, 3vw, 3.5rem);
+    margin-top: clamp(1.25rem, 0.9rem + 1.3vw, 2.75rem);
   }
-  /* Small solid triangle pointing up-right (45deg) to signal an external link. */
-  .hero-events-tri {
-    width: 0.5em;
-    height: 0.5em;
-    transform: rotate(45deg);
-    transition: transform var(--dur-hover) var(--ease-soft);
+  .hero-actions :global(.text-link) {
+    min-height: 2.75rem;
   }
-  .hero-events:hover .hero-events-tri {
-    transform: translate(3px, -3px) rotate(45deg);
-  }
-  .hero-events:focus-visible {
-    outline: 3px solid var(--cseed-sun);
-    outline-offset: 6px;
+  .hero :global(a:focus-visible) {
+    outline-color: var(--cseed-white);
   }
   .hero-cta {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 132px;
-    text-align: center;
+    margin-top: clamp(0.5rem, 2svh, 1.5rem);
     /* Hidden until the visitor has sat on the hero for 3s without scrolling
-       (see the script below), then it rises in and bobs gently. */
+       (see the script), then it rises in and bobs gently. */
     opacity: 0;
-    transform: translateY(28px);
-    pointer-events: none;
+    visibility: hidden;
+    transform: translateY(1rem);
     transition:
       opacity 800ms var(--ease-soft),
+      visibility 800ms,
       transform 800ms var(--ease-soft);
   }
   .hero-cta.is-visible {
     opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
+    visibility: visible;
+    transform: none;
+  }
+  .hero-cta :global(.text-link) {
+    align-items: center;
+    min-height: 2.75rem;
   }
   .hero-cta.is-visible :global(.text-link) {
     animation: hero-cta-bob 3000ms ease-in-out 900ms infinite;
   }
   @keyframes hero-cta-bob {
-    0%,
-    100% {
-      transform: translateY(0);
-    }
     50% {
       transform: translateY(5px);
     }
   }
-  /* smaller CTA with a thin underline tucked close to "scroll down" */
-  .hero-cta :global(.text-link) {
-    line-height: 1;
-  }
-  .hero-cta :global(.text-link-label) {
-    background-size: 100% 0.75px;
-    line-height: 1;
-    padding-bottom: 4px;
-  }
 
-  /* Mobile canvas (responsive pages only): photo covers the frame, wordmark
-     centred, and the display line wraps instead of running off the edge. */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    :global(html[data-responsive]) .hero-photo {
-      left: 0;
-      top: 0;
-      width: 100%;
-      height: 100%;
-      /* Center the pair and remove desktop overscan to keep both faces in frame. */
-      background-position: 43% center;
+  /* Wide frames: one line of type, and the photo bleeds past the edges to lift the faces. */
+  @media (min-aspect-ratio: 5 / 4) {
+    .hero-photo {
+      inset: -9.5% -15% -27.5% -1%;
+      background-position: center;
     }
-    :global(html[data-responsive]) .hero-scrim {
-      left: 0;
-      right: 0;
-    }
-    :global(html[data-responsive]) .hero-display {
-      white-space: normal;
-      font-size: 104px;
-      line-height: 1;
-    }
-    :global(html[data-responsive]) .hero-events {
-      min-height: max(96px, calc(44px / var(--page-zoom, 1)));
-      font-size: 34px;
+    .hero-display {
+      font-size: clamp(2.75rem, 1rem + 5.2vw, 8.5rem);
     }
   }
 </style>

@@ -1,41 +1,23 @@
 ---
-import SectionHeading from '../core/SectionHeading.astro';
+import Reveal from '../core/Reveal.astro';
 import TextLink from '../core/TextLink.astro';
-
-interface Props {
-  heading?: string;
-  linkLabel?: string;
-  href?: string;
-}
-const {
-  heading = 'interested in our mission?',
-  linkLabel = 'sponsor us',
-  href = 'mailto:partnerships@cseed.co',
-} = Astro.props;
+import ProgramHeading from '../program/ProgramHeading.astro';
+import ProgramSection from '../program/ProgramSection.astro';
 ---
 
-<div class="mission-prompt">
-  <div data-reveal>
-    <SectionHeading width={981}>{heading}</SectionHeading>
-  </div>
-  <div data-reveal style="transition-delay:120ms">
-    <TextLink href={href} arrowLength={36.235} mail={href.startsWith('mailto:')}>{linkLabel}</TextLink>
-  </div>
-</div>
+<ProgramSection class="mission-prompt">
+  <ProgramHeading>interested in our mission?</ProgramHeading>
+  <Reveal delay={120}>
+    <TextLink href="mailto:partnerships@cseed.co" mail>sponsor us</TextLink>
+  </Reveal>
+</ProgramSection>
 
-<style>
+<style is:global>
   .mission-prompt {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 26px;
+    text-align: center;
   }
-
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    :global(html[data-responsive]) .mission-prompt {
-      padding: 0 40px;
-      gap: 40px;
-    }
+  .mission-prompt .text-link {
+    min-height: 2.75rem;
+    margin-top: 1rem;
   }
 </style>

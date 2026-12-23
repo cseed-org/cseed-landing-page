@@ -1,12 +1,13 @@
 ---
-/* One page section on a program page: the shared gutters and the gap above it. */
+/* One page section on a fluid page: the shared gutters and the gap above it. */
 interface Props {
+  id?: string;
   class?: string;
 }
-const { class: className } = Astro.props;
+const { id, class: className } = Astro.props;
 ---
 
-<section class:list={['program-section', className]}><slot /></section>
+<section id={id} class:list={['program-section', className]}><slot /></section>
 
 <style>
   .program-section {

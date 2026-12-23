@@ -90,37 +90,6 @@ const canvas = layout === 'canvas';
   <body>
     <slot />
     <script>
-      const CANVAS_WIDTH = 2083;
-
-      function zoom(): number {
-        const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--page-zoom'));
-        return z > 0 ? z : 1;
-      }
-
-      /* On touch screens the browser toolbar shows and hides while scrolling, which
-         changes innerHeight; refitting then makes the page jump. So there the hero
-         only refits when the width or scale changes (a rotation). clientWidth, unlike
-         innerWidth, doesn't change while the page is pinch-zoomed. */
-      const COARSE = window.matchMedia('(pointer: coarse)').matches;
-      let heroFit = '';
-
-      function fitHero() {
-        if (document.documentElement.dataset.layout === 'fluid') return;
-        const hero = document.querySelector<HTMLElement>('[data-hero]');
-        if (!hero) return;
-        const w = document.documentElement.clientWidth;
-        const z = zoom();
-        if (COARSE && `${w}@${z}` === heroFit) return;
-        const h = window.innerHeight || document.documentElement.clientHeight || 1293;
-        if (window.innerHeight) heroFit = `${w}@${z}`;
-        const next = Math.round(h / z);
-        /* The mobile canvas keeps room for the wordmark above the wrapped headline,
-           so landscape phones don't push the headline up under it. The canvas in play
-           follows from the head script's scale, so the two can never disagree. */
-        const min = w / z < CANVAS_WIDTH - 1 ? 760 : 320;
-        hero.style.height = (Number.isFinite(next) && next > 320 ? Math.max(next, min) : 1293) + 'px';
-      }
-
       function initNavVisibility() {
         const hero = document.querySelector<HTMLElement>('[data-hero]');
         const nav = document.querySelector<HTMLElement>('[data-navbar-wrap]');
@@ -170,6 +139,44 @@ const canvas = layout === 'canvas';
         window.addEventListener('resize', check);
       }
 
+      /* Fluid pages reflow when the width changes (full screen, rotation), which would move the
+         page under the reader. Remember the text just below the nav and put it back there. */
+      function initReadingPosition() {
+        const nav = document.querySelector<HTMLElement>('.nav-bar');
+        if (!nav || document.documentElement.dataset.layout !== 'fluid') return;
+        const blocks = [...document.querySelectorAll('main :is(h1, h2, h3, p)')];
+        let width = window.innerWidth;
+        let anchor: Element | undefined;
+        let offset = 0;
+        const remember = () => {
+          if (window.innerWidth !== width) return; // scrolled by the resize, not the reader
+          const line = nav.offsetHeight;
+          let nearest = Infinity;
+          anchor = undefined;
+          if (window.scrollY < 1) return;
+          for (const block of blocks) {
+            const { top } = block.getBoundingClientRect();
+            if (Math.abs(top - line) >= nearest) continue;
+            nearest = Math.abs(top - line);
+            anchor = block;
+            offset = top;
+          }
+        };
+        const restore = () => {
+          if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - offset);
+        };
+        window.addEventListener('scroll', remember, { passive: true });
+        window.addEventListener('resize', () => {
+          if (window.innerWidth === width) return;
+          restore();
+          // Again once the browser's own scroll adjustment is done.
+          requestAnimationFrame(() => {
+            restore();
+            width = window.innerWidth;
+          });
+        });
+      }
+
       function initAnchorScroll() {
         document.addEventListener('click', (e) => {
           const a = (e.target as HTMLElement)?.closest?.('a') as HTMLAnchorElement | null;
@@ -188,17 +195,9 @@ const canvas = layout === 'canvas';
         });
       }
 
-      /* The head script refits the scale on the same events first; the hero follows. */
-      fitHero();
-      requestAnimationFrame(fitHero);
-      window.addEventListener('load', fitHero);
-      window.addEventListener('resize', fitHero);
-      if (window.ResizeObserver) {
-        new ResizeObserver(() => requestAnimationFrame(fitHero)).observe(document.documentElement);
-      }
-
       initNavVisibility();
       initReveal();
+      initReadingPosition();
       initAnchorScroll();
     </script>
   </body>

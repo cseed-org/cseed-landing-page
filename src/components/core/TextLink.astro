@@ -71,7 +71,7 @@ const ink = color || (mono ? 'var(--link-on-photo)' : 'var(--link-ink)');
     align-items: baseline;
     gap: 0;
     font: var(--type-mono-cta);
-    letter-spacing: var(--tracking-mono);
+    letter-spacing: normal;
   }
   .text-link:hover {
     opacity: 0.62;
@@ -85,8 +85,8 @@ const ink = color || (mono ? 'var(--link-on-photo)' : 'var(--link-ink)');
     background-size: 100% 0.5px;
   }
   .text-link[data-variant='mono'] .text-link-label {
-    padding-bottom: 14px;
-    background-size: 100% 1.5px;
+    padding-bottom: 4px;
+    background-size: 100% 1px;
   }
   .text-link-arrow-wrap {
     display: inline-flex;

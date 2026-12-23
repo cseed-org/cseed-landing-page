@@ -1,47 +1,55 @@
 ---
-import SponsorLogo from '../core/SponsorLogo.astro';
-
-/* The light band -- 289px of --surface-strip carrying a single, centered row of
-   347x99 partner lockups. Static rather than a marquee while the list is short. */
+/* The light band of partner logos. The footer links to #sponsors. */
 interface Props {
-  logos: { src: string; alt: string }[];
+  logos: { src: string; alt: string; width: number; height: number }[];
 }
 const { logos } = Astro.props;
 ---
 
-<div class="sponsor-strip">
-  <div class="sponsor-strip-row">
-    {logos.map((logo) => <SponsorLogo src={logo.src} alt={logo.alt} />)}
-  </div>
-</div>
+<section class="sponsor-strip" id="sponsors" aria-label="sponsors">
+  <ul>
+    {
+      logos.map((logo) => (
+        <li>
+          <img {...logo} style={`--ratio:${logo.width / logo.height}`} loading="lazy" />
+        </li>
+      ))
+    }
+  </ul>
+</section>
 
 <style>
   .sponsor-strip {
-    width: 100%;
-    height: 289px;
+    margin-top: var(--section-gap);
+    padding: clamp(2rem, 3vw, 3.5rem) var(--page-inset);
     background: var(--surface-strip);
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
-  .sponsor-strip-row {
-    display: flex;
+  ul {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: center;
-    gap: 360px;
+    gap: 2rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
-
-  /* Mobile canvas (responsive pages only): logos wrap two to a row. */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    :global(html[data-responsive]) .sponsor-strip {
-      height: auto;
-      padding: 64px 40px;
-    }
-    :global(html[data-responsive]) .sponsor-strip-row {
-      zoom: 0.6;
-      max-width: 900px;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 80px;
+  li {
+    display: grid;
+    justify-items: center;
+  }
+  img {
+    /* Fits a box, by width so the space is held before the logo loads. */
+    width: min(
+      100%,
+      clamp(8.5rem, 6rem + 6vw, 14rem),
+      clamp(2.5rem, 2rem + 1.5vw, 4rem) * var(--ratio)
+    );
+    height: auto;
+    aspect-ratio: var(--ratio);
+  }
+  @media (min-width: 48em) {
+    ul {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
   }
 </style>

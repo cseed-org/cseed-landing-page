@@ -1,48 +1,29 @@
 ---
+/* A photo in a white frame, as wide as its container. */
 interface Props {
-  photoId: string;
-  w: number;
-  h: number;
-  rotate?: number;
-  position?: string;
-  style?: string;
-  z?: number;
   src: string;
   alt: string;
+  /** The crop, as a CSS aspect-ratio. It also holds the photo's place while it loads. */
+  ratio: string;
+  /** Tilt in degrees. */
+  rotate?: number;
 }
-const { photoId, w, h, rotate = 0, position = 'center', style = '', z, src, alt } = Astro.props;
+const { src, alt, ratio, rotate = 0 } = Astro.props;
 ---
 
-<figure
-  class="polaroid"
-  data-photo={photoId}
-  style={`--pl-rotate:${rotate}deg; ${z !== undefined ? `z-index:${z};` : ''} ${style}`}
->
-  <img
-    class="polaroid-photo"
-    src={src}
-    alt={alt}
-    width={w}
-    height={h}
-    loading="lazy"
-    style={`object-position:${position}`}
-  />
+<figure class="polaroid" style={`--tilt:${rotate}deg`}>
+  <img src={src} alt={alt} loading="lazy" style={`aspect-ratio:${ratio}`} />
 </figure>
 
 <style>
-  /* relative (not absolute like the source) so the positioned Reveal wrapper
-     around it gets a real box -- a zero-size wrapper never triggers the
-     scroll observer, which left the photos permanently invisible. */
   .polaroid {
-    position: relative;
     margin: 0;
-    padding: 18px;
-    box-sizing: content-box;
+    padding: clamp(0.5rem, 0.9vw, 1rem);
     background: var(--cseed-white);
     box-shadow:
       0 14px 34px -16px rgba(40, 34, 20, 0.28),
       0 2px 6px rgba(40, 34, 20, 0.06);
-    transform: rotate(var(--pl-rotate));
+    transform: rotate(var(--tilt));
     transition:
       transform 700ms var(--ease-soft),
       box-shadow 700ms var(--ease-soft);
@@ -50,17 +31,15 @@ const { photoId, w, h, rotate = 0, position = 'center', style = '', z, src, alt 
   /* Hover-only, so a tapped photo doesn't stay lifted on touch screens. */
   @media (hover: hover) {
     .polaroid:hover {
-      transform: rotate(calc(var(--pl-rotate) * 0.35)) translateY(-12px);
+      transform: rotate(calc(var(--tilt) * 0.35)) translateY(-12px);
       box-shadow:
         0 30px 60px -20px rgba(40, 34, 20, 0.32),
         0 4px 10px rgba(40, 34, 20, 0.08);
     }
   }
-  .polaroid-photo {
-    overflow: hidden;
-  }
-  img.polaroid-photo {
-    display: block;
+  .polaroid img {
+    width: 100%;
+    height: auto;
     object-fit: cover;
   }
 </style>

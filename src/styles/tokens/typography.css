@@ -22,11 +22,9 @@
   /* tracking */
   --tracking-display: -0.06em;
   --tracking-hero: -0.06em;
-  --tracking-mono: -0.1em;
   --tracking-body: 0.09em;
 
-  /* TextLink's styles, in canvas px. Weight 275 resolves to Poppins ExtraLight (200). */
-  --type-mono-cta: 400 80px / 109px var(--font-mono);
+  /* TextLink's style, in canvas px. Weight 275 resolves to Poppins ExtraLight (200). */
   --type-body-default: 275 36px / 61px var(--font-body);
 }
 

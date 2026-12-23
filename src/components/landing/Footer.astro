@@ -3,7 +3,7 @@ import MailIcon from '../core/MailIcon.astro';
 import SocialIcon from '../core/SocialIcon.astro';
 import { navigation } from '../../data/navigation.mjs';
 import { getJournal } from '../../data/journal';
-import { SOCIALS } from '../../data/socials';
+import { EVENTS_URL, SOCIALS } from '../../data/socials';
 
 const { entries } = await getJournal();
 const { footer } = navigation(new Date(), { journal: entries.length > 0 });
@@ -13,7 +13,7 @@ const columns: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: 'more links',
     links: [
-      { label: 'event calendar', href: 'https://luma.com/uwcseed' },
+      { label: 'event calendar', href: EVENTS_URL },
       { label: 'code of conduct', href: '/code-of-conduct/' },
       { label: 'github', href: 'https://github.com/cseed-org' },
       { label: 'back to top ↑', href: '#top' },
