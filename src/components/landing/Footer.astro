@@ -2,9 +2,11 @@
 import MailIcon from '../core/MailIcon.astro';
 import SocialIcon from '../core/SocialIcon.astro';
 import { navigation } from '../../data/navigation.mjs';
+import { getJournal } from '../../data/journal';
 import { SOCIALS } from '../../data/socials';
 
-const { footer } = navigation();
+const { entries } = await getJournal();
+const { footer } = navigation(new Date(), { journal: entries.length > 0 });
 const columns: { title: string; links: { label: string; href: string }[] }[] = [
   { title: 'programs', links: footer.programs },
   { title: 'cseed', links: footer.cseed },

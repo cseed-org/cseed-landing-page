@@ -30,6 +30,7 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | `/buildher/`        | Pond-themed program page, community, and mentorship          |
 | `/saturdays/`       | Weekly build sessions, live countdown, and FAQ               |
 | `/join/`            | Membership application and member wall                       |
+| `/journal/`         | Opinions and talk notes, written in Notion                   |
 | `/code-of-conduct/` | Community expectations, also shown in the application        |
 | `/mit-license/`     | The MIT license for the template code                        |
 | `/content-notice/`  | Content and brand rights (all rights reserved)               |
@@ -53,6 +54,16 @@ To connect the application, copy [`.env.example`](.env.example) to `.env` and co
 
 **Production builds require member export configuration.** As shipped, `/join/` and `/about-us/` fetch member names during `npm run build`, so both `MEMBER_NAMES_EXPORT_URL` and `MEMBER_NAMES_EXPORT_TOKEN` must be configured. For a standalone template without membership, remove or replace the member-name loading and its display in both `src/pages/join.astro` and `src/pages/about-us.astro`, and replace the join form before building.
 
+**The journal is written in Notion.** `src/data/journal.ts` reads published entries at build time with `NOTION_TOKEN` and `NOTION_JOURNAL_DATA_SOURCE_ID`, both build-only:
+
+| Variables set | Development and CI     | Production build                                                                 |
+| ------------- | ---------------------- | -------------------------------------------------------------------------------- |
+| Neither       | Labelled sample entries | No entries, no footer link, and a warning in the build log                       |
+| Only one      | Fails                  | Fails                                                                            |
+| Both          | Real entries           | Real entries. If Notion can't be read the build fails and the old site stays up |
+
+Images are downloaded and resized during the build. See [docs/journal.md](docs/journal.md) for writing entries and [backend/README.md](backend/README.md#journal) for the Notion setup.
+
 ### Commands
 
 Run frontend commands from the repository root:
@@ -63,6 +74,7 @@ Run frontend commands from the repository root:
 | `npm run check`        | Check Astro and TypeScript source                     |
 | `npm run build`        | Generate the static site in `dist/`                   |
 | `npm run preview`      | Preview the completed production build                |
+| `npm run test:journal` | Test the Notion journal source (Node.js 22.18 or newer) |
 | `npm run check:seo`    | Verify the running site at `http://localhost:4321`    |
 | `npm run check:mobile` | Check the running site's layout on phones and tablets |
 | `npm run check:tablet` | Check iPads in Safari/WebKit and Chromium, including rotation |
@@ -115,7 +127,7 @@ npm test
 │   └── styles/            Global styles and design tokens
 ├── public/                Photos, logos, icons, and other static assets
 ├── backend/               Membership Worker, D1 migrations, and tests
-├── docs/                  SEO and email-forwarding guides
+├── docs/                  SEO, journal and email-forwarding guides
 ├── scripts/               Site verification scripts
 ├── .github/workflows/     Frontend checks and membership API deployment
 ├── astro.config.mjs       Site URL and static build configuration

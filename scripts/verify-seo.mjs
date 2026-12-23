@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const origin = process.argv[2] ?? 'http://localhost:4321';
-const routes = readdirSync(new URL('../src/pages/', import.meta.url))
+const pageRoutes = readdirSync(new URL('../src/pages/', import.meta.url))
   // 404.astro is the not-found page: not a public, indexable route.
   .filter((file) => file.endsWith('.astro') && file !== '404.astro')
   .map((file) => (file === 'index.astro' ? '/' : `/${file.replace('.astro', '')}/`));
@@ -18,11 +18,22 @@ const sitemap = await sitemapResponse.text();
 assert.ok(sitemap.includes('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'));
 assert.ok(sitemap.includes('xmlns:image="http://www.google.com/schemas/sitemap-image/1.1"'));
 const sitemapUrls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+// Journal entries come from Notion, so the sitemap is the only list of them.
+const journalRoutes = sitemapUrls
+  .map((url) => new URL(url).pathname)
+  .filter((path) => path.startsWith('/journal/'));
+if (journalRoutes.length) {
+  assert.equal(journalRoutes[0], '/journal/', 'the journal list comes before its entries');
+  assert.ok(journalRoutes.length > 1, 'the journal is listed only when it has entries');
+}
+const isEntry = (route) => route.startsWith('/journal/') && route !== '/journal/';
+const routes = [...pageRoutes, ...journalRoutes];
 assert.deepEqual(
   [...sitemapUrls].sort(),
   routes.map((route) => `https://cseed.co${route}`).sort(),
   'sitemap must contain exactly the public canonical pages, without duplicates',
 );
+assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, 'sitemap addresses are unique');
 const guideResponse = await fetch(`${origin}/llms.txt`);
 assert.equal(guideResponse.status, 200);
 const guide = await guideResponse.text();
@@ -54,7 +65,8 @@ for (const route of routes) {
   const description = head.match(/name="description" content="([^"]+)"/)?.[1];
   assert.ok(title && description, `${route}: title and description`);
   const pageName = route.slice(1, -1).replaceAll('-', ' ');
-  assert.equal(title, route === '/' ? 'cseed' : `cseed | ${pageName}`, `${route}: tab title`);
+  if (isEntry(route)) assert.match(title, /^cseed \| ./, `${route}: tab title`);
+  else assert.equal(title, route === '/' ? 'cseed' : `cseed | ${pageName}`, `${route}: tab title`);
   assert.match(head, /rel="icon" href="\/icon-192\.png" type="image\/png" sizes="192x192"/);
   assert.ok(!titles.has(title) && !descriptions.has(description), `${route}: unique metadata`);
   titles.add(title);
@@ -73,7 +85,11 @@ for (const route of routes) {
   assert.ok(head.includes(`property="og:url" content="https://cseed.co${route}"`));
   const image = head.match(/property="og:image" content="([^"]+)"/)?.[1];
   assert.ok(image?.startsWith('https://cseed.co/'));
-  assert.ok(existsSync(new URL(`../public${new URL(image).pathname}`, import.meta.url)));
+  const imagePath = new URL(image).pathname;
+  // Journal images exist only in the build.
+  if (imagePath.startsWith('/images/journal/'))
+    assert.equal((await fetchPage(`${origin}${imagePath}`)).status, 200, `${route}: og:image`);
+  else assert.ok(existsSync(new URL(`../public${imagePath}`, import.meta.url)));
   const json = head.match(
     /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/,
   )?.[1];
@@ -81,11 +97,16 @@ for (const route of routes) {
   assert.ok(graph.some((node) => node['@type'] === 'Organization' && node.sameAs.length === 3));
   assert.ok(graph.some((node) => node['@type'] === 'WebSite'));
   assert.ok(graph.some((node) => node['@id'] === `https://cseed.co${route}#webpage`));
+  if (isEntry(route)) {
+    assert.ok(graph.some((node) => node['@type'] === 'BlogPosting' && node.datePublished));
+    assert.ok(head.includes('property="og:type" content="article"'), `${route}: og:type`);
+    assert.ok(pages.get('/journal/').includes(`href="${route}"`), `${route}: linked from the list`);
+  }
   if (route !== '/') assert.ok(graph.some((node) => node['@type'] === 'BreadcrumbList'));
   assert.ok(sitemap.includes(`<loc>https://cseed.co${route}</loc>`), `${route}: sitemap inclusion`);
   assert.ok(guide.includes(`https://cseed.co${route}`), `${route}: guide inclusion`);
   if (route === '/') {
-    for (const target of routes.filter((path) => path !== '/')) {
+    for (const target of routes.filter((path) => path !== '/' && !isEntry(path))) {
       assert.ok(html.includes(`href="${target}"`), `${target}: linked from homepage`);
     }
     assert.match(html, /href="\/buildher\/"[^>]*>\s*buildHER\s*<\/a>/);

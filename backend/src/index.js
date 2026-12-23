@@ -1,6 +1,8 @@
 import { canonicalEmail, validateMembership, ValidationError } from './appropriateness.js';
 import { verifyTurnstile } from './turnstile.js';
 import { exportMemberNames, dispatchMemberWall } from './member-wall.js';
+import { handleNotionWebhook } from './notion-webhook.js';
+import { readBody } from './request-body.js';
 
 const MAX_BYTES = 16 * 1024;
 const PERSON_FIELDS = [
@@ -23,28 +25,10 @@ class RequestError extends Error {
   }
 }
 
-// Bound the actual streamed body, including requests without Content-Length.
 async function readPayload(request) {
-  const reader = request.body?.getReader();
-  if (!reader) throw new RequestError(400, 'A JSON body is required.');
-  const chunks = [];
-  let size = 0;
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.byteLength;
-    if (size > MAX_BYTES) {
-      await reader.cancel();
-      throw new RequestError(413, 'The submission is too large.');
-    }
-    chunks.push(value);
-  }
-  const bytes = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
+  if (!request.body) throw new RequestError(400, 'A JSON body is required.');
+  const bytes = await readBody(request, MAX_BYTES);
+  if (!bytes) throw new RequestError(413, 'The submission is too large.');
   try {
     return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   } catch {
@@ -65,9 +49,9 @@ export default {
     await dispatchMemberWall(env);
   },
   async fetch(request, env) {
-    if (new URL(request.url).pathname === '/internal/member-names') {
-      return exportMemberNames(request, env);
-    }
+    const { pathname } = new URL(request.url);
+    if (pathname === '/internal/member-names') return exportMemberNames(request, env);
+    if (pathname === '/internal/notion-webhook') return handleNotionWebhook(request, env);
     const origin = request.headers.get('Origin');
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim());
     const headers = {
@@ -79,7 +63,7 @@ export default {
     const reply = (status, body, extra = {}) =>
       new Response(JSON.stringify(body), { status, headers: { ...headers, ...extra } });
 
-    if (new URL(request.url).pathname !== '/api/membership') {
+    if (pathname !== '/api/membership') {
       return reply(404, { error: 'Not found.' });
     }
     if (!origin || !allowed.includes(origin)) {
