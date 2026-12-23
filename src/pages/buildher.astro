@@ -67,7 +67,7 @@ const launchFacts = [
               style={`--tilt:${p.tilt}deg; --tape:${[-4, 3, -2][i]}deg; --tape-c:${['rgba(231,155,176,0.62)', 'rgba(140,176,110,0.58)', 'rgba(245,209,64,0.62)'][i]}; ${i === 1 ? 'margin-top:52px;' : ''}`}
             >
               <div class="bh-event-photo">
-                <img src={p.photo} alt={p.alt} />
+                <img src={p.photo} alt={p.alt} width="600" height="600" loading="lazy" />
               </div>
               <h3 class="bh-event-title">{p.title}</h3>
               <p class="bh-body" style="font-size:21px">{p.body}</p>
@@ -137,7 +137,7 @@ const launchFacts = [
                 class="bh-lp-mask"
                 style="-webkit-mask:url('/images/buildher/lilypad-outline1.png') center/contain no-repeat; mask:url('/images/buildher/lilypad-outline1.png') center/contain no-repeat"
               >
-                <img src="/images/buildher/launchpad5.webp" alt="builder presenting at launchpad cohort 0" />
+                <img src="/images/buildher/launchpad5.webp" alt="builder presenting at launchpad cohort 0" loading="lazy" />
               </div>
             </div>
           </Reveal>
@@ -150,7 +150,7 @@ const launchFacts = [
                 class="bh-lp-mask"
                 style="-webkit-mask:url('/images/buildher/lilypad-outline2.png') center/contain no-repeat; mask:url('/images/buildher/lilypad-outline2.png') center/contain no-repeat"
               >
-                <img src="/images/buildher/launchpad2.webp" alt="buildher launchpad cohort 0 event" />
+                <img src="/images/buildher/launchpad2.webp" alt="buildher launchpad cohort 0 event" loading="lazy" />
               </div>
             </div>
           </Reveal>
@@ -193,9 +193,6 @@ const launchFacts = [
     gap: 26px;
     text-shadow: 0 2px 20px rgba(0, 20, 24, 0.45);
   }
-  .bh-hero-eyebrow {
-    color: var(--cseed-white);
-  }
   .bh-hero-title {
     margin: 0;
     font: var(--weight-display) 240px/0.95 var(--font-display);
@@ -208,86 +205,11 @@ const launchFacts = [
     letter-spacing: -0.02em;
     color: #d97e98;
   }
-  .bh-hero-tagline {
-    font: 400 52px/1 var(--font-hand);
-    letter-spacing: 0.03em;
-    color: var(--cseed-seed);
-    transform: rotate(-3deg);
-    padding-left: 6px;
-  }
   .bh-hero-sub {
     margin: 14px 0 0;
     max-width: 760px;
     font: 300 34px/1.5 var(--font-body);
     color: rgba(255, 255, 255, 0.92);
-  }
-
-  /* ---- header (no longer used) ---- */
-  .bh-header {
-    position: relative;
-    padding: 330px 100px 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-  }
-  .bh-header-left {
-    display: flex;
-    flex-direction: column;
-    gap: 28px;
-  }
-  .bh-title {
-    background: linear-gradient(transparent 66%, rgba(245, 209, 64, 0.5) 66%, rgba(245, 209, 64, 0.5) 90%, transparent 90%);
-    width: fit-content;
-    padding-right: 8px;
-  }
-  .bh-tagline {
-    font: 400 46px/1 var(--font-hand);
-    letter-spacing: 0.03em;
-    color: var(--cseed-ink);
-    transform: rotate(-3deg);
-    padding-left: 12px;
-  }
-  .bh-garden {
-    position: absolute;
-    top: 150px;
-    right: 90px;
-    width: 620px;
-    height: 320px;
-    pointer-events: none;
-    z-index: 5;
-  }
-  .bh-garden .bh-float { position: absolute; }
-  .bh-garden .bh-f1 { top: 40px; right: 380px; }
-  .bh-garden .bh-f2 { top: 120px; right: 250px; }
-  .bh-garden .bh-f3 { top: 8px; right: 150px; }
-  .bh-garden .bh-f4 { top: 150px; right: 60px; }
-  /* the header pads/lilies can be picked up and rearranged */
-  .bh-draggable {
-    pointer-events: auto;
-    cursor: grab;
-    touch-action: none;
-  }
-  .bh-draggable.is-dragging {
-    cursor: grabbing;
-  }
-  /* tiny hint that the pads/lilies are draggable; disappears after the first drag */
-  .bh-drag-hint {
-    position: absolute;
-    top: 236px;
-    right: 150px;
-    z-index: 6;
-    white-space: nowrap;
-    font: 400 23px/1 var(--font-hand);
-    color: var(--cseed-ink-soft);
-    transform: rotate(-6deg);
-    animation: bh-bob 4.5s var(--ease-inout) infinite alternate;
-    transition: opacity 400ms var(--ease-soft);
-    pointer-events: none;
-  }
-  .bh-drag-hint.is-hidden {
-    animation: none;
-    opacity: 0;
-    pointer-events: none;
   }
 
   /* ---- section scaffold ---- */
@@ -374,8 +296,6 @@ const launchFacts = [
   }
   /* ---- launchpad ---- */
   .bh-launch {
-    --bh-water: #2e6e7e;
-    --bh-water-hi: #4c8a9a;
     --bh-lily-deep: #d97e98;
     position: relative;
     margin-top: 200px;
@@ -415,15 +335,6 @@ const launchFacts = [
     font: 400 46px/1.05 var(--font-display);
     letter-spacing: -0.03em;
   }
-  .bh-hand {
-    position: absolute;
-    top: -8px;
-    right: 10px;
-    font: 400 36px/1 var(--font-hand);
-    letter-spacing: 0.04em;
-    color: var(--bh-lily-deep);
-    transform: rotate(-6deg);
-  }
   .bh-launch-status {
     display: inline-flex;
     align-items: center;
@@ -452,14 +363,6 @@ const launchFacts = [
     z-index: 0;
     opacity: 0.95;
     filter: drop-shadow(0 22px 40px rgba(0, 20, 24, 0.12));
-  }
-  .bh-water {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    height: 100%;
-    filter: drop-shadow(0 20px 34px rgba(40, 34, 20, 0.14));
   }
   .bh-scene-item {
     position: absolute;
@@ -498,12 +401,7 @@ const launchFacts = [
   .bh-float { animation: bh-bob 6s var(--ease-inout) infinite alternate; }
   .bh-f1 { animation-duration: 6.4s; }
   .bh-f2 { animation-duration: 7.6s; animation-delay: -1.4s; }
-  .bh-f3 { animation-duration: 5.4s; animation-delay: -0.8s; }
   .bh-f4 { animation-duration: 8.2s; animation-delay: -2.1s; }
-  .bh-drift { animation: bh-bob 7s var(--ease-inout) infinite alternate; }
-  .bh-d1 { animation-duration: 7.5s; }
-  .bh-d2 { animation-duration: 6.6s; animation-delay: -1.2s; }
-  .bh-d3 { animation-duration: 8s; animation-delay: -2s; }
 
   @keyframes bh-bob {
     from { transform: translateY(3px); }
@@ -511,7 +409,7 @@ const launchFacts = [
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .bh-float, .bh-drift { animation: none; }
+    .bh-float { animation: none; }
   }
 
   /* ---------- mobile canvas ---------- */
@@ -596,42 +494,3 @@ const launchFacts = [
     }
   }
 </style>
-
-<script>
-  const zoomOf = (el: HTMLElement) => {
-    const r = el.getBoundingClientRect();
-    return r.width / el.offsetWidth || 1;
-  };
-  document.querySelectorAll<HTMLElement>('.bh-draggable').forEach((el) => {
-    let sx = 0, sy = 0, ox = 0, oy = 0, z = 1, dragging = false;
-    el.addEventListener('pointerdown', (e) => {
-      dragging = true;
-      el.setPointerCapture(e.pointerId);
-      el.classList.add('is-dragging');
-      document.querySelector('[data-drag-hint]')?.classList.add('is-hidden'); // dismiss the hint once they try it
-      el.style.animation = 'none'; // stop the bob while held
-      z = zoomOf(el);
-      ox = el.offsetLeft;
-      oy = el.offsetTop;
-      el.style.left = ox + 'px';
-      el.style.top = oy + 'px';
-      el.style.right = 'auto';
-      el.style.bottom = 'auto';
-      sx = e.clientX;
-      sy = e.clientY;
-      e.preventDefault();
-    });
-    el.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      el.style.left = ox + (e.clientX - sx) / z + 'px';
-      el.style.top = oy + (e.clientY - sy) / z + 'px';
-    });
-    const end = () => {
-      if (!dragging) return;
-      dragging = false;
-      el.classList.remove('is-dragging');
-    };
-    el.addEventListener('pointerup', end);
-    el.addEventListener('pointercancel', end);
-  });
-</script>

@@ -5,7 +5,7 @@ import Polaroid from './Polaroid.astro';
 
 /*
  * "a place for your next what if." -- the programs collage: polaroid-framed
- * photo placeholders, zigzag rows, three programs. Built to the source's
+ * photos, zigzag rows, three programs. Built to the source's
  * 2083px canvas with its exact absolute positions.
  */
 const programs = [
@@ -34,8 +34,8 @@ const programs = [
     eyebrow: 'come hang out',
     name: 'saturdays',
     blurb: 'Bring a project, a question, or just\nyourself. A weekly space to make\nthings and meet people.',
-    link: null,
-    href: null,
+    link: 'come to a saturday',
+    href: '/saturdays/',
     photo: {
       slot: 'lp-saturdays',
       w: 1100,
@@ -93,13 +93,9 @@ const programs = [
           </Reveal>
           <Reveal delay={360}>
             <div class="program-link">
-              {p.link && p.href ? (
-                <TextLink href={p.href} arrowLength={22} style="font:400 26px/1 var(--font-body); gap:12px">
-                  {p.link}
-                </TextLink>
-              ) : (
-                <span class="program-soon">coming soon</span>
-              )}
+              <TextLink href={p.href} arrowLength={22} style="font:400 26px/1 var(--font-body); gap:12px">
+                {p.link}
+              </TextLink>
             </div>
           </Reveal>
         </div>
@@ -133,11 +129,6 @@ const programs = [
 </div>
 
 <style>
-  /* Stand-in for a program link while its page isn't ready yet (no arrow, not clickable). */
-  .program-soon {
-    font: 400 26px/1 var(--font-body);
-    color: var(--cseed-ink-soft);
-  }
   .programs-collage {
     position: relative;
     width: var(--canvas-width);
@@ -322,8 +313,7 @@ const programs = [
       white-space: normal;
     }
     /* The link's size is set inline on the TextLink, hence !important. */
-    :global(html[data-responsive]) .program-link :global(.text-link),
-    :global(html[data-responsive]) .program-soon {
+    :global(html[data-responsive]) .program-link :global(.text-link) {
       font-size: 30px !important;
     }
   }

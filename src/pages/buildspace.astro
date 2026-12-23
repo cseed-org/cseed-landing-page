@@ -20,9 +20,8 @@ const details = [
 ];
 
 // Scattered polaroid photo collage between the intro and the four detail tiles -- position
-// (l/t), size (w/h) and tilt (r, in degrees) straight from the design system's layout. Real
-// photos are matched to whichever frame's aspect ratio fits them best; the rest stay
-// placeholders until there are more photos to drop in.
+// (l/t), size (w/h) and tilt (r, in degrees) straight from the design system's layout. Photos
+// are matched to whichever frame's aspect ratio fits them best.
 const introPhotos: {
   id: string;
   l: number;
@@ -30,8 +29,8 @@ const introPhotos: {
   w: number;
   h: number;
   r: number;
-  src?: string;
-  alt?: string;
+  src: string;
+  alt: string;
 }[] = [
   {
     id: 'bs-intro-1',
@@ -195,20 +194,15 @@ const tracks = [
           introPhotos.map((p, i) => (
             <Reveal delay={i * 110} style={`position:absolute; left:${p.l}px; top:${p.t}px`}>
               <div class="bs-photo-frame" style={`transform:rotate(${p.r}deg)`}>
-                {p.src ? (
-                  <img
-                    class="bs-photo-img"
-                    src={p.src}
-                    alt={p.alt}
-                    width={p.w}
-                    height={p.h}
-                    style={`width:${p.w}px; height:${p.h}px`}
-                  />
-                ) : (
-                  <div class="bs-photo-slot" style={`width:${p.w}px; height:${p.h}px`}>
-                    <span>photo</span>
-                  </div>
-                )}
+                <img
+                  class="bs-photo-img"
+                  src={p.src}
+                  alt={p.alt}
+                  width={p.w}
+                  height={p.h}
+                  loading="lazy"
+                  style={`width:${p.w}px; height:${p.h}px`}
+                />
               </div>
             </Reveal>
           ))
@@ -316,6 +310,7 @@ const tracks = [
           alt="A cseed member presenting a hardware project"
           width="1342"
           height="1172"
+          loading="lazy"
         />
       </section>
     </div>
@@ -371,7 +366,7 @@ const tracks = [
 
     <section class="bs-section">
       <div class="bs-head" style="margin-bottom:140px">
-        <Reveal><div class="t-eyebrow">cohort 06 tracks</div></Reveal>
+        <Reveal><div class="t-eyebrow">the buildspace tracks</div></Reveal>
         <Reveal delay={120}><h2 class="t-serif">pick your track</h2></Reveal>
       </div>
       <div class="bs-tracks">
@@ -1078,16 +1073,6 @@ void main() {
   .bs-photo-img {
     display: block;
     object-fit: cover;
-  }
-  .bs-photo-slot {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px dashed var(--cseed-ink-soft);
-  }
-  .bs-photo-slot span {
-    font: 400 18px/1 var(--font-mono);
-    color: var(--cseed-ink-soft);
   }
   .bs-details {
     display: grid;

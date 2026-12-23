@@ -3,12 +3,11 @@ import PageLayout from '../layouts/PageLayout.astro';
 import Reveal from '../components/core/Reveal.astro';
 
 const faq: { q: string; a: string; link?: { label: string; href: string } }[] = [
-  { q: 'do i need to sign up?', a: 'Nope. Just show up.' },
+  { q: 'do i need to sign up?', a: 'Check the event on Luma.' },
   { q: 'what should i bring?', a: 'A laptop and whatever you are working on.' },
   { q: 'do i need a project?', a: 'No. Come figure one out with us.' },
   { q: 'do i need to be a member?', a: "Yes! It's super easy:", link: { label: 'join here', href: '/join/' } },
 ];
-const units = ['days', 'hours', 'min', 'sec'];
 ---
 
 <PageLayout title="cseed | saturdays" responsive>
@@ -24,37 +23,16 @@ const units = ['days', 'hours', 'min', 'sec'];
     </Reveal>
   </header>
 
-  <section class="sa-next" data-countdown>
-    <Reveal><div class="t-eyebrow" data-countdown-label>join the next saturday</div></Reveal>
-    <div class="sa-units">
-      {
-        units.map((k, i) => (
-          <Reveal delay={i * 100}>
-            <div class="sa-unit">
-              <div class="sa-unit-value" data-unit={k}>
-                00
-              </div>
-              <div class="sa-bar" />
-              <div class="t-eyebrow">{k}</div>
-            </div>
-          </Reveal>
-        ))
-      }
-    </div>
-    <div class="sa-facts">
-      <div class="sa-fact">
-        <span class="t-eyebrow t-eyebrow-sm">when</span>
-        <span class="sa-fact-value">saturday, october 17</span>
-      </div>
-      <div class="sa-fact">
-        <span class="t-eyebrow t-eyebrow-sm">time</span>
-        <span class="sa-fact-value">1:00pm</span>
-      </div>
-      <div class="sa-fact">
-        <span class="t-eyebrow t-eyebrow-sm">where</span>
-        <span class="sa-fact-value">@ tbd</span>
-      </div>
-    </div>
+  <section class="sa-next">
+    <Reveal><div class="t-eyebrow">join the next saturday</div></Reveal>
+    <Reveal delay={100}>
+      <h2 class="t-serif sa-next-title">find the next session on our calendar.</h2>
+    </Reveal>
+    <Reveal delay={200}>
+      <a class="sa-btn" href="https://luma.com/uwcseed" target="_blank" rel="noopener">
+        <span>see dates on Luma</span><span class="sa-btn-arrow" aria-hidden="true">→</span>
+      </a>
+    </Reveal>
     <div class="sa-hand">just show up :)</div>
   </section>
 
@@ -87,32 +65,6 @@ const units = ['days', 'hours', 'min', 'sec'];
   <div style="height:260px"></div>
 </PageLayout>
 
-<script>
-  // Next session: October 17, 1:00pm Seattle time.
-  const TARGET = new Date('2026-10-17T13:00:00-07:00').getTime();
-
-  const root = document.querySelector('[data-countdown]');
-  if (root) {
-    const label = root.querySelector('[data-countdown-label]')!;
-    const cells = Object.fromEntries(
-      [...root.querySelectorAll<HTMLElement>('[data-unit]')].map((el) => [el.dataset.unit, el]),
-    );
-    const tick = () => {
-      const diff = Math.max(0, TARGET - Date.now());
-      const values: Record<string, number> = {
-        days: Math.floor(diff / 864e5),
-        hours: Math.floor(diff / 36e5) % 24,
-        min: Math.floor(diff / 6e4) % 60,
-        sec: Math.floor(diff / 1e3) % 60,
-      };
-      for (const [k, v] of Object.entries(values)) cells[k].textContent = String(v).padStart(2, '0');
-      label.textContent = diff === 0 ? 'happening now' : 'join the next saturday';
-    };
-    tick();
-    setInterval(tick, 1000);
-  }
-</script>
-
 <style>
   .sa-body {
     margin: 0;
@@ -140,40 +92,37 @@ const units = ['days', 'hours', 'min', 'sec'];
     padding: 110px 100px 120px;
     background: var(--cseed-sun);
   }
-  .sa-units {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 40px;
-    margin-top: 70px;
+  .sa-next-title {
+    max-width: 1300px;
+    margin-top: 60px;
+    font-size: 130px;
   }
-  .sa-unit {
-    display: flex;
-    flex-direction: column;
-    gap: 26px;
-  }
-  .sa-unit-value {
-    font: 400 260px/0.85 var(--font-display);
-    letter-spacing: -0.05em;
-    font-variant-numeric: tabular-nums;
-  }
-  .sa-bar {
-    height: 3px;
+  .sa-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 22px;
+    margin-top: 80px;
+    padding: 34px 54px;
     background: var(--cseed-ink);
+    color: var(--cseed-white);
+    font: 400 42px/1 var(--font-display);
+    letter-spacing: -0.02em;
+    transition:
+      background var(--dur-hover) var(--ease-soft),
+      color var(--dur-hover) var(--ease-soft);
   }
-  .sa-facts {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 40px;
-    margin-top: 130px;
+  .sa-btn-arrow {
+    transition: transform var(--dur-hover) var(--ease-soft);
   }
-  .sa-fact {
-    display: flex;
-    flex-direction: column;
-    gap: 18px;
-  }
-  .sa-fact-value {
-    font: 400 56px/1.05 var(--font-display);
-    letter-spacing: -0.03em;
+  /* Hover-only, so a tapped button doesn't stay light on touch screens. */
+  @media (hover: hover) {
+    .sa-btn:hover {
+      background: var(--cseed-white);
+      color: var(--cseed-ink);
+    }
+    .sa-btn:hover .sa-btn-arrow {
+      transform: translateX(8px);
+    }
   }
   .sa-hand {
     position: absolute;
@@ -230,24 +179,15 @@ const units = ['days', 'hours', 'min', 'sec'];
       margin: 110px 40px 0;
       padding: 70px 36px 80px;
     }
-    /* Two by two: at full size "00" overflows a quarter of the column. */
-    .sa-units {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 44px 28px;
-      margin-top: 50px;
+    :global(html[data-responsive]) .sa-next-title {
+      margin-top: 44px;
+      font-size: 84px;
     }
-    .sa-unit-value {
-      font-size: 170px;
+    .sa-btn {
+      margin-top: 56px;
+      padding: 34px 44px;
     }
-    .sa-facts {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 36px;
-      margin-top: 80px;
-    }
-    .sa-fact-value {
-      font-size: 46px;
-    }
-    /* Follows the facts instead of floating over the eyebrow. */
+    /* Follows the button instead of floating over the eyebrow. */
     .sa-hand {
       position: static;
       margin-top: 56px;
@@ -267,12 +207,6 @@ const units = ['days', 'hours', 'min', 'sec'];
 
   /* Compact landscape tablet composition; desktop and portrait styles stay separate. */
   @media (hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape) {
-    :global(html[data-responsive]) .sa-units {
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-    }
-    :global(html[data-responsive]) .sa-facts {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
     :global(html[data-responsive]) .sa-faq-row {
       grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
       gap: 64px;

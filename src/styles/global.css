@@ -48,40 +48,6 @@ svg {
 }
 
 /*
- * No production photography was supplied with the design, so every photo
- * plate/band renders as the same dark "no image yet" fallback the source
- * components already define (--surface-photo, pure black) plus a faint
- * hatch so it reads as a placeholder rather than a rendering bug. White and
- * yellow text stay legible on it exactly as the design intends for real,
- * dark cohort photography.
- */
-.ph {
-  background-color: var(--surface-photo);
-  background-image: repeating-linear-gradient(
-    -45deg,
-    rgba(255, 255, 255, 0.05) 0,
-    rgba(255, 255, 255, 0.05) 1px,
-    transparent 1px,
-    transparent 13px
-  );
-}
-
-/* Empty photo slot on paper, as the source's unfilled `image-slot`s render
-   (programs collage, community band). */
-.ph-light {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--cseed-mist);
-}
-.ph-light::after {
-  content: 'photo';
-  font: 400 18px/1 var(--font-mono);
-  letter-spacing: 0.04em;
-  color: var(--cseed-ink-soft);
-}
-
-/*
  * Reveal-on-scroll (an addition to the static source design, matching the
  * design system's own `Reveal` component): fades content up once as it
  * enters the viewport. `data-reveal-mode="fade"` skips the vertical travel.

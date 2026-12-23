@@ -28,7 +28,7 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | `/about-us/`        | Mission, community stats, and team                           |
 | `/buildspace/`      | Cohort program, tracks, and projects                         |
 | `/buildher/`        | Pond-themed program page, community, and mentorship          |
-| `/saturdays/`       | Weekly build sessions, live countdown, and FAQ               |
+| `/saturdays/`       | Weekly build sessions, event calendar link, and FAQ          |
 | `/join/`            | Membership application and member wall                       |
 | `/code-of-conduct/` | Community expectations, also shown in the application        |
 | `/mit-license/`     | The MIT license for the template code                        |
@@ -128,7 +128,7 @@ npm test
 
 ### How layouts work
 
-Pages use static Astro markup, scoped CSS, and small browser scripts for interactions such as reveals, countdowns, tooltips, and the application form. There is no client-side UI framework.
+Pages use static Astro markup, scoped CSS, and small browser scripts for interactions such as reveals, tooltips, and the application form. There is no client-side UI framework.
 
 The design uses a **2083px desktop canvas** scaled through `BaseLayout.astro`. Pages using the `responsive` prop switch to a **780px stacked canvas on phones and tablets** (screens up to 900px wide, plus touch-first devices without hover up to 1400px wide) and scale to fill the viewport. Landscape touch tablets (901-1400px wide and at least 600px tall) use a **1440px canvas** with smaller photos, a shorter buildher pond, and flowing multi-column layouts. Phones remain on the 780px canvas in both orientations. Above 900px, mouse/trackpad desktops retain the original desktop composition, including laptops with a secondary touchscreen. The scale is set by a small inline script in the page head, so it is in place before the first paint. The mobile media query is defined in `src/styles/tokens/layout.css`, and every component's mobile block repeats it verbatim. Layout tokens live in the same file. Check both narrow and wide screens when changing section dimensions, and check phones and large iPads in both orientations.
 

@@ -74,7 +74,9 @@ function securePage(response) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.hostname === 'www.cseed.co') {
+    // Only the live hostnames, so local `wrangler dev` keeps working over HTTP.
+    const insecure = url.hostname === 'cseed.co' && url.protocol === 'http:';
+    if (url.hostname === 'www.cseed.co' || insecure) {
       url.hostname = 'cseed.co';
       url.protocol = 'https:';
       return secure(Response.redirect(url.href, 308));

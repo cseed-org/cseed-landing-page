@@ -7,10 +7,10 @@ interface Props {
   position?: string;
   style?: string;
   z?: number;
-  src?: string;
-  alt?: string;
+  src: string;
+  alt: string;
 }
-const { photoId, w, h, rotate = 0, position = 'center', style = '', z, src, alt = '' } = Astro.props;
+const { photoId, w, h, rotate = 0, position = 'center', style = '', z, src, alt } = Astro.props;
 ---
 
 <figure
@@ -18,13 +18,15 @@ const { photoId, w, h, rotate = 0, position = 'center', style = '', z, src, alt 
   data-photo={photoId}
   style={`--pl-rotate:${rotate}deg; ${z !== undefined ? `z-index:${z};` : ''} ${style}`}
 >
-  {
-    src ? (
-      <img class="polaroid-photo" src={src} alt={alt} width={w} height={h} style={`object-position:${position}`} />
-    ) : (
-      <div class="polaroid-photo ph-light" style={`width:${w}px; height:${h}px; background-position:${position}`} />
-    )
-  }
+  <img
+    class="polaroid-photo"
+    src={src}
+    alt={alt}
+    width={w}
+    height={h}
+    loading="lazy"
+    style={`object-position:${position}`}
+  />
 </figure>
 
 <style>

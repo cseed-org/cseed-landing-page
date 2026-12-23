@@ -1,4 +1,6 @@
 ---
+/* A select-only combobox: focus stays on the button while the arrow keys move
+   aria-activedescendant through the list. Driven by the script in join.astro. */
 import Field from './Field.astro';
 
 interface Props {
@@ -10,39 +12,73 @@ interface Props {
   options: string[];
   allowOther?: boolean;
 }
-const {
-  name,
-  label,
-  help,
-  span = 1,
-  required = false,
-  options,
-  allowOther = true,
-} = Astro.props;
+const { name, label, help, span = 1, required = false, options, allowOther = true } = Astro.props;
+const id = `jn-${name}`;
+const describedBy = help ? `${id}-help ${id}-error` : `${id}-error`;
 ---
 
 <div class="jn-select" data-jn-select={name} style={`grid-column: span ${span}`}>
-  <Field label={label} help={help} required={required}>
-    <button type="button" class="jn-input jn-select-btn" data-jn-select-btn>
+  <Field id={id} label={label} help={help} required={required}>
+    <button
+      type="button"
+      class="jn-input jn-select-btn"
+      id={id}
+      role="combobox"
+      aria-haspopup="listbox"
+      aria-expanded="false"
+      aria-controls={`${id}-list`}
+      aria-labelledby={`${id}-label`}
+      aria-describedby={describedBy}
+      aria-required={required ? 'true' : undefined}
+      data-jn-select-btn
+    >
       <span data-jn-select-value>select...</span>
-      <span class="jn-caret">▾</span>
+      <span class="jn-caret" aria-hidden="true">▾</span>
     </button>
-    <input class="jn-input" data-jn-select-other maxlength="160" placeholder="tell us" hidden />
+    <input
+      class="jn-input"
+      data-jn-select-other
+      maxlength="160"
+      placeholder="tell us"
+      aria-labelledby={`${id}-label`}
+      aria-describedby={describedBy}
+      aria-required={required ? 'true' : undefined}
+      hidden
+    />
   </Field>
   <div class="jn-select-panel">
-    <div class="jn-select-list">
+    <div
+      class="jn-select-list"
+      id={`${id}-list`}
+      role="listbox"
+      tabindex="-1"
+      aria-labelledby={`${id}-label`}
+      data-jn-select-list
+    >
       {
-        options.map((o) => (
-          <button type="button" class="jn-option" data-value={o}>
+        options.map((o, i) => (
+          <div
+            class="jn-option"
+            id={`${id}-option-${i}`}
+            role="option"
+            aria-selected="false"
+            data-value={o}
+          >
             {o}
-          </button>
+          </div>
         ))
       }
       {
         allowOther && (
-          <button type="button" class="jn-option" data-other>
+          <div
+            class="jn-option"
+            id={`${id}-option-other`}
+            role="option"
+            aria-selected="false"
+            data-other
+          >
             other...
-          </button>
+          </div>
         )
       }
     </div>
@@ -87,11 +123,17 @@ const {
     box-shadow: 0 30px 50px -30px rgba(40, 34, 20, 0.35);
     max-height: 0;
     overflow: hidden;
-    transition: max-height 500ms var(--ease-soft);
+    /* Out of the tab order and the accessibility tree while closed. */
+    visibility: hidden;
+    transition:
+      max-height 500ms var(--ease-soft),
+      visibility 0s linear 500ms;
   }
   .jn-select.is-open .jn-select-panel {
     max-height: 1000px;
     border-bottom-width: 1px;
+    visibility: visible;
+    transition: max-height 500ms var(--ease-soft);
   }
   .jn-select-list {
     display: flex;
@@ -101,18 +143,19 @@ const {
     overflow-y: auto;
   }
   .jn-option {
-    appearance: none;
-    border: 0;
-    text-align: left;
     cursor: pointer;
     padding: 12px 0 12px 20px;
-    background: transparent;
     color: var(--cseed-ink);
     font: 300 26px/1.25 var(--font-body);
     transition: background 200ms;
   }
+  .jn-option[aria-selected='true'] {
+    background: var(--cseed-white);
+  }
+  /* Where the arrow keys are. */
   .jn-option.is-active {
     background: var(--cseed-white);
+    box-shadow: inset 6px 0 0 var(--cseed-ink);
   }
   @media (hover: hover) {
     .jn-option:hover {
