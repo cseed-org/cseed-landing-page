@@ -1,0 +1,34 @@
+---
+import type { JournalEntry } from '../../data/journal';
+import EntryBody from './EntryBody.astro';
+import EntryByline from './EntryByline.astro';
+import EntryHeader from './EntryHeader.astro';
+import EntryOpener from './EntryOpener.astro';
+import EntrySignOff from './EntrySignOff.astro';
+
+/* One entry: the opener, then a single column. A talk that opens with a quote has its
+   headline and summary in the column. Statements end with a sign-off instead of a byline. */
+interface Props {
+  entry: JournalEntry;
+}
+const { entry } = Astro.props;
+const statement = entry.type === 'Statement';
+---
+
+<article>
+  <EntryOpener entry={entry} />
+  <div class="column">
+    {entry.talk?.quote && <EntryHeader entry={entry} />}
+    {!statement && <EntryByline entry={entry} />}
+    <EntryBody html={entry.html} largeStart={statement} />
+    {entry.signedBy && <EntrySignOff signedBy={entry.signedBy} />}
+  </div>
+</article>
+
+<style>
+  /* Also in the `sizes` of the photos in markdown.ts. */
+  .column {
+    width: min(43rem, 100% - 2 * var(--gutter));
+    margin-inline: auto;
+  }
+</style>

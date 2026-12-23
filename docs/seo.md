@@ -5,6 +5,7 @@ Canonical origin: `https://cseed.co`. All seven public pages use trailing slashe
 ## Maintenance
 
 - `src/data/seo.ts` owns titles, descriptions, routes, organization details, and social links. Add public pages here for the sitemap and `/llms.txt`.
+- Journal entries come from Notion: `publicPages()` in the same file adds `/journal/` and each entry once there is at least one. Until then `/journal/` is `noindex` and stays out of the sitemap.
 - Use `cseed` for the homepage title and `cseed | page name` elsewhere, including social titles. Keep descriptions unique and program links pointed at their pages.
 - `src/components/core/SEO.astro` renders canonical, indexing, social, and JSON-LD metadata in initial HTML. Keep schema consistent with visible, verified content; omit unconfirmed claims and event details.
 - Keep the 192px PNG favicon stable and crawlable alongside the SVG and ICO. Social previews use the community photograph.

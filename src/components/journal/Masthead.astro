@@ -1,0 +1,121 @@
+---
+import SearchIcon from './SearchIcon.astro';
+
+/* The dark photo under the site's see-through nav (data-nav-dark-hero, see PageLayout). */
+interface Props {
+  /** Show the button that opens the search in JournalControls.astro. */
+  search: boolean;
+}
+---
+
+<header class="masthead" data-nav-dark-hero>
+  <img
+    class="masthead-photo"
+    src="/images/giving-week/event.webp"
+    alt=""
+    width="1600"
+    height="1066"
+    fetchpriority="high"
+  />
+  <h1>cseed journal</h1>
+  <p>Opinions, talk notes and statements from cseed</p>
+  {
+    Astro.props.search && (
+      <button
+        class="masthead-search"
+        aria-label="Search"
+        type="button"
+        data-search-open
+        aria-expanded="false"
+        aria-controls="journal-search"
+      >
+        <SearchIcon />
+        <span>Search</span>
+      </button>
+    )
+  }
+</header>
+
+<style>
+  .masthead {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: clamp(19.5rem, 12rem + 20vw, 36rem);
+    padding: calc(var(--nav-height) + 1.5rem) var(--gutter) 1.6rem;
+    background: #1b1a18;
+    color: var(--cseed-white);
+    text-align: center;
+  }
+  .masthead-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 38%;
+  }
+  .masthead::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0.42) 45%, rgba(0, 0, 0, 0.66));
+  }
+  h1 {
+    margin: 0;
+    font: 400 clamp(3rem, 1.3rem + 6.6vw, 8.75rem) / 1.05 var(--font-hand);
+    letter-spacing: -0.01em;
+    color: var(--cseed-sun);
+  }
+  p {
+    max-width: 15rem;
+    margin: clamp(1rem, 2.2vw, 2.4rem) 0 0;
+    font: 400 1.0625rem/1.5 var(--font-body);
+    text-wrap: balance;
+  }
+  .masthead-search {
+    position: absolute;
+    right: var(--page-inset);
+    bottom: 1.05rem;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: 400 1.0625rem/1.5 var(--font-body);
+    cursor: pointer;
+  }
+  .masthead-search:hover span {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .masthead-search:focus-visible {
+    outline-color: var(--cseed-white);
+  }
+  /* Phones keep only the icon. */
+  @media (max-width: 47.99em) {
+    .masthead-search span {
+      display: none;
+    }
+  }
+  @media (min-width: 48em) {
+    p {
+      max-width: none;
+    }
+  }
+  @media (scripting: none) {
+    .masthead-search {
+      display: none;
+    }
+  }
+</style>

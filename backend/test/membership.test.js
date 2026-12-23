@@ -1174,7 +1174,7 @@ test('the cron deletes expired rows at every run, whatever happens to the wall r
   await assert.rejects(run('2026-09-28T14:00:00Z'), /configure SITE_DEPLOY_HOOK_URL/);
 });
 
-test('migration 0004 leaves a database with members exactly as it was', (t) => {
+test('migration 0005 leaves a database with members exactly as it was', (t) => {
   const db = new DatabaseSync(':memory:');
   t.after(() => db.close());
   const migrate = (name) =>
@@ -1184,6 +1184,7 @@ test('migration 0004 leaves a database with members exactly as it was', (t) => {
   db.exec(`INSERT INTO People (person_id, first_name, last_name, join_date, uw_email) VALUES
     ('a', 'Ada', 'Early', '2026-09-01', 'ada@uw.edu'), ('b', 'Bo', 'Later', '2026-09-02', 'ada+x@uw.edu')`);
   migrate('0003_member_identities.sql');
+  migrate('0004_notion_webhook_setup.sql');
   const dump = () => {
     const tables = db
       .prepare("SELECT name, sql FROM sqlite_master WHERE name NOT LIKE '%ending_signups%'")
@@ -1197,6 +1198,6 @@ test('migration 0004 leaves a database with members exactly as it was', (t) => {
     ]);
   };
   const before = dump();
-  migrate('0004_pending_signups.sql');
+  migrate('0005_pending_signups.sql');
   assert.equal(dump(), before);
 });
