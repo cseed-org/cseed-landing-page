@@ -1,22 +1,22 @@
-import { canonicalEmail, validateMembership, ValidationError } from './appropriateness.js';
+import {
+  canonicalEmail,
+  PERSON_FIELDS,
+  validateMembership,
+  ValidationError,
+} from './appropriateness.js';
+import {
+  confirmSignup,
+  deleteExpiredSignups,
+  emailCheckOff,
+  requestConfirmation,
+  requireEmailCheckConfig,
+} from './email-check.js';
 import { verifyTurnstile } from './turnstile.js';
 import { exportMemberNames, dispatchMemberWall } from './member-wall.js';
 import { handleNotionWebhook } from './notion-webhook.js';
 import { readBody } from './request-body.js';
 
 const MAX_BYTES = 16 * 1024;
-const PERSON_FIELDS = [
-  'uw_email',
-  'first_name',
-  'last_name',
-  'preferred_name',
-  'major',
-  'grad_year',
-  'pronouns',
-  'demographics',
-  'cs_email',
-  'campus',
-];
 
 class RequestError extends Error {
   constructor(status, message) {
@@ -39,6 +39,12 @@ async function readPayload(request) {
 export default {
   // A delayed invocation must still use its scheduled time to select PDT or PST.
   async scheduled(event, env) {
+    // Before the hour check, and never in the way of the rebuild below.
+    try {
+      await deleteExpiredSignups(env);
+    } catch {
+      console.error('signup_cleanup_failed: check D1 and its migrations');
+    }
     const hour = new Intl.DateTimeFormat('en-US', {
       timeZone: 'America/Los_Angeles',
       hour: '2-digit',
@@ -48,7 +54,7 @@ export default {
     // Accepting yesterday's hook does not prove that deployment succeeded.
     await dispatchMemberWall(env);
   },
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
     if (pathname === '/internal/member-names') return exportMemberNames(request, env);
     if (pathname === '/internal/notion-webhook') return handleNotionWebhook(request, env);
@@ -63,7 +69,10 @@ export default {
     const reply = (status, body, extra = {}) =>
       new Response(JSON.stringify(body), { status, headers: { ...headers, ...extra } });
 
-    if (pathname !== '/api/membership') {
+    // With the email check off, the confirm route doesn't exist.
+    const checkEmail = !emailCheckOff(env);
+    const confirming = checkEmail && pathname === '/api/membership/confirm';
+    if (pathname !== '/api/membership' && !confirming) {
       return reply(404, { error: 'Not found.' });
     }
     if (!origin || !allowed.includes(origin)) {
@@ -92,7 +101,7 @@ export default {
       // Missing security bindings fail closed; no bypass for development.
       const ip = request.headers.get('CF-Connecting-IP');
       if (!ip) return reply(403, { error: 'Unable to accept this request.' });
-      const perIp = await env.SUBMISSION_LIMITER.limit({ key: ip });
+      const perIp = await env.SUBMISSION_LIMITER.limit({ key: confirming ? `confirm:${ip}` : ip });
       if (!perIp.success) {
         return reply(
           429,
@@ -100,7 +109,7 @@ export default {
           { 'Retry-After': '60' },
         );
       }
-      const total = await env.TOTAL_LIMITER.limit({ key: 'membership' });
+      const total = await env.TOTAL_LIMITER.limit({ key: confirming ? 'confirm' : 'membership' });
       if (!total.success) {
         return reply(
           429,
@@ -114,10 +123,23 @@ export default {
       ) {
         return reply(415, { error: 'Send application/json.' });
       }
+      if (checkEmail) requireEmailCheckConfig(env);
       const raw = await readPayload(request);
+      if (confirming) {
+        return (await confirmSignup(env, raw?.token))
+          ? reply(201, { ok: true })
+          : reply(400, {
+              error: "This link doesn't work. It may have expired or already been used.",
+            });
+      }
       const payload = validateMembership(raw);
       if (!(await verifyTurnstile(raw.turnstile_token, ip, origin, env))) {
         return reply(403, { error: 'Please complete a fresh bot verification and try again.' });
+      }
+
+      if (checkEmail) {
+        await requestConfirmation(env, ctx, payload);
+        return reply(202, { ok: true, confirmation_required: true });
       }
 
       // One member per school address. A retry (same ID) or a second sign-up with
@@ -176,7 +198,11 @@ export default {
       if (error instanceof ValidationError) return reply(400, { error: error.message });
       if (error instanceof RequestError) return reply(error.status, { error: error.message });
       // Fixed diagnostic only: never log payloads, emails, IPs, or raw exceptions.
-      console.error('membership_submission_failed: check verification, limiter bindings and D1');
+      console.error(
+        checkEmail
+          ? 'membership_submission_failed: check verification, limiter bindings, D1, EMAIL_CHECK_ENABLED, EMAIL_FROM and RESEND_API_KEY'
+          : 'membership_submission_failed: check verification, limiter bindings and D1',
+      );
       return reply(503, { error: 'Unable to save your submission. Please try again.' });
     }
   },

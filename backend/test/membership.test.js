@@ -155,8 +155,7 @@ function setup(t) {
         db.exec('BEGIN');
         try {
           const results = statements.map(({ sql, args }) => {
-            db.prepare(sql).run(...args);
-            return { success: true };
+            return { success: true, results: db.prepare(sql).all(...args) };
           });
           db.exec('COMMIT');
           return results;
@@ -664,4 +663,541 @@ test('migration 0003 keeps existing members and hides later duplicates without d
   // A legacy member's address cannot add another person.
   assert.equal((await send({ ...payload(), uw_email: 'ADA@uw.edu' })).status, 201);
   assert.equal(db.prepare('SELECT count(*) AS n FROM People').get().n, 4);
+});
+
+// ---------- Email check (EMAIL_CHECK_ENABLED) ----------
+
+const HOUR = 3600 * 1000;
+const RETRY_LATER = { error: 'Unable to save your submission. Please try again.' };
+
+// The switch on, with Resend mocked. `emails` holds what it was asked to send.
+function setupEmailCheck(t) {
+  const context = setup(t);
+  const { db, env } = context;
+  Object.assign(env, {
+    EMAIL_CHECK_ENABLED: 'true',
+    RESEND_API_KEY: 'synthetic-resend-key',
+    EMAIL_FROM: 'cseed <membership@mail.example>',
+  });
+  const emails = [];
+  const resend = { reply: () => Response.json({ id: 'synthetic-email' }) };
+  globalThis.fetch.mock.mockImplementation(async (url, options) => {
+    if (url !== 'https://api.resend.com/emails')
+      return Response.json({ success: true, hostname: 'membership.example', action: 'membership' });
+    emails.push({ ...JSON.parse(options.body), options });
+    return resend.reply();
+  });
+  const logs = [];
+  for (const level of ['log', 'info', 'warn', 'error', 'debug'])
+    t.mock.method(console, level, (...args) => logs.push(args.join(' ')));
+
+  const background = [];
+  const ctx = { waitUntil: (promise) => background.push(promise) };
+  const settle = () => Promise.all(background.splice(0));
+  const post = (path, body, headers = {}) =>
+    worker.fetch(
+      new Request(`https://api.example${path}`, {
+        method: 'POST',
+        headers: {
+          Origin: origin,
+          'Content-Type': 'application/json',
+          'CF-Connecting-IP': '192.0.2.1',
+          ...headers,
+        },
+        body: typeof body === 'string' ? body : JSON.stringify(body),
+      }),
+      env,
+      ctx,
+    );
+  const submit = async (fields = {}) => {
+    const response = await post('/api/membership', { ...payload(), ...fields });
+    await settle();
+    return response;
+  };
+  const confirm = (token, headers) => post('/api/membership/confirm', { token }, headers);
+  const count = (table) => db.prepare(`SELECT count(*) AS n FROM ${table}`).get().n;
+  const members = () =>
+    ['People', 'Membership_submissions', 'Member_identities'].map((table) => count(table));
+  return { ...context, emails, resend, logs, ctx, settle, post, submit, confirm, count, members };
+}
+const tokenIn = (email) => /\/join\/confirm\/#([\w-]+)/.exec(email.text)[1];
+const snapshot = async (response) =>
+  JSON.stringify([response.status, [...response.headers], await response.text()]);
+
+test('email check off: same replies as before, no email, no pending row, no confirm route', async (t) => {
+  for (const value of [undefined, 'false']) {
+    await t.test(`EMAIL_CHECK_ENABLED ${value}`, async (t) => {
+      const { env, submit, confirm, emails, count, members } = setupEmailCheck(t);
+      env.EMAIL_CHECK_ENABLED = value;
+      const response = await submit();
+      assert.equal(response.status, 201);
+      assert.equal(await response.text(), '{"ok":true}');
+      assert.deepEqual(members(), [1, 1, 1]);
+      assert.equal(count('Pending_signups') + count('Signup_emails') + emails.length, 0);
+      const missing = await confirm('x'.repeat(43));
+      assert.equal(missing.status, 404);
+      assert.deepEqual(await missing.json(), { error: 'Not found.' });
+    });
+  }
+});
+
+test('the shipped configuration has the email check off and holds no key', () => {
+  const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
+  assert.match(config, /"EMAIL_CHECK_ENABLED": "false"/);
+  assert.doesNotMatch(config, /"RESEND_API_KEY"\s*:|\bre_[A-Za-z0-9]/);
+});
+
+test('email check on but misconfigured refuses sign-ups and never adds a member', async (t) => {
+  for (const fields of [
+    { RESEND_API_KEY: undefined },
+    { RESEND_API_KEY: '' },
+    { EMAIL_FROM: undefined },
+    { EMAIL_CHECK_ENABLED: 'TRUE' },
+    { EMAIL_CHECK_ENABLED: '' },
+  ]) {
+    await t.test(JSON.stringify(fields), async (t) => {
+      const { env, submit, emails, count, members } = setupEmailCheck(t);
+      Object.assign(env, fields);
+      const response = await submit();
+      assert.equal(response.status, 503);
+      assert.deepEqual(await response.json(), RETRY_LATER);
+      assert.deepEqual(members(), [0, 0, 0]);
+      assert.equal(count('Pending_signups') + emails.length, 0);
+    });
+  }
+});
+
+test('a sign-up becomes a member only when its emailed link is confirmed', async (t) => {
+  const { db, submit, confirm, emails, count, members } = setupEmailCheck(t);
+  const response = await submit({ uw_email: 'New+club@UW.edu', preferred_name: 'Syn', more: 'hi' });
+  assert.equal(response.status, 202);
+  assert.deepEqual(await response.json(), { ok: true, confirmation_required: true });
+  assert.deepEqual(members(), [0, 0, 0]);
+  assert.equal(emails.length, 1);
+  assert.deepEqual(emails[0].to, ['new@uw.edu'], 'canonical address, without the +tag');
+
+  const token = tokenIn(emails[0]);
+  assert.match(token, /^[\w-]{43}$/);
+  const pending = db.prepare('SELECT * FROM Pending_signups').get();
+  assert.doesNotMatch(JSON.stringify(pending), new RegExp(token), 'only the hash is stored');
+  assert.equal(Date.parse(pending.expires_at) - Date.parse(pending.created_at), 24 * HOUR);
+
+  const confirmed = await confirm(token);
+  assert.equal(confirmed.status, 201);
+  assert.equal(await confirmed.text(), '{"ok":true}');
+  assert.deepEqual(members(), [1, 1, 1]);
+  assert.equal(count('Pending_signups'), 0);
+  const person = db.prepare('SELECT * FROM People').get();
+  assert.equal(person.uw_email, 'new+club@uw.edu');
+  assert.equal(person.preferred_name, 'Syn');
+  assert.equal(person.pronouns, null);
+  assert.equal(person.agreed_to_membership_agreement, 1);
+  assert.equal(person.has_been_cseed_officer, 0);
+  assert.equal(db.prepare('SELECT email FROM Member_identities').get().email, 'new@uw.edu');
+  const saved = JSON.parse(
+    db.prepare('SELECT payload_json FROM Membership_submissions').get().payload_json,
+  );
+  assert.equal(saved.more, 'hi');
+  assert.equal(saved.turnstile_token, undefined);
+});
+
+test('confirming stores the same person as signing up with the check off', async (t) => {
+  const { db, env, submit, confirm, emails } = setupEmailCheck(t);
+  const answers = { pronouns: 'they/them', campus: 'UW Seattle', demographics: 'x', more: 'y' };
+  env.EMAIL_CHECK_ENABLED = 'false';
+  await submit({ ...answers, uw_email: 'before@uw.edu' });
+  env.EMAIL_CHECK_ENABLED = 'true';
+  await submit({ ...answers, uw_email: 'after@uw.edu' });
+  await confirm(tokenIn(emails[0]));
+  const [before, after] = db
+    .prepare('SELECT * FROM People ORDER BY uw_email DESC')
+    .all()
+    .map(({ person_id, join_date, uw_email, ...rest }) => rest);
+  assert.deepEqual(after, before);
+});
+
+test('known, unknown, capped and failing addresses get byte-identical replies', async (t) => {
+  const { submit, confirm, emails, resend, members } = setupEmailCheck(t);
+  await submit({ uw_email: 'member@uw.edu' });
+  await confirm(tokenIn(emails[0]));
+  const before = members();
+
+  const unknown = await snapshot(await submit({ uw_email: 'stranger@uw.edu' }));
+  assert.equal(await snapshot(await submit({ uw_email: 'MEMBER+x@uw.edu' })), unknown);
+  assert.match(emails[2].subject, /already/);
+  assert.deepEqual(emails[2].to, ['member@uw.edu']);
+  assert.doesNotMatch(emails[2].text + emails[2].html, /https?:|href/);
+
+  for (const reply of [
+    () => new Response('synthetic private reply', { status: 500 }),
+    () => Response.json({ name: 'daily_quota_exceeded' }, { status: 429 }),
+    () => Response.json({ name: 'validation_error' }, { status: 403 }),
+    () => {
+      throw new DOMException('timed out', 'TimeoutError');
+    },
+  ]) {
+    resend.reply = reply;
+    for (const uw_email of ['member@uw.edu', 'stranger@uw.edu'])
+      assert.equal(await snapshot(await submit({ uw_email })), unknown);
+  }
+  // Past the cap too.
+  for (let i = 0; i < 4; i++)
+    for (const uw_email of ['member@uw.edu', 'stranger@uw.edu'])
+      assert.equal(await snapshot(await submit({ uw_email })), unknown);
+  assert.deepEqual(members(), before);
+});
+
+test('the reply never waits for Resend, for members or strangers', async (t) => {
+  const { submit, confirm, emails, resend, post, settle } = setupEmailCheck(t);
+  await submit({ uw_email: 'member@uw.edu' });
+  await confirm(tokenIn(emails[0]));
+  let release;
+  const held = new Promise((resolve) => (release = resolve));
+  resend.reply = async () => (await held, Response.json({ id: 'late' }));
+  for (const uw_email of ['member@uw.edu', 'stranger@uw.edu'])
+    assert.equal((await post('/api/membership', { ...payload(), uw_email })).status, 202);
+  release();
+  await settle();
+});
+
+test('members and strangers run the same database statements before the reply', async (t) => {
+  const { env, submit, confirm, emails } = setupEmailCheck(t);
+  await submit({ uw_email: 'member@uw.edu' });
+  await confirm(tokenIn(emails[0]));
+  const { prepare } = env.DB;
+  const trace = async (uw_email) => {
+    const seen = [];
+    env.DB.prepare = (sql) => (seen.push(sql), prepare(sql));
+    await submit({ uw_email });
+    return seen;
+  };
+  assert.deepEqual(await trace('member@uw.edu'), await trace('stranger@uw.edu'));
+});
+
+test('wrong, expired, replaced and reused links get one identical reply and add nobody', async (t) => {
+  const { db, submit, confirm, post, emails, members } = setupEmailCheck(t);
+  const wrong = await snapshot(await confirm('A'.repeat(43)));
+  assert.match(wrong, /^\[400,/);
+
+  await submit({ first_name: 'Older' });
+  await submit({ first_name: 'Newer' });
+  assert.equal(await snapshot(await confirm(tokenIn(emails[0]))), wrong, 'replaced');
+  assert.equal((await confirm(tokenIn(emails[1]))).status, 201);
+  assert.equal(db.prepare('SELECT first_name FROM People').get().first_name, 'Newer');
+  assert.equal(await snapshot(await confirm(tokenIn(emails[1]))), wrong, 'reused');
+
+  await submit({ uw_email: 'late@uw.edu' });
+  db.prepare('UPDATE Pending_signups SET expires_at = ?').run(new Date().toISOString());
+  assert.equal(await snapshot(await confirm(tokenIn(emails[2]))), wrong, 'expired');
+
+  for (const token of [undefined, null, '', 7, {}, ['x'], "' OR 1=1 --", 'A'.repeat(5000)])
+    assert.equal(await snapshot(await confirm(token)), wrong, JSON.stringify(token));
+  for (const body of ['null', '[]', '"text"'])
+    assert.equal(await snapshot(await post('/api/membership/confirm', body)), wrong, body);
+  // The stored hash is not itself a working token.
+  const { token_hash } = db.prepare('SELECT token_hash FROM Pending_signups').get();
+  assert.equal(await snapshot(await confirm(token_hash)), wrong);
+  assert.deepEqual(members(), [1, 1, 1]);
+});
+
+test('simultaneous confirms create one member', async (t) => {
+  const { submit, confirm, emails, members } = setupEmailCheck(t);
+  await submit();
+  const token = tokenIn(emails[0]);
+  const statuses = (await Promise.all([1, 2, 3, 4].map(() => confirm(token)))).map((r) => r.status);
+  assert.deepEqual(statuses.sort(), [201, 400, 400, 400]);
+  assert.deepEqual(members(), [1, 1, 1]);
+});
+
+test('an address claimed after the email went out adds nobody', async (t) => {
+  const { db, submit, confirm, emails, count, members } = setupEmailCheck(t);
+  await submit({ uw_email: 'race@uw.edu' });
+  db.exec(
+    "INSERT INTO People (person_id, first_name, last_name, join_date) VALUES ('rival', 'R', 'V', '2026-01-01')",
+  );
+  db.exec("INSERT INTO Member_identities (email, person_id) VALUES ('race@uw.edu', 'rival')");
+  assert.equal((await confirm(tokenIn(emails[0]))).status, 201);
+  assert.deepEqual(members(), [1, 0, 1]);
+  assert.equal(count('Pending_signups'), 0);
+});
+
+test('a failed confirm rolls back everything and the link still works afterwards', async (t) => {
+  const { db, submit, confirm, emails, count, members } = setupEmailCheck(t);
+  await submit();
+  db.exec(
+    "CREATE TRIGGER broken BEFORE INSERT ON Member_identities BEGIN SELECT RAISE(ABORT, 'private detail'); END",
+  );
+  const failed = await confirm(tokenIn(emails[0]));
+  assert.equal(failed.status, 503);
+  assert.deepEqual(await failed.json(), RETRY_LATER);
+  assert.deepEqual(members(), [0, 0, 0]);
+  assert.equal(count('Pending_signups'), 1);
+  db.exec('DROP TRIGGER broken');
+  assert.equal((await confirm(tokenIn(emails[0]))).status, 201);
+});
+
+test('an address gets three emails a day, member or not, and keeps its last link', async (t) => {
+  const { db, submit, confirm, emails, members } = setupEmailCheck(t);
+  // Case and +tags are one mailbox, so they share one allowance.
+  for (const uw_email of ['cap@uw.edu', 'CAP@uw.edu', 'cap+1@uw.edu', 'cap+2@uw.edu', 'cap@uw.edu'])
+    assert.equal((await submit({ uw_email })).status, 202);
+  assert.equal(emails.length, 3);
+  assert.equal((await confirm(tokenIn(emails[2]))).status, 201);
+  // Joining doesn't reset the count.
+  await submit({ uw_email: 'cap@uw.edu' });
+  assert.equal(emails.length, 3);
+  // Another address is unaffected, and a day later this one can be emailed again.
+  await submit({ uw_email: 'other@uw.edu' });
+  assert.equal(emails.length, 4);
+  db.prepare('UPDATE Signup_emails SET sent_at = ?').run(
+    new Date(Date.now() - 25 * HOUR).toISOString(),
+  );
+  for (let i = 0; i < 5; i++) await submit({ uw_email: 'cap@uw.edu' });
+  assert.equal(emails.length, 7);
+  assert.deepEqual(members(), [1, 1, 1]);
+});
+
+test('parallel requests cannot pass the cap together', async (t) => {
+  const { submit, emails, count } = setupEmailCheck(t);
+  await Promise.all(Array.from({ length: 12 }, () => submit()));
+  assert.equal(emails.length, 3);
+  assert.equal(count('Pending_signups'), 1);
+});
+
+test('a retry with the same submission ID does not send twice in quick succession', async (t) => {
+  const { db, submit, confirm, emails } = setupEmailCheck(t);
+  const { submission_id } = payload();
+  const first = await snapshot(await submit({ submission_id }));
+  assert.equal(await snapshot(await submit({ submission_id })), first);
+  await Promise.all([submit({ submission_id }), submit({ submission_id })]);
+  assert.equal(emails.length, 1);
+  // The first link survived the retries.
+  db.prepare('UPDATE Signup_emails SET sent_at = ?').run(new Date(Date.now() - HOUR).toISOString());
+  await submit({ submission_id });
+  assert.equal(emails.length, 2, 'later, the same request may send again');
+  assert.equal((await confirm(tokenIn(emails[1]))).status, 201);
+});
+
+test('emails Resend refused do not use up the cap; uncertain ones do', async (t) => {
+  const { submit, confirm, emails, resend, count } = setupEmailCheck(t);
+  const works = resend.reply;
+  resend.reply = () => new Response(null, { status: 429 });
+  const { submission_id } = payload();
+  for (let i = 0; i < 5; i++) await submit({ submission_id });
+  assert.equal(emails.length, 5);
+  assert.equal(count('Signup_emails'), 0);
+  resend.reply = works;
+  await submit({ submission_id });
+  assert.equal((await confirm(tokenIn(emails[5]))).status, 201);
+
+  resend.reply = () => {
+    throw new DOMException('timed out', 'TimeoutError');
+  };
+  for (let i = 0; i < 5; i++) await submit({ uw_email: 'slow@uw.edu' });
+  assert.equal(emails.length, 6 + 3);
+});
+
+test('a second, unconfirmed address is neither claimed nor revealed', async (t) => {
+  const { db, submit, confirm, emails, members } = setupEmailCheck(t);
+  await submit({ uw_email: null, cs_email: 'victim+a@cs.washington.edu' });
+  assert.deepEqual(emails[0].to, ['victim@cs.washington.edu']);
+  await confirm(tokenIn(emails[0]));
+
+  // Naming a member's CSE address must not turn this into "you're already a member".
+  await submit({ uw_email: 'nosy@uw.edu', cs_email: 'victim@cs.washington.edu' });
+  assert.deepEqual(emails[1].to, ['nosy@uw.edu']);
+  assert.match(emails[1].subject, /Confirm/);
+  await submit({ uw_email: 'two@uw.edu', cs_email: 'free@cs.washington.edu' });
+  await confirm(tokenIn(emails[2]));
+  assert.deepEqual(members(), [2, 2, 2]);
+  assert.deepEqual(
+    db
+      .prepare('SELECT email FROM Member_identities ORDER BY email')
+      .all()
+      .map((row) => row.email),
+    ['two@uw.edu', 'victim@cs.washington.edu'],
+  );
+  const second = db.prepare("SELECT * FROM People WHERE uw_email = 'two@uw.edu'").get();
+  assert.equal(second.cs_email, null);
+  // Its owner can still join with it.
+  await submit({ uw_email: null, cs_email: 'free@cs.washington.edu' });
+  assert.equal((await confirm(tokenIn(emails[3]))).status, 201);
+  assert.deepEqual(members(), [3, 3, 3]);
+});
+
+test("reusing a member's submission ID cannot attach another address to them", async (t) => {
+  const { db, submit, confirm, emails, members } = setupEmailCheck(t);
+  const { submission_id } = payload();
+  await submit({ submission_id, uw_email: 'one@uw.edu' });
+  await confirm(tokenIn(emails[0]));
+  await submit({ submission_id, uw_email: 'two@uw.edu' });
+  assert.equal((await confirm(tokenIn(emails[1]))).status, 201);
+  assert.deepEqual(members(), [2, 2, 2]);
+  assert.equal(
+    db.prepare('SELECT count(DISTINCT person_id) AS n FROM Member_identities').get().n,
+    2,
+  );
+});
+
+test('the confirm route keeps the origin, transport, size and rate limit rules', async (t) => {
+  const { env, post, submit, confirm, emails, members } = setupEmailCheck(t);
+  await submit();
+  const token = tokenIn(emails[0]);
+  const path = '/api/membership/confirm';
+  for (const Origin of ['https://attacker.example', 'null', ''])
+    assert.equal((await confirm(token, { Origin })).status, 403, Origin);
+  assert.equal((await confirm(token, { 'CF-Connecting-IP': '' })).status, 403);
+  assert.equal((await confirm(token, { 'Content-Type': 'text/plain' })).status, 415);
+  assert.equal((await post(path, '{broken')).status, 400);
+  assert.equal((await post(path, { token, pad: 'x'.repeat(16384) })).status, 413);
+  for (const method of ['GET', 'HEAD', 'PUT', 'DELETE']) {
+    const request = new Request(`https://api.example${path}`, {
+      method,
+      headers: { Origin: origin, 'CF-Connecting-IP': '192.0.2.1' },
+    });
+    assert.equal((await worker.fetch(request, env)).status, 405, method);
+  }
+  for (const other of [`${path}/`, `${path}/x`, '/api/membership/', '/API/membership/confirm'])
+    assert.equal((await post(other, { token })).status, 404, other);
+
+  // Its own allowance: confirming never eats into sign-ups from the same campus address.
+  const keys = [];
+  env.SUBMISSION_LIMITER.limit = async ({ key }) => (keys.push(key), { success: true });
+  env.TOTAL_LIMITER.limit = async ({ key }) => (keys.push(key), { success: true });
+  await confirm('A'.repeat(43));
+  assert.deepEqual(keys, ['confirm:192.0.2.1', 'confirm']);
+  for (const limiter of ['SUBMISSION_LIMITER', 'TOTAL_LIMITER']) {
+    const { limit } = env[limiter];
+    env[limiter].limit = async () => ({ success: false });
+    const limited = await confirm(token);
+    assert.equal(limited.status, 429);
+    assert.equal(limited.headers.get('Retry-After'), '60');
+    env[limiter].limit = limit;
+  }
+  env.SUBMISSIONS_ENABLED = 'false';
+  assert.equal((await confirm(token)).status, 503);
+  env.SUBMISSIONS_ENABLED = 'true';
+  assert.deepEqual(members(), [0, 0, 0]);
+  assert.equal((await confirm(token)).status, 201);
+});
+
+test('bot checks, validation and limits still come before any email', async (t) => {
+  const { env, submit, emails, count } = setupEmailCheck(t);
+  assert.equal((await submit({ first_name: '' })).status, 400);
+  assert.equal((await submit({ uw_email: 'x@example.com' })).status, 400);
+  assert.equal((await submit({ website: 'https://spam.example' })).status, 400);
+  assert.equal((await submit({ turnstile_token: '' })).status, 403);
+  env.SUBMISSION_LIMITER.limit = async () => ({ success: false });
+  assert.equal((await submit()).status, 429);
+  assert.equal(count('Pending_signups') + count('Signup_emails') + emails.length, 0);
+});
+
+test('emails carry nothing the submitter typed, no tracking and no remote content', async (t) => {
+  const { submit, emails } = setupEmailCheck(t);
+  await submit({ first_name: '"&\' Mallory', preferred_name: 'evil.example', why: 'click me' });
+  const [{ options, ...email }] = emails;
+  assert.equal(options.method, 'POST');
+  assert.equal(options.redirect, 'manual');
+  assert.ok(options.signal instanceof AbortSignal);
+  assert.equal(options.headers.Authorization, 'Bearer synthetic-resend-key');
+  assert.ok(options.headers['User-Agent'], 'Resend rejects requests without one');
+  assert.deepEqual(Object.keys(email).sort(), ['from', 'html', 'subject', 'text', 'to']);
+  assert.equal(email.from, 'cseed <membership@mail.example>');
+  const { subject, text, html } = email;
+  assert.doesNotMatch(subject + text + html, /Mallory|evil|click me|synthetic-test/);
+  assert.doesNotMatch(html, /<img|<script|<style|url\(|src=/i);
+  const link = `https://cseed.co/join/confirm/#${tokenIn(email)}`;
+  assert.deepEqual(text.match(/https?:\S+/g), [link]);
+  assert.deepEqual(html.match(/href="[^"]*"/g), [`href="${link}"`]);
+  assert.match(text, /24 hours/);
+  assert.match(text, /didn't sign up, ignore/);
+});
+
+test('logs and replies never contain tokens, addresses, answers or Resend replies', async (t) => {
+  const { db, submit, confirm, emails, resend, logs } = setupEmailCheck(t);
+  const replies = [];
+  const read = async (response) => replies.push(await (await response).text());
+  for (const reply of [
+    resend.reply,
+    () => new Response('synthetic-private-reply', { status: 500 }),
+    () => new Response('synthetic-private-reply', { status: 422 }),
+    () => new Response('synthetic-private-reply', { status: 429 }),
+    () => {
+      throw new Error('synthetic-private-reply secret@uw.edu');
+    },
+  ]) {
+    resend.reply = reply;
+    await read(submit({ uw_email: 'secret@uw.edu', first_name: 'Hushhush' }));
+  }
+  await read(confirm('B'.repeat(43)));
+  await read(confirm(tokenIn(emails.at(-1))));
+  db.exec('DROP TABLE Signup_emails; DROP TABLE Pending_signups');
+  await read(submit({ uw_email: 'secret@uw.edu', first_name: 'Hushhush' }));
+  await read(confirm(tokenIn(emails[0])));
+  await worker.scheduled({ scheduledTime: Date.parse('2026-09-28T20:00:00Z') }, {});
+  assert.ok(logs.length >= 7);
+  const output = [...logs, ...replies].join('\n');
+  assert.doesNotMatch(output, /secret|Hushhush|synthetic|private|B{43}|SQL|no such table/i);
+  for (const email of emails) assert.ok(!output.includes(tokenIn(email)));
+});
+
+test('the cron deletes expired rows at every run, whatever happens to the wall rebuild', async (t) => {
+  const { db, env, submit, count, emails } = setupEmailCheck(t);
+  const age = (hours) => {
+    const at = (offset) => new Date(Date.now() + offset * HOUR).toISOString();
+    db.prepare('UPDATE Pending_signups SET created_at = ?, expires_at = ?').run(
+      at(-hours),
+      at(24 - hours),
+    );
+    db.prepare('UPDATE Signup_emails SET sent_at = ?').run(at(-hours));
+  };
+  const run = (time) => worker.scheduled({ scheduledTime: Date.parse(time) }, env);
+  const rows = () => [count('Pending_signups'), count('Signup_emails')];
+
+  await submit({ uw_email: 'old@uw.edu' });
+  age(25);
+  await submit({ uw_email: 'fresh@uw.edu' });
+  await run('2026-09-28T15:00:00Z'); // 8 a.m. Pacific: no rebuild
+  assert.deepEqual(rows(), [1, 1]);
+  assert.equal(db.prepare('SELECT email FROM Pending_signups').get().email, 'fresh@uw.edu');
+
+  age(25);
+  env.EMAIL_CHECK_ENABLED = 'false'; // leftovers go even after the switch is turned off
+  await assert.rejects(run('2026-09-28T14:00:00Z'), /configure SITE_DEPLOY_HOOK_URL/);
+  assert.deepEqual(rows(), [0, 0]);
+  assert.equal(emails.length, 2);
+
+  // And a failed cleanup doesn't stop the rebuild.
+  env.DB.batch = async () => {
+    throw new Error('private detail');
+  };
+  await assert.rejects(run('2026-09-28T14:00:00Z'), /configure SITE_DEPLOY_HOOK_URL/);
+});
+
+test('migration 0005 leaves a database with members exactly as it was', (t) => {
+  const db = new DatabaseSync(':memory:');
+  t.after(() => db.close());
+  const migrate = (name) =>
+    db.exec(readFileSync(new URL(`../migrations/${name}`, import.meta.url), 'utf8'));
+  migrate('0001_membership.sql');
+  migrate('0002_member_wall.sql');
+  db.exec(`INSERT INTO People (person_id, first_name, last_name, join_date, uw_email) VALUES
+    ('a', 'Ada', 'Early', '2026-09-01', 'ada@uw.edu'), ('b', 'Bo', 'Later', '2026-09-02', 'ada+x@uw.edu')`);
+  migrate('0003_member_identities.sql');
+  migrate('0004_notion_webhook_setup.sql');
+  const dump = () => {
+    const tables = db
+      .prepare("SELECT name, sql FROM sqlite_master WHERE name NOT LIKE '%ending_signups%'")
+      .all()
+      .filter(({ name }) => !/signup_emails/i.test(name));
+    return JSON.stringify([
+      tables,
+      ['People', 'Member_identities', 'Membership_submissions', 'Member_wall_sync'].map((table) =>
+        db.prepare(`SELECT * FROM ${table}`).all(),
+      ),
+    ]);
+  };
+  const before = dump();
+  migrate('0005_pending_signups.sql');
+  assert.equal(dump(), before);
 });
