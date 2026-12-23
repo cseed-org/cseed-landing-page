@@ -15,7 +15,7 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | ---------- | -------------------------------------------------------------------------------------------------------- |
 | Frontend   | Astro 7, TypeScript, scoped CSS, and vanilla JavaScript interactions                                     |
 | Design     | Shared typography, color, layout, and motion tokens; reusable navigation, footer, and section components |
-| Pages      | Home, about, three program pages, membership application, code of conduct, and license pages             |
+| Pages      | Home, about, four program pages, membership application, code of conduct, and license pages              |
 | Membership | Multi-step form, Turnstile verification, Cloudflare Worker API, D1 storage, and a names-only member wall |
 | Discovery  | Page metadata, structured data, sitemap, crawler files, and SEO checks                                   |
 | Hosting    | Static `dist/` output, Cloudflare configuration, and GitHub Actions checks                               |
@@ -28,6 +28,7 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | `/about-us/`        | Mission, community stats, and team                           |
 | `/buildspace/`      | Cohort program, tracks, and projects                         |
 | `/buildher/`        | Pond-themed program page, community, and mentorship          |
+| `/launchpad/`       | buildHER's yearly six-week cohort                            |
 | `/saturdays/`       | Weekly build sessions, schedule, and event calendar link      |
 | `/join/`            | Membership application and member wall                       |
 | `/code-of-conduct/` | Community expectations, also shown in the application        |
@@ -74,11 +75,11 @@ For SEO and mobile checks, keep the development server running in another termin
 
 #### Hero check
 
-`npm run check:heroes` measures every page that uses `ProgramHero.astro`, plus a dev-only fixture at `/dev/program-hero/galaxy/` (also `pond`, `paper`, and `paper-short`), at five screen sizes. It fails if the heroes end more than 1px apart or if any copy leaves its hero.
+`npm run check:heroes` measures every page that uses `ProgramHero.astro`, plus a dev-only fixture at `/dev/program-hero/galaxy/` (also `pond`, `paper`, and `paper-short`), at five screen sizes. It also covers `/saturdays/` by day and by night, which has its own hero but must end at the same line. It fails if the heroes end more than 1px apart or if any copy leaves its hero.
 
 #### Mobile check
 
-`npm run check:mobile` opens every page in the three browser engines: WebKit (every iOS browser), Chromium (Android Chrome, Samsung Internet, and in-app browsers), and Firefox. It uses 11 phone sizes in portrait, 6 in landscape, 8 tablet sizes, and 6 desktop widths. Phones and portrait tablets use the 780px stacked canvas; landscape tablets use the 1440px canvas. Each view must fit the screen before the first paint, with no text clipped, overlapping, or scrolling sideways. It also renders with text 30% larger (Android's font size setting), with forced dark mode (Samsung Internet), and on a slow repeat visit.
+`npm run check:mobile` opens every page in the three browser engines: WebKit (every iOS browser), Chromium (Android Chrome, Samsung Internet, and in-app browsers), and Firefox. It uses 11 phone sizes in portrait, 6 in landscape, 8 tablet sizes, and 6 desktop widths. On pages still on the scaled canvas, phones and portrait tablets use the 780px stacked canvas and landscape tablets use the 1440px canvas; fluid pages must use no zoom, no text under 14px, and buttons at least 44px tall. Each view must fit the screen before the first paint, with no text clipped, overlapping, or scrolling sideways. It also renders with text 30% larger (Android's font size setting), with forced dark mode (Samsung Internet), and on a slow repeat visit.
 
 Install the browsers once with `npx playwright install chromium webkit firefox`. The full run takes about 20 minutes; add `-- --quick` for a representative subset in about 3 minutes. Use `npm run check:desktop` to verify the 2083px desktop composition at narrow and wide desktop widths. Use `npm run check:tablet` to focus on iPads, including large iPads in both orientations, enlarged text, and rotation without reloading. Other options:
 

@@ -2,8 +2,9 @@
 //
 //   npm run check:heroes [-- <origin>]      (needs the dev server: npm run dev)
 //
-// Measures the dev-only fixture in src/dev/program-hero.astro plus every page that renders
-// ProgramHero, so a converted page is covered as soon as it exists.
+// Measures the dev-only fixture in src/dev/program-hero.astro, every page that renders
+// ProgramHero (so a converted page is covered as soon as it exists), and saturdays by day and
+// by night: it keeps its own hero, but must end at the same line.
 import { readdirSync } from 'node:fs';
 import { chromium } from 'playwright';
 
@@ -12,6 +13,20 @@ const FIXTURES = ['galaxy', 'pond', 'paper', 'paper-short'].map((v) => `/dev/pro
 const pages = readdirSync(new URL('../src/pages/', import.meta.url))
   .filter((file) => file.endsWith('.astro') && file !== '404.astro')
   .map((file) => (file === 'index.astro' ? '/' : `/${file.replace('.astro', '')}/`));
+// Heroes that don't use ProgramHero: their own selectors, and no shared title position.
+const OWN_HERO = {
+  '/saturdays/?time=day': {
+    hero: '.sat-hero',
+    copy: '.sat-hero-copy',
+    photo: '.sat-polaroid--hero',
+  },
+  '/saturdays/?time=night': {
+    hero: '.sat-hero',
+    copy: '.sat-hero-copy',
+    photo: '.sat-polaroid--hero',
+  },
+};
+const SHARED = { hero: '[data-program-hero]', copy: '[data-program-hero-copy]' };
 // Where all heroes must match.
 const SIZES = [
   [390, 844],
@@ -28,7 +43,7 @@ const SHORT = [
 ];
 
 const failures = [];
-const routes = [];
+const routes = Object.keys(OWN_HERO);
 await Promise.all(
   [...FIXTURES, ...pages].map(async (route) => {
     const response = await fetch(origin + route);
@@ -43,8 +58,8 @@ await Promise.all(
 );
 
 // In the page: where the hero and its copy landed, in document coordinates.
-function measure() {
-  const heroes = document.querySelectorAll('[data-program-hero]');
+function measure(selectors) {
+  const heroes = document.querySelectorAll(selectors.hero);
   const hero = heroes[0];
   const box = hero.getBoundingClientRect();
   const probe = document.createElement('div');
@@ -65,7 +80,7 @@ function measure() {
     );
     if (over > 1) outside.push(`${name} by ${Math.round(over)}px`);
   };
-  const copy = hero.querySelector('[data-program-hero-copy]');
+  const copy = hero.querySelector(selectors.copy);
   for (const el of copy.querySelectorAll('*')) {
     check(el.getBoundingClientRect(), `<${el.localName}>`);
     if (getComputedStyle(el).overflow !== 'visible' && el.scrollHeight > el.clientHeight + 1)
@@ -79,6 +94,9 @@ function measure() {
     for (const rect of range.getClientRects())
       check(rect, `"${text.currentNode.data.trim().slice(0, 30)}"`);
   }
+  const photo = selectors.photo && hero.querySelector(selectors.photo).getBoundingClientRect();
+  if (photo && photo.top < copy.querySelector('a').getBoundingClientRect().bottom)
+    outside.push('the photo covers the button');
   return {
     count: heroes.length,
     top: box.top + scrollY,
@@ -108,7 +126,10 @@ await Promise.all(
       await page.routeWebSocket(/.*/, () => {});
       await page.goto(origin + run.route, { waitUntil: 'load' });
       await page.evaluate(() => document.fonts.ready);
-      results.push({ ...run, ...(await page.evaluate(measure)) });
+      results.push({
+        ...run,
+        ...(await page.evaluate(measure, OWN_HERO[run.route] ?? SHARED)),
+      });
       await page.close();
     }
   }),
@@ -122,6 +143,7 @@ for (const r of results) {
   if (r.outside.length)
     failures.push(`${where}: overflows the hero: ${r.outside.slice(0, 5).join('; ')}`);
   if (r.sideways > 1) failures.push(`${where}: ${r.sideways}px of sideways scroll`);
+  if (r.bottom - r.top < r.token - 1) failures.push(`${where}: ends above --hero-height`);
   if (!r.short && r.bottom - r.top > r.token + 1)
     failures.push(
       `${where}: the copy doesn't fit; the hero grew ${Math.round(r.bottom - r.top - r.token)}px past --hero-height`,
@@ -133,10 +155,11 @@ for (const size of SIZES) {
     ['bottom', 'heroes end'],
     ['title', 'titles start'],
   ]) {
-    const values = at.map((r) => r[key]);
+    const compared = key === 'title' ? at.filter((r) => !OWN_HERO[r.route]) : at;
+    const values = compared.map((r) => r[key]);
     if (Math.max(...values) - Math.min(...values) > 1)
       failures.push(
-        `${size.join('x')}: ${label} at different places: ${at.map((r) => `${r.route} ${r[key].toFixed(1)}`).join(', ')}`,
+        `${size.join('x')}: ${label} at different places: ${compared.map((r) => `${r.route} ${r[key].toFixed(1)}`).join(', ')}`,
       );
     else if (key === 'bottom')
       console.log(`${size.join('x')}: ${at.length} heroes end at ${values[0]?.toFixed(1)}px`);

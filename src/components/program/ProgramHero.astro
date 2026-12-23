@@ -6,8 +6,8 @@
  *   artwork   behind the copy, covering the whole hero (decorative, hidden from readers)
  *   title     text for the page's h1
  *   lede      a sentence or two
- *   facts     <div><dt>label</dt><dd>value</dd></div>, up to three
- *   actions   links or buttons
+ *   facts     ProgramFacts, up to three
+ *   actions   one ProgramButton, then any TextLinks
  *
  * There are no height, spacing, style or class props on purpose, and unknown props fail the
  * build. To change the spacing, change it here, for every program at once.
@@ -156,12 +156,14 @@ if (extra.length) throw new Error(`ProgramHero takes only "tone", not: ${extra.j
   .program-hero-actions {
     display: flex;
     flex-wrap: wrap;
-    gap: 0 clamp(1.5rem, 3vw, 3.5rem);
+    gap: 0.5rem clamp(1.5rem, 3vw, 3.5rem);
   }
   .program-hero-actions :global(:is(a, button)) {
     display: inline-flex;
     align-items: center;
     min-height: 2.75rem;
+  }
+  .program-hero-actions :global(:is(a, button):not(.program-button)) {
     color: inherit;
   }
   @media (min-width: 48em) {

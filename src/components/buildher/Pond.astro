@@ -1,78 +1,40 @@
 ---
 /*
- * PondHero — buildher's signature hero: an interactive canvas pond. Shimmering
- * water (drifting caustic light), lilypads and water lilies floating on top,
- * and ripples that trail the cursor and gently shove the pads around. Its own
- * thing — the sibling idea to buildspace's WebGL galaxy, not a copy of it.
- * Copy is passed in via the default slot and overlaid on the water.
- * Falls back to a calm static pond when prefers-reduced-motion is set.
+ * buildHER's hero artwork: shimmering water with lilypads and water lilies that keep clear
+ * of the copy, and ripples that follow the cursor. For ProgramHero's artwork slot. With
+ * reduced motion it is a still pond; without scripts, plain water.
  */
 ---
 
-<section class="pond-hero" data-nav-dark-hero>
-  <canvas class="pond-canvas" data-pond aria-hidden="true"></canvas>
-  <div class="pond-copy"><slot /></div>
-</section>
+<div class="pond"><canvas class="pond-canvas" data-pond></canvas></div>
 
 <style>
-  .pond-hero {
-    position: relative;
-    height: 1360px;
-    overflow: hidden;
-    color: var(--cseed-white);
-    background: linear-gradient(180deg, #123f49 0%, #0d323c 46%, #0a2831 100%);
-  }
-  .pond-canvas {
+  .pond {
     position: absolute;
     inset: 0;
+    background: linear-gradient(180deg, #1a5764 0%, #144a55 46%, #0f3e48 100%);
+  }
+  .pond-canvas {
+    display: block;
     width: 100%;
     height: 100%;
-    display: block;
-  }
-  .pond-copy {
-    position: relative;
-    padding: 330px 100px 0;
-    pointer-events: none;
-  }
-  .pond-copy :global(a),
-  .pond-copy :global(button) {
-    pointer-events: auto;
-  }
-
-  /* mobile canvas */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    .pond-hero {
-      height: 1180px;
-    }
-    .pond-copy {
-      padding: 180px 40px 0;
-    }
-  }
-
-  /* Compact landscape tablet composition; desktop and portrait styles stay separate. */
-  @media (hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape) {
-    :global(html[data-responsive]) .pond-copy {
-      padding: 180px 64px 100px;
-      max-width: 960px;
-    }
-  }
-
-  /* Fill one tablet screen, accounting for the scaled canvas. Allow larger text to grow. */
-  @media (hover: none) and (pointer: coarse) and (min-width: 768px) and (max-width: 1400px) and (min-height: 600px) {
-    :global(html[data-responsive]) .pond-hero {
-      height: auto;
-      min-height: calc(100svh / var(--page-zoom, 1));
-    }
-    :global(html[data-responsive]) .pond-copy {
-      padding-bottom: 100px;
-    }
   }
 </style>
 
 <script>
   type Pad = {
-    x: number; y: number; r: number; rot: number; vr: number;
-    vx: number; vy: number; drift: number; phase: number; seed: number; shade: number; kind: 'pad' | 'lily';
+    x: number;
+    y: number;
+    r: number;
+    rot: number;
+    vr: number;
+    vx: number;
+    vy: number;
+    drift: number;
+    phase: number;
+    seed: number;
+    shade: number;
+    kind: 'pad' | 'lily';
   };
   type Ripple = { x: number; y: number; r: number; max: number; life: number; seed: number };
 
@@ -82,29 +44,44 @@
     const context = canvas.getContext('2d');
     if (!context) return;
     const ctx = context;
-    const host = canvas.closest<HTMLElement>('.pond-hero')!;
+    // The copy sits above the canvas, so listen on the hero that holds both.
+    const host = canvas.closest<HTMLElement>('[data-program-hero]')!;
 
     const padImg = new Image();
     let padReady = false;
-    padImg.onload = () => (padReady = true);
+    padImg.onload = () => {
+      padReady = true;
+      drawStill();
+    };
     padImg.src = '/images/buildher/lilypad2.webp';
 
     const lilyImg = new Image();
     let lilyReady = false;
-    lilyImg.onload = () => (lilyReady = true);
+    lilyImg.onload = () => {
+      lilyReady = true;
+      drawStill();
+    };
     lilyImg.src = '/images/buildher/lily.webp';
 
     // grayscale fractal-noise tile (SVG feTurbulence) — a real organic texture for the water
     const noiseImg = new Image();
     let noiseReady = false;
-    noiseImg.onload = () => { noiseReady = true; buildTexture(); };
+    noiseImg.onload = () => {
+      noiseReady = true;
+      buildTexture();
+      drawStill();
+    };
     noiseImg.src =
       'data:image/svg+xml,' +
       encodeURIComponent(
         "<svg xmlns='http://www.w3.org/2000/svg' width='340' height='340'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='340' height='340' filter='url(#n)'/></svg>",
       );
 
-    let W = 0, H = 0, dpr = 1;
+    // The pond is simulated at its design width (2083 wide, 780 on phones) and scaled to
+    // the hero, so pads, spacing and speed keep their proportions at every size.
+    let W = 0,
+      H = 0,
+      scale = 1;
     let tex: HTMLCanvasElement | null = null;
 
     // A lake surface: a soft, organic teal depth (not a mechanical top→bottom line) with a
@@ -138,40 +115,72 @@
       }
     }
 
+    type Zone = { left: number; top: number; right: number; bottom: number };
+    let zones: Zone[] = []; // the copy, which pads keep clear of
+    const pads: Pad[] = [];
+
     const resize = () => {
-      W = canvas.clientWidth;
-      H = canvas.clientHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 2);
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const width = canvas.clientWidth,
+        height = canvas.clientHeight;
+      if (!width || !height) return;
+      const [w0, h0] = [W, H];
+      W = width > 900 ? 2083 : 780;
+      scale = width / W;
+      H = height / scale;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr * scale, 0, 0, dpr * scale, 0, 0);
+      for (const p of pads) {
+        p.x *= W / w0;
+        p.y *= H / h0;
+        if (W !== w0) p.r *= W < w0 ? 0.6 : 1 / 0.6; // see padScale
+      }
+      const box = canvas.getBoundingClientRect();
+      zones = [...host.querySelectorAll('[data-program-hero-copy] > *')].map((el) => {
+        const r = el.getBoundingClientRect();
+        return {
+          left: (r.left - box.left) / scale,
+          top: (r.top - box.top) / scale,
+          right: (r.right - box.left) / scale,
+          bottom: (r.bottom - box.top) / scale,
+        };
+      });
       buildTexture();
+      drawStill();
     };
+    // How far (x, y) is from a zone; 0 inside it.
+    const gap = (z: Zone, x: number, y: number) =>
+      Math.hypot(
+        x - Math.max(z.left, Math.min(x, z.right)),
+        y - Math.max(z.top, Math.min(y, z.bottom)),
+      );
     resize();
-    window.addEventListener('resize', resize);
 
     const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
     const padScale = W < 1200 ? 0.6 : 1;
 
     // place lilypads + lilies with spacing (rejection sampling), clear of the copy zone
-    const pads: Pad[] = [];
     const N = 9;
-    const czx = 0.22, czy = 0.33, czr = 0.3; // normalized copy-zone ellipse to keep clear
     let guard = 0;
     while (pads.length < N && guard++ < 3000) {
       const lily = pads.length % 3 === 0;
       const r = (lily ? rand(28, 40) : rand(66, 110)) * padScale;
-      const nx = rand(0.06, 0.94), ny = rand(0.12, 0.9);
-      const ex = (nx - czx) / czr, ey = (ny - czy) / (czr * 0.9);
-      if (ex * ex + ey * ey < 1) continue; // don't spawn over the text
-      const x = nx * W, y = ny * H;
+      const nx = rand(0.06, 0.94),
+        ny = rand(0.12, 0.9);
+      const x = nx * W,
+        y = ny * H;
+      if (zones.some((z) => gap(z, x, y) < r + 20)) continue; // don't spawn over the text
       if (pads.some((q) => Math.hypot(q.x - x, q.y - y) < q.r + r + 50)) continue; // keep them apart
       pads.push({
-        x, y, r,
+        x,
+        y,
+        r,
         rot: rand(0, Math.PI * 2),
         vr: rand(-0.06, 0.06) * 0.01,
-        vx: 0, vy: 0,
+        vx: 0,
+        vy: 0,
         drift: rand(4, 10),
         phase: rand(0, Math.PI * 2),
         seed: rand(0, 1000),
@@ -186,7 +195,8 @@
       ripples.push({ x, y, r: 6, max: rand(150, 240) * strength, life: 1, seed: rand(0, 100) });
       // shove nearby pads outward
       for (const p of pads) {
-        const dx = p.x - x, dy = p.y - y;
+        const dx = p.x - x,
+          dy = p.y - y;
         const d = Math.hypot(dx, dy) || 1;
         if (d < 260) {
           const f = ((260 - d) / 260) * 0.9 * strength;
@@ -200,27 +210,21 @@
     let lastRipple = 0;
     const pointer = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
-      const sx = canvas.clientWidth / rect.width;
-      const sy = canvas.clientHeight / rect.height;
-      const x = (e.clientX - rect.left) * sx;
-      const y = (e.clientY - rect.top) * sy;
+      const press = e.type === 'pointerdown';
       const now = performance.now();
-      if (now - lastRipple > 150) {
-        lastRipple = now;
-        spawnRipple(x, y, 0.6);
-      }
+      if (!press && now - lastRipple <= 150) return;
+      lastRipple = now;
+      spawnRipple(
+        (e.clientX - rect.left) / scale,
+        (e.clientY - rect.top) / scale,
+        press ? 1.4 : 0.6,
+      );
     };
-    // Mouse only. Under CSS zoom, touch pointer coords don't map reliably to the canvas
-    // on mobile browsers (the ripple landed in the wrong spot), so we skip ripples on
-    // touch entirely — the pads/water still drift on their own.
+    // Mouse only: on touch screens every scroll would set off ripples.
     const fine = window.matchMedia('(pointer: fine)').matches;
     if (!reduce && fine) {
       host.addEventListener('pointermove', pointer);
-      host.addEventListener('pointerdown', (e) => spawnRipple(
-        (e.clientX - canvas.getBoundingClientRect().left) * (canvas.clientWidth / canvas.getBoundingClientRect().width),
-        (e.clientY - canvas.getBoundingClientRect().top) * (canvas.clientHeight / canvas.getBoundingClientRect().height),
-        1.4,
-      ));
+      host.addEventListener('pointerdown', pointer);
     }
 
     /* ---- drawing ---- */
@@ -282,7 +286,8 @@
         for (let i = 0; i <= steps; i++) {
           const a = (i / steps) * Math.PI * 2;
           // wobble + slight squash so ripples aren't perfect circles
-          const wob = 1 + 0.04 * Math.sin(a * 3 + rp.seed) + 0.022 * Math.sin(a * 5 - rp.seed * 1.3);
+          const wob =
+            1 + 0.04 * Math.sin(a * 3 + rp.seed) + 0.022 * Math.sin(a * 5 - rp.seed * 1.3);
           const x = rp.x + Math.cos(a) * radius * wob;
           const y = rp.y + Math.sin(a) * radius * wob * 0.9;
           if (i === 0) ctx.moveTo(x, y);
@@ -305,15 +310,20 @@
       // keep pads spaced apart so drifting never lumps them together
       for (let i = 0; i < pads.length; i++) {
         for (let j = i + 1; j < pads.length; j++) {
-          const a = pads[i], b = pads[j];
-          const dx = b.x - a.x, dy = b.y - a.y;
+          const a = pads[i],
+            b = pads[j];
+          const dx = b.x - a.x,
+            dy = b.y - a.y;
           const d = Math.hypot(dx, dy) || 1;
           const min = a.r + b.r + 30;
           if (d < min) {
             const f = ((min - d) / min) * 0.15;
-            const ux = dx / d, uy = dy / d;
-            a.vx -= ux * f; a.vy -= uy * f;
-            b.vx += ux * f; b.vy += uy * f;
+            const ux = dx / d,
+              uy = dy / d;
+            a.vx -= ux * f;
+            a.vy -= uy * f;
+            b.vx += ux * f;
+            b.vy += uy * f;
           }
         }
       }
@@ -326,15 +336,15 @@
         p.vx *= 0.94;
         p.vy *= 0.94;
         p.vr *= 0.96;
-        // keep pads drifting out of the copy zone (top-left) so text stays readable
-        const czx = W * 0.22, czy = H * 0.33, rx = W * 0.28, ry = H * 0.26;
-        const nx = (p.x - czx) / rx, ny = (p.y - czy) / ry;
-        const dd = nx * nx + ny * ny;
-        if (dd < 1) {
-          const dx = p.x - czx, dy = p.y - czy, d = Math.hypot(dx, dy) || 1;
-          const f = (1 - Math.sqrt(dd)) * 0.6;
-          p.vx += (dx / d) * f;
-          p.vy += (dy / d) * f;
+        // ease pads away from the copy so text stays readable
+        for (const z of zones) {
+          const near = 1 - gap(z, p.x, p.y) / (p.r + 20);
+          if (near <= 0) continue;
+          const dx = p.x - (z.left + z.right) / 2,
+            dy = p.y - (z.top + z.bottom) / 2;
+          const d = Math.hypot(dx, dy) || 1;
+          p.vx += (dx / d) * near * 0.6;
+          p.vy += (dy / d) * near * 0.6;
         }
         // wrap around the pond
         const m = p.r + 40;
@@ -357,14 +367,27 @@
     }
 
     let running = false;
-    const start = () => { if (!running) { running = true; requestAnimationFrame(frame); } };
-    const stop = () => { running = false; };
+    const start = () => {
+      if (!running) {
+        running = true;
+        requestAnimationFrame(frame);
+      }
+    };
+    const stop = () => {
+      running = false;
+    };
 
-    if (reduce) {
-      // one calm static frame
+    // Reduced motion: one calm frame, redrawn only when an image loads or the size changes.
+    function drawStill() {
+      if (!reduce) return;
       ctx.clearRect(0, 0, W, H);
       drawWater(0);
       for (const p of pads) drawPad(p);
+    }
+    new ResizeObserver(resize).observe(canvas);
+    document.fonts?.ready.then(resize); // the copy's size settles with its fonts
+    if (reduce) {
+      drawStill();
     } else {
       new IntersectionObserver((es) => {
         es[0].isIntersecting ? start() : stop();
