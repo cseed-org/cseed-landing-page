@@ -3,13 +3,12 @@ import PageLayout from '../layouts/PageLayout.astro';
 import Reveal from '../components/core/Reveal.astro';
 import Rule from '../components/core/Rule.astro';
 import TextLink from '../components/core/TextLink.astro';
-import TrackIcon from '../components/buildspace/TrackIcon.astro';
-
-const facts = [
-  ['duration', '6 weeks'],
-  ['last cohort', 'cohort 6 · fall 2026'],
-  ['next cohort', 'dates coming soon'],
-];
+import Galaxy from '../components/buildspace/Galaxy.astro';
+import ProgramButton from '../components/program/ProgramButton.astro';
+import ProgramFacts from '../components/program/ProgramFacts.astro';
+import ProgramHeading from '../components/program/ProgramHeading.astro';
+import ProgramHero from '../components/program/ProgramHero.astro';
+import ProgramSection from '../components/program/ProgramSection.astro';
 
 const details = [
   ['six weeks', 'One build night a week, in person, start to demo.'],
@@ -19,403 +18,264 @@ const details = [
   ['the gear', 'Access to the software and hardware you need to try it.'],
 ];
 
-// Scattered polaroid photo collage between the intro and the four detail tiles -- position
-// (l/t), size (w/h) and tilt (r, in degrees) straight from the design system's layout. Photos
-// are matched to whichever frame's aspect ratio fits them best.
-const introPhotos: {
-  id: string;
-  l: number;
-  t: number;
-  w: number;
-  h: number;
-  r: number;
-  src: string;
-  alt: string;
-}[] = [
+// The scattered polaroids: left, top and width in % of the collage, tilt in degrees.
+const introPhotos = [
   {
-    id: 'bs-intro-1',
-    l: 0,
-    t: 90,
-    w: 520,
-    h: 620,
-    r: -4,
+    place: '--left:0; --top:11%; --width:29.5%; --tilt:-4deg',
+    ratio: '520 / 620',
     src: '/images/buildspace/intro-hardware-build.webp',
     alt: 'Members building an RC car chassis with Raspberry Pis and laptops at a build night',
   },
   {
-    id: 'bs-intro-2',
-    l: 480,
-    t: 0,
-    w: 480,
-    h: 360,
-    r: 3,
-    src: '/images/buildspace/intro-cohort3.webp',
-    alt: 'The buildspace cohort 3 group photo at demo day',
+    place: '--left:26%; --top:2%; --width:32%; --tilt:3deg',
+    ratio: '3 / 2',
+    src: '/images/buildspace.webp',
+    alt: 'A buildspace cohort making the c hand sign together',
   },
   {
-    id: 'bs-intro-3',
-    l: 620,
-    t: 400,
-    w: 400,
-    h: 380,
-    r: -2,
-    src: '/images/buildspace/intro-laptops.webp',
-    alt: 'Members working together on laptops during a build night',
-  },
-  {
-    id: 'bs-intro-4',
-    l: 1010,
-    t: 60,
-    w: 380,
-    h: 500,
-    r: 5,
+    place: '--left:55%; --top:7%; --width:22%; --tilt:5deg',
+    ratio: '380 / 500',
     src: '/images/buildspace/intro-talk.webp',
     alt: 'A buildspace member in glasses talking with others during a session',
   },
   {
-    id: 'bs-intro-5',
-    l: 1420,
-    t: 180,
-    w: 460,
-    h: 560,
-    r: -3,
+    place: '--left:74.5%; --top:22%; --width:25.5%; --tilt:-3deg',
+    ratio: '460 / 560',
     src: '/images/buildspace/intro-cohort3-poster.webp',
     alt: 'Three buildspace members smiling in front of the cohort 3 poster',
   },
 ];
 
-// Descriptions from the buildspace FAQ's tracks section; revealed when a card expands.
+const steps = [
+  {
+    title: 'build your passion',
+    body: 'Commit to a project you’re passionate about, and report your weekly progress.',
+    src: '/images/buildspace/intro-laptops.webp',
+    alt: 'Members working together on laptops during a build night',
+    tilt: -2,
+  },
+  {
+    title: 'meet the community',
+    body: 'Connect with a space of other amazing people, and learn from experienced mentors.',
+    src: '/images/buildspace/what-community.webp',
+    alt: 'The buildspace community gathered together',
+    tilt: 1.5,
+  },
+  {
+    title: 'showcase your project',
+    body: 'At the end of the six weeks, show everyone what you made.',
+    src: '/images/buildspace/what-showcase.webp',
+    alt: 'A buildspace member showcasing their project',
+    tilt: -1,
+  },
+];
+
+const ideas = [
+  'Make the app you wish existed.',
+  'Take your favorite hobby a little further.',
+  'Turn a bold idea into a business.',
+  'Build your first startup prototype.',
+  'Share your perspective on YouTube.',
+  'See what you can create with AI.',
+  'Write the book only you could write.',
+];
+
+// Descriptions from the buildspace FAQ's tracks section.
 const tracks = [
-  {
-    kind: 'software',
-    label: 'software',
-    desc: 'Apps, AI, web dev, systems, all the code-y things.',
-  },
-  {
-    kind: 'hardware',
-    label: 'hardware',
-    desc: 'Robotics, light shows, mechatronics, sensors, drones, etc. We’re partnering with the animation fund and a few other supporters to fund hardware tools for free!',
-  },
-  {
-    kind: 'xra',
-    label: 'extended reality',
-    desc: 'AR/VR apps, immersive games, virtual worlds, mixed reality, and interactive 3D experiences. In partnership with XRA at UW, with Apple Vision Pro and Quest 3 headsets, mentors, and other resources provided.',
-  },
-  {
-    kind: 'creatives',
-    label: 'creatives',
-    desc: 'Film, photography, content creation, writing, crochet, art. Includes design too: motion graphics, industrial design, Framer experiments, and more.',
-  },
-] as const;
+  ['software', 'Apps, AI, web dev, systems, all the code-y things.'],
+  [
+    'hardware',
+    'Robotics, light shows, mechatronics, sensors, drones, etc. We’re partnering with the animation fund and a few other supporters to fund hardware tools for free!',
+  ],
+  [
+    'extended reality',
+    'AR/VR apps, immersive games, virtual worlds, mixed reality, and interactive 3D experiences. In partnership with XRA at UW, with Apple Vision Pro and Quest 3 headsets, mentors, and other resources provided.',
+  ],
+  [
+    'creatives',
+    'Film, photography, content creation, writing, crochet, art. Includes design too: motion graphics, industrial design, Framer experiments, and more.',
+  ],
+];
 ---
 
-<PageLayout title="cseed | buildspace" compactFooter responsive>
-  <section class="bs-space" id="cohort" data-nav-dark-hero>
-    <div class="bs-galaxy" data-galaxy aria-hidden="true"></div>
-    <div class="bs-space-vignette" aria-hidden="true"></div>
-    <div class="bs-space-copy">
-      <Reveal delay={150}>
-        <h2 class="t-serif" style="font-size:240px; color:var(--cseed-white)">
-          new cohort<br />coming soon.
-        </h2>
-      </Reveal>
-      <Reveal delay={300}>
-        <p class="bs-body" style="color:var(--cseed-white); margin-top:60px; width:720px">
-          Cohort 6 just wrapped. Six weeks to bring your idea to life, alongside people building
-          their own. Join cseed and follow us on Instagram to hear first when applications open.
+<PageLayout title="cseed | buildspace" layout="fluid">
+  <ProgramHero tone="dark">
+    <Galaxy slot="artwork" />
+    <Fragment slot="title">new cohort<br />coming soon.</Fragment>
+    <p slot="lede">
+      Cohort 6 just wrapped. Six weeks to bring your idea to life, alongside people building their
+      own. Join cseed and follow us on Instagram to hear first when applications open.
+    </p>
+    <ProgramFacts
+      slot="facts"
+      facts={[
+        ['duration', '6 weeks'],
+        ['last cohort', 'cohort 6 · fall 2026'],
+        ['next cohort', 'dates coming soon'],
+      ]}
+    />
+    <Fragment slot="actions">
+      <ProgramButton href="/join/">join as a member</ProgramButton>
+      <TextLink href="https://www.instagram.com/cseeduw/" external color="currentColor">
+        follow @cseeduw on instagram
+      </TextLink>
+    </Fragment>
+  </ProgramHero>
+
+  <ProgramSection>
+    <div class="bs-split bs-intro">
+      <ProgramHeading>what do you <span class="bs-mark">dream</span> of making?</ProgramHeading>
+      <Reveal delay={140}>
+        <p class="bs-lede">
+          Bring a half-formed thought. You get one build night a week, in person, for six weeks, and
+          a demo at the end.
         </p>
       </Reveal>
-      <Reveal delay={450}>
-        <div class="bs-cohort-facts">
-          {
-            facts.map(([k, v]) => (
-              <div class="bs-cohort-fact">
-                <span class="bs-mono bs-fact-label">{k}</span>
-                <span class="bs-mono" style="font-size:30px">
-                  {v}
-                </span>
-              </div>
-            ))
-          }
-        </div>
-      </Reveal>
-      <Reveal delay={600}>
-        <div class="bs-space-ctas">
-          <TextLink
-            href="/join/"
-            color="var(--cseed-white)"
-            arrowLength={26}
-            style="font:400 34px/1 var(--font-body); gap:14px"
-          >
-            join as a member
-          </TextLink>
-          <TextLink
-            href="https://www.instagram.com/cseeduw/"
-            external
-            color="var(--cseed-white)"
-            arrowLength={26}
-            style="font:400 34px/1 var(--font-body); gap:14px"
-          >
-            follow @cseeduw on instagram
-          </TextLink>
-        </div>
-      </Reveal>
     </div>
-  </section>
-
-  <div class="bs-shrink">
-    <section class="bs-section">
-      <div class="bs-intro">
-        <Reveal delay={120}>
-          <h1 class="t-serif bs-intro-title" style="font-size:160px">
-            what do you <span class="bs-dream"
-              >dream<svg viewBox="-50 -50 100 100" aria-hidden="true"
-                ><path
-                  d="M0 -48 C 5 -12, 12 -5, 48 0 C 12 5, 5 12, 0 48 C -5 12, -12 5, -48 0 C -12 -5, -5 -12, 0 -48 Z"
-                  fill="#E0636F"></path></svg
-              ></span
-            ><br />of making?
-          </h1>
-        </Reveal>
-        <Reveal delay={260}>
-          <div class="bs-intro-right">
-            <p class="bs-body bs-intro-copy">
-              Buildspace is a place to follow that half-formed thought.
-            </p>
-            <p class="bs-motto">
-              <span class="bs-motto-highlight">build things that don’t scale.</span>
-            </p>
-          </div>
-        </Reveal>
-      </div>
-
-      <div class="bs-photo-collage">
-        {
-          introPhotos.map((p, i) => (
-            <Reveal delay={i * 110} style={`position:absolute; left:${p.l}px; top:${p.t}px`}>
-              <div class="bs-photo-frame" style={`transform:rotate(${p.r}deg)`}>
-                <img
-                  class="bs-photo-img"
-                  src={p.src}
-                  alt={p.alt}
-                  width={p.w}
-                  height={p.h}
-                  loading="lazy"
-                  style={`width:${p.w}px; height:${p.h}px`}
-                />
-              </div>
-            </Reveal>
-          ))
-        }
-      </div>
-
-      <div class="bs-what">
-        <div class="bs-head bs-what-head">
-          <Reveal><h2 class="t-serif">What is Buildspace?</h2></Reveal>
-          <Reveal delay={120}>
-            <p class="bs-body bs-what-copy">
-              Buildspace is for you to come and build what you want. It’s a place where creators
-              find{' '}
-              <span class="bs-what-highlight">passion</span>, <span class="bs-what-highlight"
-                >community</span
-              >, and{' '}
-              <span class="bs-what-highlight">accountability</span> - values that shape how we collaborate,
-              create, and show up for one another.
-            </p>
+    <div class="bs-collage">
+      {
+        introPhotos.map((p, i) => (
+          <Reveal delay={i * 110} class="bs-collage-item" style={p.place}>
+            <div class="bs-photo">
+              <img src={p.src} alt={p.alt} style={`--ratio:${p.ratio}`} loading="lazy" />
+            </div>
           </Reveal>
-        </div>
-        <div class="bs-what-steps">
-          {
-            [
-              {
-                n: '1.',
-                title: 'Build your passion',
-                body: 'Commit to a project you’re passionate about, and report your weekly progress.',
-                src: '/images/buildspace/what-passion.webp',
-                alt: 'A Buildspace member working on their project',
-                r: -2,
-              },
-              {
-                n: '2.',
-                title: 'Meet the community',
-                body: 'Connect with a space of other amazing people, and learn from experienced mentors.',
-                src: '/images/buildspace/what-community.webp',
-                alt: 'The Buildspace community gathered together',
-                r: 1.5,
-              },
-              {
-                n: '3.',
-                title: 'Showcase your project!',
-                body: 'At the end of the 6 weeks, showcase your project and display the fruition of your work.',
-                src: '/images/buildspace/what-showcase.webp',
-                alt: 'A Buildspace member showcasing their project',
-                r: -1,
-              },
-            ].map((s, i) => (
-              <Reveal delay={i * 120}>
-                <div class="bs-what-step">
-                  <div class="bs-photo-frame bs-what-frame" style={`transform:rotate(${s.r}deg)`}>
-                    <img
-                      class="bs-photo-img bs-what-img"
-                      src={s.src}
-                      alt={s.alt}
-                      width="1200"
-                      height="800"
-                      loading="lazy"
-                    />
-                  </div>
-                  <Rule width="100%" weight={1} animate delay={i * 120} />
-                  <div class="bs-what-title">
-                    <span class="bs-what-num">{s.n}</span> {s.title}
-                  </div>
-                  <p class="bs-body bs-what-body">{s.body}</p>
-                </div>
-              </Reveal>
-            ))
-          }
-        </div>
-      </div>
-
-      <div class="bs-details" data-bs-details>
-        {
-          details.map(([k, v], i) => (
-            <Reveal delay={i * 120}>
-              <div class="bs-detail" data-bs-detail>
-                <div class="bs-detail-highlight" aria-hidden="true" />
-                <Rule width="100%" weight={1} animate delay={i * 120} />
-                <div class="bs-detail-title">{k}</div>
-                <p class="bs-body bs-detail-body">{v}</p>
-              </div>
-            </Reveal>
-          ))
-        }
-      </div>
-    </section>
-
-    <div class="bs-explode">
-      <section class="bs-explode-block">
-        <div class="bs-explode-copy">
-          <Reveal
-            ><h2 class="t-serif" style="font-size:130px">
-              experimenting<br />is empowering.
-            </h2></Reveal
-          >
-          <Reveal delay={150}
-            ><div class="bs-explode-tag">explore. experiment. experience.</div></Reveal
-          >
-        </div>
-        <img
-          class="bs-cutout"
-          src="/images/buildspace/explode-cutout.webp"
-          alt="A cseed member presenting a hardware project"
-          width="1342"
-          height="1172"
-          loading="lazy"
-        />
-      </section>
+        ))
+      }
     </div>
+  </ProgramSection>
 
-    <section class="bs-section bs-endless">
-      <div class="bs-endless-copy">
-        <Reveal
-          ><h2 class="t-serif bs-endless-title" style="font-size:130px">
-            Endless<br />Possibilities
-          </h2></Reveal
-        >
-        <ul class="bs-endless-list">
+  <ProgramSection>
+    <div class="bs-split">
+      <ProgramHeading>what is buildspace?</ProgramHeading>
+      <Reveal delay={120}>
+        <p class="bs-lede bs-what-copy">
+          buildspace is for you to come and build what you want. It’s a place where creators find{
+            ' '
+          }
+          <span class="bs-mark">passion</span>, <span class="bs-mark">community</span>, and{' '}
+          <span class="bs-mark">accountability</span>.
+        </p>
+      </Reveal>
+    </div>
+    <ol class="bs-steps">
+      {
+        steps.map((s, i) => (
+          <li>
+            <Reveal delay={i * 120}>
+              <div class="bs-photo" style={`--tilt:${s.tilt}deg`}>
+                <img src={s.src} alt={s.alt} style="aspect-ratio:3 / 2" loading="lazy" />
+              </div>
+              <Rule width="100%" weight={1} animate delay={i * 120} />
+              <h3 class="bs-subheading">
+                <span class="bs-step-number">{i + 1}.</span> {s.title}
+              </h3>
+              <p class="bs-body">{s.body}</p>
+            </Reveal>
+          </li>
+        ))
+      }
+    </ol>
+    <div class="bs-details" data-bs-details>
+      {
+        details.map(([k, v], i) => (
+          <Reveal delay={i * 120}>
+            <div class="bs-detail" data-bs-detail>
+              <Rule width="100%" weight={1} animate delay={i * 120} />
+              <h3 class="bs-subheading">{k}</h3>
+              <p class="bs-body">{v}</p>
+            </div>
+          </Reveal>
+        ))
+      }
+    </div>
+  </ProgramSection>
+
+  <ProgramSection>
+    <div class="bs-explode">
+      <div class="bs-explode-copy">
+        <ProgramHeading>experimenting is empowering.</ProgramHeading>
+        <Reveal delay={150}>
+          <p class="bs-lede">
+            We bring the software and hardware you need to try it. Mentors are in the room to help.
+          </p>
+        </Reveal>
+      </div>
+      <img
+        class="bs-cutout"
+        src="/images/buildspace/explode-cutout.webp"
+        alt="A cseed member presenting a hardware project"
+        width="1342"
+        height="1172"
+        loading="lazy"
+      />
+    </div>
+  </ProgramSection>
+
+  <ProgramSection>
+    <div class="bs-endless">
+      <div>
+        <ProgramHeading>endless possibilities</ProgramHeading>
+        <ul class="bs-ideas">
           {
-            [
-              'Make the app you wish existed.',
-              'Take your favorite hobby a little further.',
-              'Turn a bold idea into a business.',
-              'Build your first startup prototype.',
-              'Share your perspective on YouTube.',
-              'See what you can create with AI.',
-              'Write the book only you could write.',
-            ].map((line, i) => (
+            ideas.map((line, i) => (
               <li>
                 <Reveal delay={i * 80}>
                   <Rule width="100%" weight={1} animate delay={i * 80} />
-                  <p class="bs-body bs-endless-line">{line}</p>
+                  <p class="bs-body">{line}</p>
                 </Reveal>
               </li>
             ))
           }
         </ul>
-        <Reveal delay={640}>
-          <p class="bs-motto bs-endless-motto">
-            <span class="bs-motto-highlight">Buildspace is the place for you 💫</span>
-          </p>
-        </Reveal>
       </div>
-      <div class="bs-endless-media">
-        <Reveal delay={200}>
-          <div class="bs-photo-frame bs-endless-frame" style="transform:rotate(3deg)">
-            <img
-              class="bs-photo-img bs-endless-img"
-              src="/images/buildspace/endless.webp"
-              alt="A cseed Buildspace cohort posing together in a classroom"
-              width="1800"
-              height="1200"
-              loading="lazy"
-            />
-          </div>
-        </Reveal>
-      </div>
-    </section>
-
-    <section class="bs-section">
-      <div class="bs-head" style="margin-bottom:140px">
-        <Reveal><div class="t-eyebrow">the buildspace tracks</div></Reveal>
-        <Reveal delay={120}><h2 class="t-serif">pick your track</h2></Reveal>
-      </div>
-      <div class="bs-tracks">
-        {
-          tracks.map((t, i) => (
-            <div class="bs-track-cell" tabindex="0">
-              <Reveal delay={i * 120}>
-                <div class="bs-track" data-kind={t.kind}>
-                  <div class="bs-track-icon">
-                    <TrackIcon kind={t.kind} bare />
-                  </div>
-                  <div class="bs-track-label">
-                    {t.label.split(' ').map((w) => (
-                      <div>{w}</div>
-                    ))}
-                  </div>
-                  <p class="bs-track-desc">{t.desc}</p>
-                </div>
-              </Reveal>
-            </div>
-          ))
-        }
-      </div>
-      <Reveal delay={480}>
-        <p class="bs-faq">
-          have more questions?
-          <TextLink
-            href="https://cseed.notion.site/public-buildspace-FAQ-19fe117c3bad80299a57c57d53c15920#19fe117c3bad80b2a296e6b93ec125b2"
-            external
-            arrowLength={26}
-            style="font:inherit; gap:14px"
-          >
-            check out our faq
-          </TextLink>
-        </p>
+      <Reveal delay={200}>
+        <div class="bs-photo" style="--tilt:3deg">
+          <img
+            src="/images/buildspace/endless.webp"
+            alt="The buildspace cohort 3 group photo at demo day"
+            style="aspect-ratio:3 / 2"
+            loading="lazy"
+          />
+        </div>
       </Reveal>
-    </section>
-
-    <div class="bs-group">
-      <img
-        class="bs-group-cutout"
-        src="/images/buildspace/group-cutout.webp"
-        alt="A collage of buildspace members cut out in black and white"
-        width="1798"
-        height="875"
-        loading="lazy"
-      />
     </div>
-  </div>
+  </ProgramSection>
+
+  <ProgramSection>
+    <ProgramHeading eyebrow="the buildspace tracks">pick your track</ProgramHeading>
+    <ul class="bs-tracks">
+      {
+        tracks.map(([name, body]) => (
+          <li class="bs-track">
+            <h3 class="bs-subheading">{name}</h3>
+            <p class="bs-body">{body}</p>
+          </li>
+        ))
+      }
+    </ul>
+    <Reveal>
+      <p class="bs-faq">
+        have more questions?{' '}
+        <TextLink
+          href="https://cseed.notion.site/public-buildspace-FAQ-19fe117c3bad80299a57c57d53c15920#19fe117c3bad80b2a296e6b93ec125b2"
+          external
+          class="bs-faq-link"
+        >
+          check out our faq
+        </TextLink>
+      </p>
+    </Reveal>
+  </ProgramSection>
+
+  <img
+    class="bs-group"
+    src="/images/buildspace/group-cutout.webp"
+    alt="A collage of buildspace members cut out in black and white"
+    width="1798"
+    height="875"
+    loading="lazy"
+  />
 </PageLayout>
 
 <script>
@@ -452,591 +312,26 @@ const tracks = [
   }
   const detailsEl = document.querySelector<HTMLElement>('[data-bs-details]');
   if (detailsEl) cycleDetails(detailsEl);
-
-  /* ---------- Hero starfield: WebGL Galaxy shader, ported 1:1 from the cseed Design ----------
-     System's Galaxy component (ui_kits/buildspace/Galaxy.jsx -- "after React Bits 'Galaxy'",
-     raw WebGL, no dependency). Same shaders, same setup, same defaults; only the React-specific
-     bits (useRef/useEffect) are swapped for direct DOM calls to match this file's style. The
-     canvas-2D `starfield` below is that same component's own bundled fallback for browsers
-     without WebGL -- it stays a fallback here too, unchanged in role. */
-  const GALAXY_VERT = `
-attribute vec2 position;
-varying vec2 vUv;
-void main() { vUv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }
-`;
-
-  const GALAXY_FRAG = `
-precision highp float;
-uniform float uTime;
-uniform vec3 uResolution;
-uniform vec2 uFocal;
-uniform vec2 uRotation;
-uniform float uStarSpeed;
-uniform float uDensity;
-uniform float uHueShift;
-uniform float uSpeed;
-uniform vec2 uMouse;
-uniform float uGlowIntensity;
-uniform float uSaturation;
-uniform bool uMouseRepulsion;
-uniform float uTwinkleIntensity;
-uniform float uRotationSpeed;
-uniform float uRepulsionStrength;
-uniform float uMouseActiveFactor;
-uniform float uAutoCenterRepulsion;
-uniform bool uTransparent;
-uniform bool uUsePalette;
-uniform vec3 uPalA;
-uniform vec3 uPalB;
-uniform vec3 uPalC;
-uniform float uPalLighten;
-varying vec2 vUv;
-
-#define NUM_LAYER 4.0
-#define STAR_COLOR_CUTOFF 0.2
-#define MAT45 mat2(0.7071, -0.7071, 0.7071, 0.7071)
-#define PERIOD 3.0
-
-float Hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float tri(float x) { return abs(fract(x) * 2.0 - 1.0); }
-float tris(float x) { float t = fract(x); return 1.0 - smoothstep(0.0, 1.0, abs(2.0 * t - 1.0)); }
-float trisn(float x) { float t = fract(x); return 2.0 * (1.0 - smoothstep(0.0, 1.0, abs(2.0 * t - 1.0))) - 1.0; }
-vec3 hsv2rgb(vec3 c) { vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0); vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www); return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y); }
-
-float Star(vec2 uv, float flare) {
-  float d = length(uv);
-  float m = (0.05 * uGlowIntensity) / d;
-  float rays = smoothstep(0.0, 1.0, 1.0 - abs(uv.x * uv.y * 1000.0));
-  m += rays * flare * uGlowIntensity;
-  uv *= MAT45;
-  rays = smoothstep(0.0, 1.0, 1.0 - abs(uv.x * uv.y * 1000.0));
-  m += rays * 0.3 * flare * uGlowIntensity;
-  m *= smoothstep(1.0, 0.2, d);
-  return m;
-}
-
-vec3 StarLayer(vec2 uv) {
-  vec3 col = vec3(0.0);
-  vec2 gv = fract(uv) - 0.5;
-  vec2 id = floor(uv);
-  for (int y = -1; y <= 1; y++) {
-    for (int x = -1; x <= 1; x++) {
-      vec2 offset = vec2(float(x), float(y));
-      vec2 si = id + offset;
-      float seed = Hash21(si);
-      float size = fract(seed * 345.32);
-      float glossLocal = tri(uStarSpeed / (PERIOD * seed + 1.0));
-      float flareSize = smoothstep(0.9, 1.0, size) * glossLocal;
-      float red = smoothstep(STAR_COLOR_CUTOFF, 1.0, Hash21(si + 1.0)) + STAR_COLOR_CUTOFF;
-      float blu = smoothstep(STAR_COLOR_CUTOFF, 1.0, Hash21(si + 3.0)) + STAR_COLOR_CUTOFF;
-      float grn = min(red, blu) * seed;
-      vec3 base = vec3(red, grn, blu);
-      float hue = atan(base.g - base.r, base.b - base.r) / (2.0 * 3.14159) + 0.5;
-      hue = fract(hue + uHueShift / 360.0);
-      float sat = length(base - vec3(dot(base, vec3(0.299, 0.587, 0.114)))) * uSaturation;
-      float val = max(max(base.r, base.g), base.b);
-      base = hsv2rgb(vec3(hue, sat, val));
-      if (uUsePalette) {
-        float pt = Hash21(si + 7.0);
-        vec3 pc = pt < 0.5 ? mix(uPalA, uPalB, pt * 2.0) : mix(uPalB, uPalC, pt * 2.0 - 1.0);
-        base = mix(pc, vec3(1.0), uPalLighten) * (0.85 + 0.3 * val);
-      }
-      vec2 pad = vec2(tris(seed * 34.0 + uTime * uSpeed / 10.0), tris(seed * 38.0 + uTime * uSpeed / 30.0)) - 0.5;
-      float star = Star(gv - offset - pad, flareSize);
-      float twinkle = trisn(uTime * uSpeed + seed * 6.2831) * 0.5 + 1.0;
-      twinkle = mix(1.0, twinkle, uTwinkleIntensity);
-      star *= twinkle;
-      col += star * size * base;
-    }
-  }
-  return col;
-}
-
-void main() {
-  vec2 focalPx = uFocal * uResolution.xy;
-  vec2 uv = (vUv * uResolution.xy - focalPx) / uResolution.y;
-  vec2 mouseNorm = uMouse - vec2(0.5);
-  if (uAutoCenterRepulsion > 0.0) {
-    float centerDist = length(uv);
-    uv += normalize(uv) * (uAutoCenterRepulsion / (centerDist + 0.1)) * 0.05;
-  } else if (uMouseRepulsion) {
-    vec2 mousePosUV = (uMouse * uResolution.xy - focalPx) / uResolution.y;
-    float mouseDist = length(uv - mousePosUV);
-    uv += normalize(uv - mousePosUV) * (uRepulsionStrength / (mouseDist + 0.1)) * 0.05 * uMouseActiveFactor;
-  } else {
-    uv += mouseNorm * 0.1 * uMouseActiveFactor;
-  }
-  float a = uTime * uRotationSpeed;
-  uv = mat2(cos(a), -sin(a), sin(a), cos(a)) * uv;
-  uv = mat2(uRotation.x, -uRotation.y, uRotation.y, uRotation.x) * uv;
-  vec3 col = vec3(0.0);
-  for (float i = 0.0; i < 1.0; i += 1.0 / NUM_LAYER) {
-    float depth = fract(i + uStarSpeed * uSpeed);
-    float scale = mix(20.0 * uDensity, 0.5 * uDensity, depth);
-    float fade = depth * smoothstep(1.0, 0.9, depth);
-    col += StarLayer(uv * scale + i * 453.32) * fade;
-  }
-  if (uTransparent) {
-    float alpha = min(smoothstep(0.0, 0.3, length(col)), 1.0);
-    gl_FragColor = vec4(col, alpha);
-  } else {
-    gl_FragColor = vec4(col, 1.0);
-  }
-}
-`;
-
-  interface GalaxyOptions {
-    focal?: [number, number];
-    rotation?: [number, number];
-    starSpeed?: number;
-    density?: number;
-    hueShift?: number;
-    speed?: number;
-    mouseInteraction?: boolean;
-    glowIntensity?: number;
-    saturation?: number;
-    mouseRepulsion?: boolean;
-    repulsionStrength?: number;
-    twinkleIntensity?: number;
-    rotationSpeed?: number;
-    autoCenterRepulsion?: number;
-    transparent?: boolean;
-    palette?: [string, string, string] | null;
-    paletteLighten?: number;
-  }
-
-  // Returns false (no canvas appended) when WebGL isn't available, so the caller can fall back
-  // to the canvas-2D version below -- exactly what the source component does internally.
-  function galaxyWebGL(ctn: HTMLElement, opts: GalaxyOptions = {}): boolean {
-    const {
-      focal = [0.5, 0.5],
-      rotation = [1.0, 0.0],
-      starSpeed = 0.5,
-      density = 1,
-      hueShift = 140,
-      speed = 1.0,
-      mouseInteraction = true,
-      glowIntensity = 0.3,
-      saturation = 0.0,
-      mouseRepulsion = true,
-      repulsionStrength = 2,
-      twinkleIntensity = 0.3,
-      rotationSpeed = 0.1,
-      autoCenterRepulsion = 0,
-      transparent = true,
-      palette = null,
-      paletteLighten = 0.7,
-    } = opts;
-
-    const canvas = document.createElement('canvas');
-    const gl = (canvas.getContext('webgl', {
-      alpha: transparent,
-      premultipliedAlpha: false,
-      antialias: false,
-    }) || canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
-    if (!gl) return false;
-    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
-    ctn.appendChild(canvas);
-
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const sh = (type: number, src: string) => {
-      const s = gl.createShader(type)!;
-      gl.shaderSource(s, src);
-      gl.compileShader(s);
-      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
-      return s;
-    };
-    const prog = gl.createProgram()!;
-    gl.attachShader(prog, sh(gl.VERTEX_SHADER, GALAXY_VERT));
-    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, GALAXY_FRAG));
-    gl.linkProgram(prog);
-    gl.useProgram(prog);
-
-    const buf = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    const posLoc = gl.getAttribLocation(prog, 'position');
-    gl.enableVertexAttribArray(posLoc);
-    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-
-    const U = (n: string) => gl.getUniformLocation(prog, n);
-    const uNames = [
-      'uTime',
-      'uResolution',
-      'uFocal',
-      'uRotation',
-      'uStarSpeed',
-      'uDensity',
-      'uHueShift',
-      'uSpeed',
-      'uMouse',
-      'uGlowIntensity',
-      'uSaturation',
-      'uMouseRepulsion',
-      'uTwinkleIntensity',
-      'uRotationSpeed',
-      'uRepulsionStrength',
-      'uMouseActiveFactor',
-      'uAutoCenterRepulsion',
-      'uTransparent',
-    ] as const;
-    const u: Record<(typeof uNames)[number], WebGLUniformLocation | null> = {} as never;
-    uNames.forEach((n) => {
-      u[n] = U(n);
-    });
-
-    gl.uniform2fv(u.uFocal, focal);
-    gl.uniform2fv(u.uRotation, rotation);
-    gl.uniform1f(u.uDensity, density);
-    gl.uniform1f(u.uHueShift, hueShift);
-    gl.uniform1f(u.uSpeed, speed);
-    gl.uniform1f(u.uGlowIntensity, glowIntensity);
-    gl.uniform1f(u.uSaturation, saturation);
-    gl.uniform1i(u.uMouseRepulsion, mouseRepulsion ? 1 : 0);
-    gl.uniform1f(u.uTwinkleIntensity, twinkleIntensity);
-    gl.uniform1f(u.uRotationSpeed, rotationSpeed);
-    gl.uniform1f(u.uRepulsionStrength, repulsionStrength);
-    gl.uniform1f(u.uAutoCenterRepulsion, autoCenterRepulsion);
-    gl.uniform1i(u.uTransparent, transparent ? 1 : 0);
-
-    const hx = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
-    gl.uniform1i(U('uUsePalette'), palette ? 1 : 0);
-    if (palette) {
-      gl.uniform3fv(U('uPalA'), hx(palette[0]));
-      gl.uniform3fv(U('uPalB'), hx(palette[1]));
-      gl.uniform3fv(U('uPalC'), hx(palette[2]));
-      gl.uniform1f(U('uPalLighten'), paletteLighten);
-    }
-    if (transparent) {
-      gl.enable(gl.BLEND);
-      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-      gl.clearColor(0, 0, 0, 0);
-    } else {
-      gl.clearColor(0, 0, 0, 1);
-    }
-
-    const resize = () => {
-      canvas.width = ctn.offsetWidth;
-      canvas.height = ctn.offsetHeight;
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform3f(u.uResolution, canvas.width, canvas.height, canvas.width / canvas.height);
-    };
-    resize();
-    new ResizeObserver(resize).observe(ctn);
-
-    const target = { x: 0.5, y: 0.5, a: 0 };
-    const smooth = { x: 0.5, y: 0.5, a: 0 };
-    const onMove = (e: PointerEvent) => {
-      const r = ctn.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width;
-      const y = 1 - (e.clientY - r.top) / r.height;
-      const inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
-      if (inside) {
-        target.x = x;
-        target.y = y;
-      }
-      target.a = inside ? 1 : 0;
-    };
-    if (mouseInteraction) window.addEventListener('pointermove', onMove, { passive: true });
-
-    let raf = 0;
-    let visible = true;
-    new IntersectionObserver((es) => {
-      visible = es.some((e) => e.isIntersecting);
-      if (visible && !raf) raf = requestAnimationFrame(frame);
-    }).observe(ctn);
-
-    function frame(t: number) {
-      raf = 0;
-      if (!reduce) {
-        gl!.uniform1f(u.uTime, t * 0.001);
-        gl!.uniform1f(u.uStarSpeed, (t * 0.001 * starSpeed) / 10);
-      }
-      smooth.x += (target.x - smooth.x) * 0.05;
-      smooth.y += (target.y - smooth.y) * 0.05;
-      smooth.a += (target.a - smooth.a) * 0.05;
-      gl!.uniform2f(u.uMouse, smooth.x, smooth.y);
-      gl!.uniform1f(u.uMouseActiveFactor, smooth.a);
-      gl!.clear(gl!.COLOR_BUFFER_BIT);
-      gl!.drawArrays(gl!.TRIANGLES, 0, 3);
-      if (visible && !document.hidden) raf = requestAnimationFrame(frame);
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && visible && !raf) raf = requestAnimationFrame(frame);
-    });
-    raf = requestAnimationFrame(frame);
-    return true;
-  }
-
-  /* ---------- Hero starfield: the design's canvas-2D Galaxy fallback ---------- */
-  function starfield(ctn: HTMLElement) {
-    const o = {
-      palette: ['#6F6BD6', '#9A5FB4', '#D65F7A'],
-      paletteLighten: 0.72,
-      density: 2.8,
-      starSpeed: 0.5,
-      speed: 1,
-      twinkleIntensity: 0.3,
-      rotationSpeed: 0.1,
-      repulsionStrength: 0.06, // barely-there nudge on hover (was 0.6)
-      glowIntensity: 0.5,
-    };
-    const canvas = document.createElement('canvas');
-    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
-    ctn.appendChild(canvas);
-    const ctx = canvas.getContext('2d')!;
-    const pal = o.palette.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
-    const L = o.paletteLighten;
-    const col = (t: number) => {
-      const [a, b] = t < 0.5 ? [pal[0], pal[1]] : [pal[1], pal[2]];
-      const f = t < 0.5 ? t * 2 : t * 2 - 1;
-      return a.map((v, i) => Math.round((v + (b[i] - v) * f) * (1 - L) + 255 * L));
-    };
-    type Star = { a: number; r: number; z: number; s: number; c: number[]; ph: number };
-    let W = 0;
-    let H = 0;
-    let stars: Star[] = [];
-    const build = () => {
-      W = ctn.offsetWidth;
-      H = ctn.offsetHeight;
-      canvas.width = W;
-      canvas.height = H;
-      const n = Math.round(((W * H) / 2600) * o.density);
-      stars = Array.from({ length: n }, () => ({
-        a: Math.random() * Math.PI * 2,
-        r: Math.sqrt(Math.random()),
-        z: Math.random(),
-        s: Math.random(),
-        c: col(Math.random()),
-        ph: Math.random() * 6.283,
-      }));
-    };
-    build();
-    new ResizeObserver(build).observe(ctn);
-
-    const m = { x: 0, y: 0, a: 0, ta: 0 };
-    window.addEventListener(
-      'pointermove',
-      (e) => {
-        const r = ctn.getBoundingClientRect();
-        const z = r.width / W || 1;
-        m.x = (e.clientX - r.left) / z;
-        m.y = (e.clientY - r.top) / z;
-        m.ta = m.x >= 0 && m.y >= 0 && m.x <= W && m.y <= H ? 1 : 0;
-      },
-      { passive: true },
-    );
-
-    let raf = 0;
-    let visible = true;
-    const t0 = performance.now();
-    new IntersectionObserver((es) => {
-      visible = es.some((e) => e.isIntersecting);
-      if (visible && !raf) raf = requestAnimationFrame(frame);
-    }).observe(ctn);
-
-    function frame(now: number) {
-      raf = 0;
-      const t = reduceMotion ? 0 : (now - t0) / 1000;
-      m.a += (m.ta - m.a) * 0.05;
-      ctx.clearRect(0, 0, W, H);
-      const cx = W / 2;
-      const cy = H / 2;
-      const R = Math.hypot(cx, cy);
-      const rot = t * o.rotationSpeed * 0.5;
-      for (const s of stars) {
-        const depth = (s.z + t * o.starSpeed * o.speed * 0.02) % 1;
-        const rr = s.r * R * (0.35 + depth * 0.9);
-        let x = cx + Math.cos(s.a + rot) * rr;
-        let y = cy + Math.sin(s.a + rot) * rr;
-        if (m.a > 0.01) {
-          const dx = x - m.x;
-          const dy = y - m.y;
-          const d = Math.hypot(dx, dy) || 1;
-          const p = ((o.repulsionStrength * 60) / (d / 100 + 0.4)) * m.a;
-          x += (dx / d) * Math.min(p, 120);
-          y += (dy / d) * Math.min(p, 120);
-        }
-        const fade = depth * Math.min(1, (1 - depth) * 10);
-        const tw = 1 - o.twinkleIntensity * 0.5 * (1 + Math.sin(t * 2 + s.ph));
-        const al = Math.min(1, fade * tw * 1.5);
-        if (al < 0.02) continue;
-        const size = (0.55 + s.s * s.s * 2.1) * (0.5 + depth);
-        const [r, g, b] = s.c;
-        ctx.fillStyle = `rgba(${r},${g},${b},${al})`;
-        ctx.beginPath();
-        ctx.arc(x, y, size, 0, 6.283);
-        ctx.fill();
-        if (s.s > 0.93) {
-          const fl = size * 9 * o.glowIntensity * 2;
-          ctx.fillStyle = `rgba(${r},${g},${b},${al * 0.14})`;
-          ctx.beginPath();
-          ctx.arc(x, y, size * 3.2, 0, 6.283);
-          ctx.fill();
-          ctx.fillStyle = `rgba(${r},${g},${b},${al * 0.55})`;
-          ctx.fillRect(x - fl, y - 0.5, fl * 2, 1);
-          ctx.fillRect(x - 0.5, y - fl, 1, fl * 2);
-        }
-      }
-      if (visible && !document.hidden && !reduceMotion) raf = requestAnimationFrame(frame);
-    }
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && visible && !raf) raf = requestAnimationFrame(frame);
-    });
-    raf = requestAnimationFrame(frame);
-  }
-  // Exact props from the source's <Galaxy> usage in SpaceCohort (BuildspacePage.jsx). The WebGL
-  // shader is the real hero; the canvas-2D version only runs when WebGL truly isn't available --
-  // same fallback boundary the source component draws itself.
-  const galaxy = document.querySelector<HTMLElement>('[data-galaxy]');
-  if (galaxy) {
-    const ok = galaxyWebGL(galaxy, {
-      mouseRepulsion: true,
-      mouseInteraction: true,
-      repulsionStrength: 0.06, // barely-there nudge on hover (was 0.6)
-      density: 1.5,
-      glowIntensity: 0.5,
-      saturation: 0.8,
-      hueShift: 240,
-      palette: ['#6F6BD6', '#9A5FB4', '#D65F7A'],
-      paletteLighten: 0.72,
-    });
-    if (!ok) starfield(galaxy);
-  }
 </script>
 
 <style>
-  .bs-body {
+  .bs-body,
+  .bs-lede {
     margin: 0;
-    font: 300 34px/1.5 var(--font-body);
-    color: var(--cseed-ink);
+    font: 300 var(--size-body) / 1.5 var(--font-body);
     text-wrap: pretty;
   }
-  .bs-mono {
-    font: 400 22px/1.3 var(--font-mono);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+  .bs-lede {
+    max-width: 34em;
+    font-size: var(--size-lede);
   }
-  .bs-fact-label {
-    font-size: 18px;
-    opacity: 0.75;
-  }
-  .bs-detail-body {
-    font-size: 26px;
-  }
-
-  /* hero */
-  .bs-space {
-    position: relative;
-    height: 1500px;
-    overflow: hidden;
-    color: var(--cseed-white);
-    background: #000;
-  }
-  .bs-galaxy {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-  .bs-space-vignette {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background: radial-gradient(
-      ellipse 55% 60% at 22% 52%,
-      rgba(0, 0, 0, 0.78) 0%,
-      rgba(0, 0, 0, 0.5) 55%,
-      rgba(0, 0, 0, 0) 100%
-    );
-  }
-  .bs-space-copy {
-    position: relative;
-    padding: 330px 100px 0;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-  }
-  .bs-space-ctas {
-    margin-top: 110px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 40px 90px;
-  }
-  .bs-cohort-facts {
-    display: grid;
-    grid-template-columns: 220px 420px 420px;
-    gap: 50px;
-    margin-top: 110px;
-  }
-  .bs-cohort-fact {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    border-top: 1px solid rgba(255, 255, 255, 0.4);
-    padding-top: 22px;
-  }
-
-  /* Everything below the space hero renders at 75%. */
-  .bs-shrink {
-    zoom: 0.75;
-    width: var(--canvas-width);
-    margin-inline: auto;
-  }
-
-  /* intro */
-  .bs-section {
-    padding: 240px 100px 0;
-  }
-  .bs-dream {
-    position: relative;
-    display: inline-block;
-    font-style: italic;
-    padding: 0 0.08em 0.06em 0.02em;
-    background: linear-gradient(90deg, #6f6bd6 0%, #9a5fb4 50%, #d65f7a 100%);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-  .bs-dream svg {
-    position: absolute;
-    right: -0.26em;
-    top: 0.1em;
-    width: 0.4em;
-    height: 0.4em;
-  }
-  /* Re-synced from the cseed Design System's latest BuildspacePage.jsx: flexible headline
-     column + a fixed 560px copy column, bottom-aligned. */
-  .bs-intro {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 560px;
-    column-gap: 60px;
-    align-items: end;
-  }
-  /* Two lines: "what do you dream" / "of making?" */
-  .bs-intro-title {
-    white-space: nowrap;
-  }
-  .bs-shrink > .bs-section:first-child {
-    padding-top: 140px;
-  }
-  .bs-intro-right {
-    display: flex;
-    flex-direction: column;
-    gap: 30px;
-    padding-bottom: 24px;
-  }
-  .bs-intro-copy {
-    font-size: 36px;
-    line-height: 1.4;
-  }
-  .bs-motto {
+  .bs-subheading {
     margin: 0;
-    font: italic 400 44px/1.2 var(--font-display);
-    color: var(--cseed-ink);
+    font: 400 var(--size-subheading) / 1.05 var(--font-display);
+    letter-spacing: -0.03em;
   }
-  .bs-motto-highlight {
-    padding: 0 8px;
-    margin: 0 -8px;
+  /* The site's yellow highlighter. */
+  .bs-mark {
     background: linear-gradient(
       transparent 50%,
       var(--cseed-sun) 50%,
@@ -1044,631 +339,206 @@ void main() {
       transparent 92%
     );
   }
-
-  /* Scattered polaroid photo collage, straight from the design's absolute layout. */
-  .bs-photo-collage {
-    position: relative;
-    height: 820px;
-    margin-top: 70px;
+  .bs-split {
+    display: grid;
+    gap: 1.5rem 4rem;
   }
-  .bs-photo-frame {
-    padding: 18px;
+  .bs-steps,
+  .bs-ideas,
+  .bs-tracks {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bs-photo {
+    padding: clamp(0.5rem, 0.9vw, 1rem);
     background: var(--cseed-white);
     box-shadow:
       0 14px 34px -16px rgba(40, 34, 20, 0.28),
       0 2px 6px rgba(40, 34, 20, 0.06);
+    transform: rotate(var(--tilt, 0deg));
     transition:
       transform 500ms var(--ease-soft),
       box-shadow 500ms var(--ease-soft);
   }
+  .bs-photo img {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+  }
   /* Hover-only, so a tapped photo doesn't stay lifted on touch screens. */
   @media (hover: hover) {
-    .bs-photo-frame:hover {
-      transform: rotate(0deg) translateY(-10px) !important;
+    .bs-photo:hover {
+      transform: rotate(0deg) translateY(-10px);
       box-shadow:
         0 30px 56px -20px rgba(40, 34, 20, 0.4),
         0 4px 12px rgba(40, 34, 20, 0.1);
     }
   }
-  .bs-photo-img {
-    display: block;
-    object-fit: cover;
+
+  /* Phones: two wide photos, then two side by side. */
+  .bs-collage {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1.25rem;
+    margin-top: 3rem;
   }
+  .bs-collage > :global(:nth-child(-n + 2)) {
+    grid-column: 1 / -1;
+  }
+  .bs-collage img {
+    aspect-ratio: 4 / 5;
+  }
+  .bs-collage > :global(:nth-child(-n + 2)) img {
+    aspect-ratio: 3 / 2;
+  }
+
+  .bs-steps {
+    display: grid;
+    gap: 3.5rem clamp(1.5rem, 3vw, 3.5rem);
+    margin-top: clamp(3rem, 6vw, 6rem);
+  }
+  .bs-steps .bs-photo {
+    margin-bottom: 2rem;
+  }
+  .bs-steps .bs-subheading,
+  .bs-detail .bs-subheading {
+    margin: 1.25rem 0 0.75rem;
+  }
+  .bs-step-number {
+    font: 400 var(--size-small) / 1 var(--font-mono);
+    letter-spacing: 0;
+    color: var(--cseed-ink-soft);
+  }
+
   .bs-details {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 44px;
-    margin-top: 180px;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: 3rem clamp(1.5rem, 2.5vw, 3rem);
+    margin-top: clamp(4rem, 8vw, 8rem);
   }
   .bs-detail {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 26px;
-    transform: translateY(0);
     transition: transform 500ms var(--ease-soft);
   }
   .bs-detail.is-highlighted {
-    transform: translateY(-16px);
+    transform: translateY(-0.75rem);
   }
-  /* The auto-cycling yellow box behind the highlighted tile -- bleeds past the text on
-     every side, sits behind it (z-index -1), and never affects layout/gaps. */
-  .bs-detail-highlight {
+  /* The yellow box behind the highlighted tile bleeds past the text without moving it. */
+  .bs-detail::before {
+    content: '';
     position: absolute;
-    inset: -20px -24px -26px;
+    inset: -1rem -0.75rem;
     z-index: -1;
     background: var(--cseed-sun);
     opacity: 0;
-    transform: scale(0.94);
-    transition:
-      opacity 450ms var(--ease-soft),
-      transform 450ms var(--ease-soft);
+    transition: opacity 450ms var(--ease-soft);
   }
-  .bs-detail.is-highlighted .bs-detail-highlight {
+  .bs-detail.is-highlighted::before {
     opacity: 1;
-    transform: scale(1);
-  }
-  .bs-detail-title {
-    font: 400 44px/1 var(--font-display);
-    letter-spacing: -0.03em;
-  }
-  .bs-head {
-    display: flex;
-    flex-direction: column;
-    gap: 34px;
   }
 
-  /* "What is Buildspace?" -- ported from the old Buildspace site (copy verbatim). */
-  .bs-what {
-    margin-top: 180px;
-  }
-  .bs-what-head {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 110px;
-    align-items: center;
-  }
-  .bs-what-head > :global(.reveal:first-child) {
-    grid-column: 1;
-    grid-row: 1;
-  }
-  .bs-what-head > :global(.reveal:last-child) {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .bs-what-head h2 {
-    font-size: 120px;
-    text-wrap: balance;
-  }
-  .bs-what-copy {
-    font-size: 36px;
-    line-height: 1.45;
-  }
-  .bs-what-highlight {
-    padding: 0;
-    margin: 0;
-    background: linear-gradient(
-      transparent 50%,
-      var(--cseed-sun) 50%,
-      var(--cseed-sun) 92%,
-      transparent 92%
-    );
-  }
-  .bs-what-steps {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 60px;
-    margin-top: 120px;
-  }
-  .bs-what-step {
-    display: flex;
-    flex-direction: column;
-    gap: 26px;
-  }
-  .bs-what-frame {
-    margin-bottom: 30px;
-  }
-  .bs-what-img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 2;
-  }
-  .bs-what-title {
-    display: flex;
-    align-items: baseline;
-    gap: 16px;
-    font: 400 48px/1 var(--font-display);
-    letter-spacing: -0.03em;
-  }
-  .bs-what-num {
-    font: 400 20px/1 var(--font-mono);
-    letter-spacing: 0.04em;
-    color: var(--cseed-ink-soft);
-  }
-  .bs-what-body {
-    font-size: 26px;
-  }
-
-  /* "Experimenting is empowering." */
   .bs-explode {
     position: relative;
-    margin: 340px 100px 0;
-  }
-  .bs-explode-block {
-    position: relative;
+    padding: clamp(2.5rem, 6vw, 6rem) clamp(1.25rem, 5vw, 6rem) 0;
     background: var(--cseed-sun);
-    padding: 130px 100px 140px;
-    min-height: 620px;
-    box-sizing: border-box;
   }
   .bs-explode-copy {
-    display: flex;
-    flex-direction: column;
-    gap: 50px;
-    max-width: 1000px;
+    display: grid;
+    gap: 1.5rem;
   }
-  .bs-explode-tag {
-    font: italic 700 40px/1 var(--font-mono);
-    text-transform: uppercase;
-    letter-spacing: 0.01em;
-  }
-  /* Cutout stands on the block's bottom edge (right 80, bottom 0), at the design's own
-     760px height -- tall enough that it rises up out of the yellow block on purpose. */
   .bs-cutout {
-    position: absolute;
-    right: 80px;
-    bottom: 0;
-    height: 760px;
-    width: auto;
-    max-width: none;
-    display: block;
-    pointer-events: none;
+    width: min(100%, 26rem);
+    height: auto;
+    margin: 2rem 0 0 auto;
   }
 
-  /* "Endless Possibilities": heading + ruled list on the left, tilted polaroid right. */
   .bs-endless {
     display: grid;
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    column-gap: 90px;
     align-items: center;
+    gap: 3.5rem clamp(2rem, 5vw, 5.5rem);
   }
-  .bs-endless-title {
-    margin: 0 0 44px;
-  }
-  .bs-endless-list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
+  .bs-ideas {
+    margin-top: clamp(1.5rem, 3vw, 3rem);
     border-bottom: 1px solid var(--rule-ink);
   }
-  .bs-endless-line {
-    padding: 18px 0;
-    font-size: 30px;
-    line-height: 1.4;
-  }
-  .bs-endless-motto {
-    margin-top: 60px;
-  }
-  .bs-endless-media {
-    padding: 40px 20px 40px 0;
-  }
-  .bs-endless-img {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 3 / 2;
+  .bs-ideas .bs-body {
+    padding: 0.7em 0;
   }
 
-  .bs-faq {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: center;
-    gap: 0 18px;
-    margin: 90px 0 0;
-    font: 400 34px/1.4 var(--font-body);
-    color: var(--cseed-ink);
-  }
-
-  /* tracks: a horizontal accordion inside a fixed 1883x618 box. Hovering (or
-     focusing) a card widens it and reveals its description; the others narrow to
-     make room. Nothing changes the box's size, so the page never shifts. */
   .bs-tracks {
-    display: flex;
-    gap: 40px;
-    height: 618px;
-  }
-  .bs-track-cell {
-    flex: 1 1 0;
-    min-width: 0;
-    outline: none;
-    transition: flex-grow 650ms var(--ease-soft);
-  }
-  .bs-track-cell:hover,
-  .bs-track-cell:focus-visible {
-    flex-grow: 2.4;
-  }
-  .bs-track-cell > :global(.reveal) {
-    height: 100%;
+    margin-top: clamp(2rem, 4vw, 4.5rem);
+    border-bottom: 1px solid var(--rule-ink);
   }
   .bs-track {
-    --track-color: var(--cseed-white);
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 34px;
-    height: 100%;
-    padding: 40px 30px;
-    box-sizing: border-box;
-    overflow: hidden;
-    background: color-mix(in srgb, var(--track-color) 45%, white);
+    display: grid;
+    gap: 0.75rem 3rem;
+    padding: clamp(1.25rem, 2vw, 2.25rem) 0;
+    border-top: 1px solid var(--rule-ink);
   }
-  /* Each card takes a pastel shade of its icon's main color. */
-  .bs-track[data-kind='hardware'] {
-    --track-color: #e2b4ff;
+  .bs-track .bs-body {
+    max-width: 44em;
   }
-  .bs-track[data-kind='software'] {
-    --track-color: #88d9bd;
+  .bs-faq {
+    margin: 2rem 0 0;
+    font: 400 var(--size-body) / 1.5 var(--font-body);
   }
-  .bs-track[data-kind='xra'] {
-    --track-color: #a9c7ff;
+  .bs-faq :global(.bs-faq-link) {
+    min-height: 2.75rem;
   }
-  .bs-track[data-kind='creatives'] {
-    --track-color: #ffb8d0;
-  }
-  /* Just the icon's mark, straight on the card's flat color. */
-  .bs-track-icon {
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 220px;
-    height: 220px;
-    transition:
-      width 650ms var(--ease-soft),
-      height 650ms var(--ease-soft);
-  }
-  .bs-track-icon :global(svg) {
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    overflow: visible;
-  }
-  .bs-tracks:hover .bs-track-icon,
-  .bs-tracks:focus-within .bs-track-icon {
-    width: 180px;
-    height: 180px;
-  }
-  .bs-track-cell:hover .bs-track-icon,
-  .bs-track-cell:focus-visible .bs-track-icon {
-    width: 150px;
-    height: 150px;
-  }
-  /* Same display serif as the "pick your track" heading. */
-  .bs-track-label {
-    font: 400 58px/1 var(--font-display);
-    letter-spacing: -0.035em;
-    text-align: center;
-    color: var(--cseed-ink);
-  }
-  /* Fixed measure so the text never reflows while the card is animating open. */
-  .bs-track-desc {
-    flex: none;
-    width: 600px;
-    max-height: 0;
-    margin: -34px 0 0;
-    overflow: hidden;
-    opacity: 0;
-    font: 300 28px/1.45 var(--font-body);
-    text-align: center;
-    color: var(--cseed-ink);
-    transition:
-      max-height 500ms var(--ease-soft),
-      margin 500ms var(--ease-soft),
-      opacity 250ms var(--ease-soft);
-  }
-  .bs-track-cell:hover .bs-track-desc,
-  .bs-track-cell:focus-visible .bs-track-desc {
-    max-height: 240px;
-    margin-top: 0;
-    opacity: 1;
-    transition:
-      max-height 500ms var(--ease-soft) 200ms,
-      margin 500ms var(--ease-soft) 200ms,
-      opacity 400ms var(--ease-soft) 350ms;
-  }
-  /* Cut-out group photos sit on the page ground with no background of their own. */
-  /* Black-and-white member cutout standing on the footer's top edge. */
+
+  /* Stands on the footer's top edge. */
   .bs-group {
-    margin-top: 200px;
-    display: flex;
-    justify-content: center;
-    margin-bottom: -2px;
-  }
-  .bs-group-cutout {
-    display: block;
-    width: 1500px;
+    width: min(100% - 2 * var(--gutter), 68rem);
     height: auto;
-    max-width: none;
+    margin: var(--section-gap) auto -2px;
   }
 
-  /* ---------- Mobile canvas (780px, phones and tablets) ---------- */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    .bs-space {
-      height: auto;
+  @media (min-width: 48em) {
+    .bs-split {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      align-items: end;
     }
-    .bs-space-copy {
-      padding: 220px 40px 150px;
+    .bs-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .bs-space-copy h2 {
-      font-size: 150px !important;
-    }
-    .bs-space-copy p {
-      width: auto !important;
-      font-size: 30px;
-    }
-    .bs-cohort-facts {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 30px;
-      margin-top: 70px;
-      align-self: stretch;
-    }
-    .bs-fact-label {
-      font-size: 24px;
-    }
-
-    .bs-shrink {
-      zoom: 1;
-      width: auto;
-    }
-    .bs-section {
-      padding: 150px 40px 0;
-    }
-    .bs-shrink > .bs-section:first-child {
-      padding-top: 120px;
-    }
-    .bs-intro {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 44px;
-    }
-    /* Allowed to wrap: at 84px the one-line headline nearly fills the column. */
-    .bs-intro-title {
-      font-size: 84px !important;
-      white-space: normal;
-    }
-    .bs-intro-right {
-      padding-bottom: 0;
-    }
-    .bs-intro-copy {
-      font-size: 30px;
-    }
-    .bs-motto {
-      font-size: 38px;
-    }
-
-    /* Collage becomes a two-column grid; the landscape cohort photo spans both. */
-    .bs-photo-collage {
-      height: auto;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-auto-flow: dense;
-      gap: 34px 26px;
-      align-items: start;
-      margin-top: 80px;
-    }
-    .bs-photo-collage > :global(.reveal) {
-      position: relative !important;
-      left: auto !important;
-      top: auto !important;
-    }
-    .bs-photo-collage > :global(.reveal:nth-child(2)) {
-      grid-column: 1 / -1;
-    }
-    .bs-photo-frame {
-      padding: 12px;
-    }
-    .bs-photo-img {
-      width: 100% !important;
-      height: auto !important;
-    }
-
-    .bs-details {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 64px 44px;
-      margin-top: 120px;
-    }
-    /* Odd tile out: the fifth tile spans both columns. */
-    .bs-details > :global(.reveal:nth-child(5)) {
-      grid-column: 1 / -1;
-    }
-    .bs-detail-title {
-      font-size: 44px;
-    }
-    .bs-detail-body {
-      font-size: 30px;
-    }
-
-    .bs-what {
-      margin-top: 140px;
-    }
-    .bs-what-head {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 36px;
-    }
-    .bs-what-head :global(.t-serif) {
-      font-size: 84px;
-    }
-    .bs-what-copy {
-      font-size: 32px;
-    }
-    .bs-what-steps {
-      grid-template-columns: 1fr;
-      gap: 90px;
-      margin-top: 80px;
-    }
-    .bs-what-frame {
-      margin-bottom: 20px;
-    }
-    .bs-what-img {
-      width: 100%;
-      height: auto;
-    }
-    .bs-what-title {
-      font-size: 44px;
-    }
-    .bs-what-num {
-      font-size: 26px;
-    }
-    .bs-what-body {
-      font-size: 30px;
-    }
-    .bs-explode {
-      margin: 200px 40px 0;
-    }
-    .bs-explode-block {
-      padding: 80px 44px 440px;
-      min-height: 0;
-    }
-    .bs-explode-copy {
-      gap: 36px;
-    }
-    .bs-explode-copy h2 {
-      font-size: 96px !important;
-    }
-    .bs-explode-tag {
-      font-size: 30px;
-    }
-    .bs-cutout {
-      right: 20px;
-      height: 420px;
-    }
-
     .bs-endless {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 80px;
-    }
-    .bs-endless-title {
-      font-size: 96px !important;
-      margin-bottom: 50px;
-    }
-    .bs-endless-line {
-      font-size: 30px;
-      padding: 18px 0;
-    }
-    .bs-endless-motto {
-      margin-top: 44px;
-    }
-    .bs-endless-media {
-      padding: 0 10px;
-    }
-
-    /* No hover on touch screens: stack the cards with descriptions showing. */
-    .bs-tracks {
-      flex-direction: column;
-      height: auto;
-      gap: 26px;
-    }
-    .bs-track-cell {
-      flex: none;
+      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
     }
     .bs-track {
-      padding: 56px 40px 60px;
-      gap: 26px;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+      align-items: baseline;
     }
-    .bs-track-icon,
-    .bs-tracks:hover .bs-track-icon,
-    .bs-track-cell:hover .bs-track-icon {
-      width: 170px;
-      height: 170px;
+    .bs-collage {
+      display: block;
+      position: relative;
+      aspect-ratio: 1883 / 800;
     }
-    .bs-track-label {
-      font-size: 60px;
+    .bs-collage > :global(.bs-collage-item) {
+      position: absolute;
+      left: var(--left);
+      top: var(--top);
+      width: var(--width);
     }
-    .bs-track-desc,
-    .bs-track-cell:hover .bs-track-desc {
-      width: auto;
-      max-height: none;
+    .bs-collage > :global(.bs-collage-item) img {
+      aspect-ratio: var(--ratio);
+    }
+    /* The cutout stands on the block's bottom edge and rises out of its top on purpose. */
+    .bs-explode {
+      margin-top: 5vw;
+      padding-block: clamp(4rem, 8vw, 8.5rem);
+    }
+    .bs-explode-copy {
+      max-width: 56%;
+    }
+    .bs-cutout {
+      position: absolute;
+      right: 3%;
+      bottom: 0;
+      width: 40%;
       margin: 0;
-      opacity: 1;
-    }
-
-    .bs-group {
-      margin-top: 150px;
-      padding: 0 20px;
-    }
-    .bs-group-cutout {
-      width: 100%;
-      max-width: 100%;
-    }
-  }
-
-  /* Compact landscape tablet composition; desktop and portrait styles stay separate. */
-  @media (hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape) {
-    :global(html[data-responsive]) .bs-space-copy {
-      padding: 190px 64px 100px;
-    }
-    :global(html[data-responsive]) .bs-space-copy p {
-      max-width: 1000px;
-    }
-    :global(html[data-responsive]) .bs-cohort-facts {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 44px;
-    }
-    :global(html[data-responsive]) .bs-photo-collage {
-      max-width: 1200px;
-      margin-inline: auto;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    :global(html[data-responsive]) .bs-photo-collage > :global(.reveal:nth-child(2)) {
-      grid-column: span 2;
-    }
-    :global(html[data-responsive]) .bs-details {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-    :global(html[data-responsive]) .bs-details > :global(.reveal:nth-child(5)) {
-      grid-column: auto;
-    }
-    :global(html[data-responsive]) .bs-what-head {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 64px;
-    }
-    :global(html[data-responsive]) .bs-what-steps {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 44px;
-    }
-    :global(html[data-responsive]) .bs-endless {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 64px;
-    }
-    :global(html[data-responsive]) .bs-endless-title {
-      font-size: 80px !important;
-    }
-    :global(html[data-responsive]) .bs-explode-block {
-      padding: 80px 440px 80px 44px;
-    }
-    :global(html[data-responsive]) .bs-cutout {
-      height: 400px;
-    }
-    :global(html[data-responsive]) .bs-tracks {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 32px;
-    }
-    :global(html[data-responsive]) .bs-track {
-      height: 100%;
-    }
-    :global(html[data-responsive]) .bs-group-cutout {
-      max-width: 1020px;
-      margin-inline: auto;
     }
   }
 </style>

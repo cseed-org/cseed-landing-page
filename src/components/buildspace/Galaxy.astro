@@ -1,0 +1,485 @@
+---
+/*
+ * buildspace's hero artwork: a drifting WebGL starfield, darker behind the copy.
+ * For ProgramHero's artwork slot, which sizes it and hides it from screen readers.
+ */
+---
+
+<div class="galaxy" data-galaxy></div>
+<div class="galaxy-vignette"></div>
+
+<script>
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // The shader is costly per pixel: sharp up to 2x, but never wider than the design's 2083px.
+  function resolution(el: HTMLElement): [number, number] {
+    const density = Math.min(window.devicePixelRatio || 1, 2, 2083 / (el.offsetWidth || 1));
+    return [Math.round(el.offsetWidth * density), Math.round(el.offsetHeight * density)];
+  }
+
+  /* ---------- Hero starfield: WebGL Galaxy shader, ported 1:1 from the cseed Design ----------
+     System's Galaxy component (ui_kits/buildspace/Galaxy.jsx -- "after React Bits 'Galaxy'",
+     raw WebGL, no dependency). Same shaders, same setup, same defaults; only the React-specific
+     bits (useRef/useEffect) are swapped for direct DOM calls to match this file's style. The
+     canvas-2D `starfield` below is that same component's own bundled fallback for browsers
+     without WebGL -- it stays a fallback here too, unchanged in role. */
+  const GALAXY_VERT = `
+attribute vec2 position;
+varying vec2 vUv;
+void main() { vUv = position * 0.5 + 0.5; gl_Position = vec4(position, 0.0, 1.0); }
+`;
+
+  const GALAXY_FRAG = `
+precision highp float;
+uniform float uTime;
+uniform vec3 uResolution;
+uniform vec2 uFocal;
+uniform vec2 uRotation;
+uniform float uStarSpeed;
+uniform float uDensity;
+uniform float uHueShift;
+uniform float uSpeed;
+uniform vec2 uMouse;
+uniform float uGlowIntensity;
+uniform float uSaturation;
+uniform bool uMouseRepulsion;
+uniform float uTwinkleIntensity;
+uniform float uRotationSpeed;
+uniform float uRepulsionStrength;
+uniform float uMouseActiveFactor;
+uniform float uAutoCenterRepulsion;
+uniform bool uTransparent;
+uniform bool uUsePalette;
+uniform vec3 uPalA;
+uniform vec3 uPalB;
+uniform vec3 uPalC;
+uniform float uPalLighten;
+varying vec2 vUv;
+
+#define NUM_LAYER 4.0
+#define STAR_COLOR_CUTOFF 0.2
+#define MAT45 mat2(0.7071, -0.7071, 0.7071, 0.7071)
+#define PERIOD 3.0
+
+float Hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float tri(float x) { return abs(fract(x) * 2.0 - 1.0); }
+float tris(float x) { float t = fract(x); return 1.0 - smoothstep(0.0, 1.0, abs(2.0 * t - 1.0)); }
+float trisn(float x) { float t = fract(x); return 2.0 * (1.0 - smoothstep(0.0, 1.0, abs(2.0 * t - 1.0))) - 1.0; }
+vec3 hsv2rgb(vec3 c) { vec4 K = vec4(1.0, 2.0 / 3.0, 1.0 / 3.0, 3.0); vec3 p = abs(fract(c.xxx + K.xyz) * 6.0 - K.www); return c.z * mix(K.xxx, clamp(p - K.xxx, 0.0, 1.0), c.y); }
+
+float Star(vec2 uv, float flare) {
+  float d = length(uv);
+  float m = (0.05 * uGlowIntensity) / d;
+  float rays = smoothstep(0.0, 1.0, 1.0 - abs(uv.x * uv.y * 1000.0));
+  m += rays * flare * uGlowIntensity;
+  uv *= MAT45;
+  rays = smoothstep(0.0, 1.0, 1.0 - abs(uv.x * uv.y * 1000.0));
+  m += rays * 0.3 * flare * uGlowIntensity;
+  m *= smoothstep(1.0, 0.2, d);
+  return m;
+}
+
+vec3 StarLayer(vec2 uv) {
+  vec3 col = vec3(0.0);
+  vec2 gv = fract(uv) - 0.5;
+  vec2 id = floor(uv);
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 offset = vec2(float(x), float(y));
+      vec2 si = id + offset;
+      float seed = Hash21(si);
+      float size = fract(seed * 345.32);
+      float glossLocal = tri(uStarSpeed / (PERIOD * seed + 1.0));
+      float flareSize = smoothstep(0.9, 1.0, size) * glossLocal;
+      float red = smoothstep(STAR_COLOR_CUTOFF, 1.0, Hash21(si + 1.0)) + STAR_COLOR_CUTOFF;
+      float blu = smoothstep(STAR_COLOR_CUTOFF, 1.0, Hash21(si + 3.0)) + STAR_COLOR_CUTOFF;
+      float grn = min(red, blu) * seed;
+      vec3 base = vec3(red, grn, blu);
+      float hue = atan(base.g - base.r, base.b - base.r) / (2.0 * 3.14159) + 0.5;
+      hue = fract(hue + uHueShift / 360.0);
+      float sat = length(base - vec3(dot(base, vec3(0.299, 0.587, 0.114)))) * uSaturation;
+      float val = max(max(base.r, base.g), base.b);
+      base = hsv2rgb(vec3(hue, sat, val));
+      if (uUsePalette) {
+        float pt = Hash21(si + 7.0);
+        vec3 pc = pt < 0.5 ? mix(uPalA, uPalB, pt * 2.0) : mix(uPalB, uPalC, pt * 2.0 - 1.0);
+        base = mix(pc, vec3(1.0), uPalLighten) * (0.85 + 0.3 * val);
+      }
+      vec2 pad = vec2(tris(seed * 34.0 + uTime * uSpeed / 10.0), tris(seed * 38.0 + uTime * uSpeed / 30.0)) - 0.5;
+      float star = Star(gv - offset - pad, flareSize);
+      float twinkle = trisn(uTime * uSpeed + seed * 6.2831) * 0.5 + 1.0;
+      twinkle = mix(1.0, twinkle, uTwinkleIntensity);
+      star *= twinkle;
+      col += star * size * base;
+    }
+  }
+  return col;
+}
+
+void main() {
+  vec2 focalPx = uFocal * uResolution.xy;
+  vec2 uv = (vUv * uResolution.xy - focalPx) / uResolution.y;
+  vec2 mouseNorm = uMouse - vec2(0.5);
+  if (uAutoCenterRepulsion > 0.0) {
+    float centerDist = length(uv);
+    uv += normalize(uv) * (uAutoCenterRepulsion / (centerDist + 0.1)) * 0.05;
+  } else if (uMouseRepulsion) {
+    vec2 mousePosUV = (uMouse * uResolution.xy - focalPx) / uResolution.y;
+    float mouseDist = length(uv - mousePosUV);
+    uv += normalize(uv - mousePosUV) * (uRepulsionStrength / (mouseDist + 0.1)) * 0.05 * uMouseActiveFactor;
+  } else {
+    uv += mouseNorm * 0.1 * uMouseActiveFactor;
+  }
+  float a = uTime * uRotationSpeed;
+  uv = mat2(cos(a), -sin(a), sin(a), cos(a)) * uv;
+  uv = mat2(uRotation.x, -uRotation.y, uRotation.y, uRotation.x) * uv;
+  vec3 col = vec3(0.0);
+  for (float i = 0.0; i < 1.0; i += 1.0 / NUM_LAYER) {
+    float depth = fract(i + uStarSpeed * uSpeed);
+    float scale = mix(20.0 * uDensity, 0.5 * uDensity, depth);
+    float fade = depth * smoothstep(1.0, 0.9, depth);
+    col += StarLayer(uv * scale + i * 453.32) * fade;
+  }
+  if (uTransparent) {
+    float alpha = min(smoothstep(0.0, 0.3, length(col)), 1.0);
+    gl_FragColor = vec4(col, alpha);
+  } else {
+    gl_FragColor = vec4(col, 1.0);
+  }
+}
+`;
+
+  interface GalaxyOptions {
+    focal?: [number, number];
+    rotation?: [number, number];
+    starSpeed?: number;
+    density?: number;
+    hueShift?: number;
+    speed?: number;
+    mouseInteraction?: boolean;
+    glowIntensity?: number;
+    saturation?: number;
+    mouseRepulsion?: boolean;
+    repulsionStrength?: number;
+    twinkleIntensity?: number;
+    rotationSpeed?: number;
+    autoCenterRepulsion?: number;
+    transparent?: boolean;
+    palette?: [string, string, string] | null;
+    paletteLighten?: number;
+  }
+
+  // Returns false (no canvas appended) when WebGL isn't available, so the caller can fall back
+  // to the canvas-2D version below -- exactly what the source component does internally.
+  function galaxyWebGL(ctn: HTMLElement, opts: GalaxyOptions = {}): boolean {
+    const {
+      focal = [0.5, 0.5],
+      rotation = [1.0, 0.0],
+      starSpeed = 0.5,
+      density = 1,
+      hueShift = 140,
+      speed = 1.0,
+      mouseInteraction = true,
+      glowIntensity = 0.3,
+      saturation = 0.0,
+      mouseRepulsion = true,
+      repulsionStrength = 2,
+      twinkleIntensity = 0.3,
+      rotationSpeed = 0.1,
+      autoCenterRepulsion = 0,
+      transparent = true,
+      palette = null,
+      paletteLighten = 0.7,
+    } = opts;
+
+    const canvas = document.createElement('canvas');
+    const gl = (canvas.getContext('webgl', {
+      alpha: transparent,
+      premultipliedAlpha: false,
+      antialias: false,
+    }) || canvas.getContext('experimental-webgl')) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+    ctn.appendChild(canvas);
+
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sh = (type: number, src: string) => {
+      const s = gl.createShader(type)!;
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s));
+      return s;
+    };
+    const prog = gl.createProgram()!;
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, GALAXY_VERT));
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, GALAXY_FRAG));
+    gl.linkProgram(prog);
+    gl.useProgram(prog);
+
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    const posLoc = gl.getAttribLocation(prog, 'position');
+    gl.enableVertexAttribArray(posLoc);
+    gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+    const U = (n: string) => gl.getUniformLocation(prog, n);
+    const uNames = [
+      'uTime',
+      'uResolution',
+      'uFocal',
+      'uRotation',
+      'uStarSpeed',
+      'uDensity',
+      'uHueShift',
+      'uSpeed',
+      'uMouse',
+      'uGlowIntensity',
+      'uSaturation',
+      'uMouseRepulsion',
+      'uTwinkleIntensity',
+      'uRotationSpeed',
+      'uRepulsionStrength',
+      'uMouseActiveFactor',
+      'uAutoCenterRepulsion',
+      'uTransparent',
+    ] as const;
+    const u: Record<(typeof uNames)[number], WebGLUniformLocation | null> = {} as never;
+    uNames.forEach((n) => {
+      u[n] = U(n);
+    });
+
+    gl.uniform2fv(u.uFocal, focal);
+    gl.uniform2fv(u.uRotation, rotation);
+    gl.uniform1f(u.uDensity, density);
+    gl.uniform1f(u.uHueShift, hueShift);
+    gl.uniform1f(u.uSpeed, speed);
+    gl.uniform1f(u.uGlowIntensity, glowIntensity);
+    gl.uniform1f(u.uSaturation, saturation);
+    gl.uniform1i(u.uMouseRepulsion, mouseRepulsion ? 1 : 0);
+    gl.uniform1f(u.uTwinkleIntensity, twinkleIntensity);
+    gl.uniform1f(u.uRotationSpeed, rotationSpeed);
+    gl.uniform1f(u.uRepulsionStrength, repulsionStrength);
+    gl.uniform1f(u.uAutoCenterRepulsion, autoCenterRepulsion);
+    gl.uniform1i(u.uTransparent, transparent ? 1 : 0);
+
+    const hx = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+    gl.uniform1i(U('uUsePalette'), palette ? 1 : 0);
+    if (palette) {
+      gl.uniform3fv(U('uPalA'), hx(palette[0]));
+      gl.uniform3fv(U('uPalB'), hx(palette[1]));
+      gl.uniform3fv(U('uPalC'), hx(palette[2]));
+      gl.uniform1f(U('uPalLighten'), paletteLighten);
+    }
+    if (transparent) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+      gl.clearColor(0, 0, 0, 0);
+    } else {
+      gl.clearColor(0, 0, 0, 1);
+    }
+
+    const resize = () => {
+      [canvas.width, canvas.height] = resolution(ctn);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform3f(u.uResolution, canvas.width, canvas.height, canvas.width / canvas.height);
+    };
+    resize();
+    new ResizeObserver(resize).observe(ctn);
+
+    const target = { x: 0.5, y: 0.5, a: 0 };
+    const smooth = { x: 0.5, y: 0.5, a: 0 };
+    const onMove = (e: PointerEvent) => {
+      const r = ctn.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width;
+      const y = 1 - (e.clientY - r.top) / r.height;
+      const inside = x >= 0 && x <= 1 && y >= 0 && y <= 1;
+      if (inside) {
+        target.x = x;
+        target.y = y;
+      }
+      target.a = inside ? 1 : 0;
+    };
+    if (mouseInteraction) window.addEventListener('pointermove', onMove, { passive: true });
+
+    let raf = 0;
+    let visible = true;
+    new IntersectionObserver((es) => {
+      visible = es.some((e) => e.isIntersecting);
+      if (visible && !raf) raf = requestAnimationFrame(frame);
+    }).observe(ctn);
+
+    function frame(t: number) {
+      raf = 0;
+      if (!reduce) {
+        gl!.uniform1f(u.uTime, t * 0.001);
+        gl!.uniform1f(u.uStarSpeed, (t * 0.001 * starSpeed) / 10);
+      }
+      smooth.x += (target.x - smooth.x) * 0.05;
+      smooth.y += (target.y - smooth.y) * 0.05;
+      smooth.a += (target.a - smooth.a) * 0.05;
+      gl!.uniform2f(u.uMouse, smooth.x, smooth.y);
+      gl!.uniform1f(u.uMouseActiveFactor, smooth.a);
+      gl!.clear(gl!.COLOR_BUFFER_BIT);
+      gl!.drawArrays(gl!.TRIANGLES, 0, 3);
+      if (visible && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && visible && !raf) raf = requestAnimationFrame(frame);
+    });
+    raf = requestAnimationFrame(frame);
+    return true;
+  }
+
+  /* ---------- Hero starfield: the design's canvas-2D Galaxy fallback ---------- */
+  function starfield(ctn: HTMLElement) {
+    const o = {
+      palette: ['#6F6BD6', '#9A5FB4', '#D65F7A'],
+      paletteLighten: 0.72,
+      density: 2.8,
+      starSpeed: 0.5,
+      speed: 1,
+      twinkleIntensity: 0.3,
+      rotationSpeed: 0.1,
+      repulsionStrength: 0.06, // barely-there nudge on hover (was 0.6)
+      glowIntensity: 0.5,
+    };
+    const canvas = document.createElement('canvas');
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block';
+    ctn.appendChild(canvas);
+    const ctx = canvas.getContext('2d')!;
+    const pal = o.palette.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+    const L = o.paletteLighten;
+    const col = (t: number) => {
+      const [a, b] = t < 0.5 ? [pal[0], pal[1]] : [pal[1], pal[2]];
+      const f = t < 0.5 ? t * 2 : t * 2 - 1;
+      return a.map((v, i) => Math.round((v + (b[i] - v) * f) * (1 - L) + 255 * L));
+    };
+    type Star = { a: number; r: number; z: number; s: number; c: number[]; ph: number };
+    let W = 0;
+    let H = 0;
+    let stars: Star[] = [];
+    const build = () => {
+      [W, H] = resolution(ctn);
+      canvas.width = W;
+      canvas.height = H;
+      const n = Math.round(((W * H) / 2600) * o.density);
+      stars = Array.from({ length: n }, () => ({
+        a: Math.random() * Math.PI * 2,
+        r: Math.sqrt(Math.random()),
+        z: Math.random(),
+        s: Math.random(),
+        c: col(Math.random()),
+        ph: Math.random() * 6.283,
+      }));
+    };
+    build();
+    new ResizeObserver(build).observe(ctn);
+
+    const m = { x: 0, y: 0, a: 0, ta: 0 };
+    window.addEventListener(
+      'pointermove',
+      (e) => {
+        const r = ctn.getBoundingClientRect();
+        const z = r.width / W || 1; // screen px per canvas px
+        m.x = (e.clientX - r.left) / z;
+        m.y = (e.clientY - r.top) / z;
+        m.ta = m.x >= 0 && m.y >= 0 && m.x <= W && m.y <= H ? 1 : 0;
+      },
+      { passive: true },
+    );
+
+    let raf = 0;
+    let visible = true;
+    const t0 = performance.now();
+    new IntersectionObserver((es) => {
+      visible = es.some((e) => e.isIntersecting);
+      if (visible && !raf) raf = requestAnimationFrame(frame);
+    }).observe(ctn);
+
+    function frame(now: number) {
+      raf = 0;
+      const t = reduceMotion ? 0 : (now - t0) / 1000;
+      m.a += (m.ta - m.a) * 0.05;
+      ctx.clearRect(0, 0, W, H);
+      const cx = W / 2;
+      const cy = H / 2;
+      const R = Math.hypot(cx, cy);
+      const rot = t * o.rotationSpeed * 0.5;
+      for (const s of stars) {
+        const depth = (s.z + t * o.starSpeed * o.speed * 0.02) % 1;
+        const rr = s.r * R * (0.35 + depth * 0.9);
+        let x = cx + Math.cos(s.a + rot) * rr;
+        let y = cy + Math.sin(s.a + rot) * rr;
+        if (m.a > 0.01) {
+          const dx = x - m.x;
+          const dy = y - m.y;
+          const d = Math.hypot(dx, dy) || 1;
+          const p = ((o.repulsionStrength * 60) / (d / 100 + 0.4)) * m.a;
+          x += (dx / d) * Math.min(p, 120);
+          y += (dy / d) * Math.min(p, 120);
+        }
+        const fade = depth * Math.min(1, (1 - depth) * 10);
+        const tw = 1 - o.twinkleIntensity * 0.5 * (1 + Math.sin(t * 2 + s.ph));
+        const al = Math.min(1, fade * tw * 1.5);
+        if (al < 0.02) continue;
+        const size = (0.55 + s.s * s.s * 2.1) * (0.5 + depth);
+        const [r, g, b] = s.c;
+        ctx.fillStyle = `rgba(${r},${g},${b},${al})`;
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, 6.283);
+        ctx.fill();
+        if (s.s > 0.93) {
+          const fl = size * 9 * o.glowIntensity * 2;
+          ctx.fillStyle = `rgba(${r},${g},${b},${al * 0.14})`;
+          ctx.beginPath();
+          ctx.arc(x, y, size * 3.2, 0, 6.283);
+          ctx.fill();
+          ctx.fillStyle = `rgba(${r},${g},${b},${al * 0.55})`;
+          ctx.fillRect(x - fl, y - 0.5, fl * 2, 1);
+          ctx.fillRect(x - 0.5, y - fl, 1, fl * 2);
+        }
+      }
+      if (visible && !document.hidden && !reduceMotion) raf = requestAnimationFrame(frame);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && visible && !raf) raf = requestAnimationFrame(frame);
+    });
+    raf = requestAnimationFrame(frame);
+  }
+  // Exact props from the source's <Galaxy> usage in SpaceCohort (BuildspacePage.jsx). The WebGL
+  // shader is the real hero; the canvas-2D version only runs when WebGL truly isn't available --
+  // same fallback boundary the source component draws itself.
+  const galaxy = document.querySelector<HTMLElement>('[data-galaxy]');
+  if (galaxy) {
+    const ok = galaxyWebGL(galaxy, {
+      mouseRepulsion: true,
+      mouseInteraction: true,
+      repulsionStrength: 0.06, // barely-there nudge on hover (was 0.6)
+      density: 1.5,
+      glowIntensity: 0.5,
+      saturation: 0.8,
+      hueShift: 240,
+      palette: ['#6F6BD6', '#9A5FB4', '#D65F7A'],
+      paletteLighten: 0.72,
+    });
+    if (!ok) starfield(galaxy);
+  }
+</script>
+
+<style>
+  .galaxy,
+  .galaxy-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .galaxy-vignette {
+    background: radial-gradient(
+      ellipse 55% 60% at 22% 52%,
+      rgba(0, 0, 0, 0.78) 0%,
+      rgba(0, 0, 0, 0.5) 55%,
+      rgba(0, 0, 0, 0) 100%
+    );
+  }
+</style>

@@ -1,0 +1,169 @@
+---
+import PageLayout from '../layouts/PageLayout.astro';
+import Reveal from '../components/core/Reveal.astro';
+import TextLink from '../components/core/TextLink.astro';
+import LilyPhoto from '../components/buildher/LilyPhoto.astro';
+import ProgramButton from '../components/program/ProgramButton.astro';
+import ProgramFacts from '../components/program/ProgramFacts.astro';
+import ProgramHeading from '../components/program/ProgramHeading.astro';
+import ProgramHero from '../components/program/ProgramHero.astro';
+import ProgramSection from '../components/program/ProgramSection.astro';
+---
+
+<PageLayout title="cseed | launchpad" layout="fluid">
+  <ProgramHero>
+    <span slot="title" class="lp-title">launchpad</span>
+    <p slot="lede">
+      buildHER’s cohort program, designed to bring together and support women and non-binary
+      builders.
+    </p>
+    <ProgramFacts
+      slot="facts"
+      facts={[
+        ['when', 'every winter quarter'],
+        ['duration', '6 weeks'],
+        ['applications', 'open yearly'],
+      ]}
+    />
+    <Fragment slot="actions">
+      <ProgramButton href="/join/">join as a member</ProgramButton>
+      <TextLink href="/buildher/" color="currentColor">meet buildHER</TextLink>
+    </Fragment>
+  </ProgramHero>
+
+  <ProgramSection>
+    <div class="lp-cohort">
+      <div>
+        <ProgramHeading eyebrow="the yearly cohort">
+          from personal projects to startups
+        </ProgramHeading>
+        <Reveal delay={200}>
+          <p class="lp-body">
+            launchpad is for women and non-binary builders interested in creating anything, whether
+            it’s a personal project or a startup.
+          </p>
+          <p class="lp-body lp-status">applications open in the winter</p>
+        </Reveal>
+      </div>
+
+      <div class="lp-pond">
+        <svg class="lp-water" viewBox="0 0 600 520" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <filter id="pond-edge" x="-20%" y="-20%" width="140%" height="140%">
+              <feTurbulence
+                type="fractalNoise"
+                baseFrequency="0.004 0.005"
+                numOctaves="1"
+                seed="7"
+                result="n"></feTurbulence>
+              <feDisplacementMap
+                in="SourceGraphic"
+                in2="n"
+                scale="58"
+                xChannelSelector="R"
+                yChannelSelector="G"></feDisplacementMap>
+            </filter>
+            <radialGradient id="pond-fill" cx="40%" cy="34%" r="76%">
+              <stop offset="0%" stop-color="#54a2ad"></stop>
+              <stop offset="55%" stop-color="#3a8894"></stop>
+              <stop offset="100%" stop-color="#2c727e"></stop>
+            </radialGradient>
+          </defs>
+          <path
+            filter="url(#pond-edge)"
+            d="M300,44 C438,34 556,120 548,262 C540,392 428,472 300,470 C168,468 58,392 54,258 C50,118 168,54 300,44 Z"
+            fill="url(#pond-fill)"></path>
+        </svg>
+        <div class="lp-float" style="left:1%; top:5%; width:54%; --bob:6.4s">
+          <LilyPhoto
+            pad={1}
+            src="/images/buildher/launchpad5.webp"
+            alt="Two builders smiling over a laptop at launchpad cohort 0"
+          />
+        </div>
+        <div class="lp-float" style="right:1%; top:46%; width:48%; --bob:7.6s">
+          <LilyPhoto
+            pad={2}
+            src="/images/buildher/launchpad2.webp"
+            alt="A presenter walking through the program timeline at launchpad cohort 0"
+          />
+        </div>
+        <img
+          class="lp-float"
+          src="/images/buildher/lily.webp"
+          alt=""
+          style="left:44%; top:45%; width:12%; --bob:8.2s"
+        />
+        <img
+          class="lp-float"
+          src="/images/buildher/lily.webp"
+          alt=""
+          style="right:41%; top:81%; width:8%; --bob:7s"
+        />
+      </div>
+    </div>
+  </ProgramSection>
+</PageLayout>
+
+<style>
+  .lp-title {
+    font-style: italic;
+    color: #b34f6d; /* buildHER's lily pink, dark enough to read on paper */
+  }
+  .lp-cohort {
+    display: grid;
+    align-items: center;
+    gap: 3rem clamp(2rem, 5vw, 6rem);
+  }
+  .lp-body {
+    max-width: 34em;
+    margin: clamp(1.25rem, 2vw, 2.25rem) 0 0;
+    font: 300 var(--size-lede) / 1.5 var(--font-body);
+    text-wrap: pretty;
+  }
+  .lp-status::before {
+    content: '';
+    display: inline-block;
+    width: 0.5em;
+    height: 0.5em;
+    margin: 0 0.6em 0.1em 0;
+    border-radius: 50%;
+    background: #9cc07a;
+  }
+  .lp-pond {
+    position: relative;
+    aspect-ratio: 1;
+  }
+  .lp-water {
+    position: absolute;
+    left: -2%;
+    top: 1%;
+    width: 104%;
+    height: 92%;
+    max-width: none;
+    filter: drop-shadow(0 22px 40px rgba(0, 20, 24, 0.12));
+  }
+  .lp-float {
+    position: absolute;
+    height: auto;
+    animation: lp-bob var(--bob) var(--ease-inout) infinite alternate;
+  }
+  @keyframes lp-bob {
+    from {
+      transform: translateY(3px);
+    }
+    to {
+      transform: translateY(-9px);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lp-float {
+      animation: none;
+    }
+  }
+  @media (min-width: 48em) {
+    .lp-cohort {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    }
+  }
+</style>

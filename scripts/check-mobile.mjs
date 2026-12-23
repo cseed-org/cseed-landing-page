@@ -3,7 +3,8 @@
 // in-app browsers), and Firefox -- and checks the phone, portrait tablet, landscape tablet,
 // and desktop layouts: scaled before the first paint, with no clipped or overlapping text
 // and no sideways scrolling. Pages on the fluid layout (html[data-layout="fluid"]) have no
-// canvas; they must use no zoom at all and keep text at 14px or more.
+// canvas; they must use no zoom at all, keep text at 14px or more and buttons 44px tall, and
+// give the hero its full height.
 //
 //   npm run check:mobile [-- <origin>] [--quick | --tablet | --desktop] [--only <text>] [--shots] [--concurrency <n>]
 //
@@ -240,6 +241,12 @@ function measure() {
   const style = getComputedStyle(root);
   const canvas = document.querySelector('.canvas')?.getBoundingClientRect();
   const layout = root.dataset.layout;
+  const hero = document.querySelector('[data-program-hero]')?.getBoundingClientRect();
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;height:var(--hero-height)';
+  document.body.append(probe);
+  const heroToken = probe.getBoundingClientRect().height;
+  probe.remove();
   scrollTo(5000, 0);
   const panned = scrollX;
   scrollTo(0, 0);
@@ -323,6 +330,8 @@ function measure() {
     width,
     height: innerHeight,
     layout,
+    heroHeight: hero?.height,
+    heroToken,
     zoomed:
       layout === 'fluid'
         ? [root, ...document.querySelectorAll('body, body *')]
@@ -335,7 +344,9 @@ function measure() {
             .filter((line) => parseFloat(getComputedStyle(line.el).fontSize) < 13.99)
             .map((line) => `"${line.text}" ${getComputedStyle(line.el).fontSize}`)
         : [],
-    pondHeight: document.querySelector('.pond-hero')?.getBoundingClientRect().height,
+    shortButtons: [...document.querySelectorAll('.program-button, .program-hero-actions a')]
+      .filter((el) => el.getBoundingClientRect().height < 43.9)
+      .map((el) => `"${el.textContent.trim()}" ${el.getBoundingClientRect().height}px`),
     wrappedStats: [...document.querySelectorAll('.ab-stat-value')].filter((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);
@@ -380,10 +391,8 @@ function expectations({ device: d, variant }, m) {
   const expectedCanvas =
     d.kind === 'desktop' && m.width > 900 ? 2083 : landscapeTablet ? 1440 : 780;
   if (d.kind === 'tablet') {
-    if (m.pondHeight !== undefined && m.pondHeight < m.height - 2)
-      failures.push('pond: tablet hero does not fill the viewport');
-    if (variant !== 'text130' && m.pondHeight > m.height + 2)
-      failures.push('pond: tablet hero extends beyond one screen');
+    if (variant !== 'text130' && m.heroHeight > m.height + 2)
+      failures.push('hero: tablet hero extends beyond one screen');
     if (m.wrappedStats.length)
       failures.push(`about: statistic split across lines: ${m.wrappedStats.join(', ')}`);
     if (m.memberFont > (variant === 'text130' ? 27 : 21))
@@ -397,6 +406,9 @@ function expectations({ device: d, variant }, m) {
     if (m.largestBuildherCard > m.width * 0.34)
       failures.push('photos: landscape buildher cards should fit in three columns');
   }
+  if (m.heroHeight !== undefined && m.heroHeight < m.heroToken - 1)
+    failures.push(`hero: ${m.heroHeight}px tall, expected at least ${m.heroToken}px`);
+  if (m.shortButtons.length) failures.push(`tap size: ${m.shortButtons.join('; ')}`);
   if (m.layout === 'fluid') {
     if (m.canvasRendered !== undefined) failures.push('fluid: the page still has a scaled canvas');
     if (m.zoomed.length) failures.push(`fluid: zoom is still used on ${m.zoomed.join(', ')}`);

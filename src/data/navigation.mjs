@@ -8,6 +8,7 @@ export const GIVING_MONTH_ENDS = '2027-03-31';
 const PROGRAMS = [
   { label: 'buildspace', href: '/buildspace/' },
   { label: 'buildHER', href: '/buildher/' },
+  { label: 'launchpad', href: '/launchpad/' },
   { label: 'saturdays', href: '/saturdays/' },
 ];
 const ABOUT = { label: 'about us', href: '/about-us/' };
