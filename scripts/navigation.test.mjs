@@ -20,8 +20,17 @@ test('from April 1, 2027 Pacific time giving month is only in the footer', () =>
   }
 });
 
+test('the journal is linked only from the footer, and only once it has entries', () => {
+  const now = new Date('2026-12-22T12:00:00-08:00');
+  const hrefs = (links) => links.map((link) => link.href);
+  const { links, highlight, footer } = navigation(now, { journal: true });
+  assert.ok(hrefs(footer.cseed).includes('/journal/'));
+  assert.ok(!hrefs([...links, highlight, ...footer.programs]).includes('/journal/'));
+  assert.ok(!hrefs(navigation(now).footer.cseed).includes('/journal/'));
+});
+
 test('labels are lowercase except buildHER', () => {
-  const { links, footer } = navigation();
+  const { links, footer } = navigation(new Date(), { journal: true });
   for (const { label } of [...links, ...footer.programs, ...footer.cseed]) {
     if (label !== 'buildHER') assert.equal(label, label.toLowerCase());
   }

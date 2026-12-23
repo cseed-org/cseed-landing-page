@@ -14,6 +14,14 @@ const devPages = {
         pattern: '/dev/program-hero/[variant]',
         entrypoint: './src/dev/program-hero.astro',
       });
+      injectRoute({
+        pattern: '/dev/journal/[variant]',
+        entrypoint: './src/dev/journal.astro',
+      });
+      injectRoute({
+        pattern: '/dev/journal-entry/[variant]',
+        entrypoint: './src/dev/journal-entry.astro',
+      });
     },
   },
 };

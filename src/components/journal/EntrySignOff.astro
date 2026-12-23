@@ -1,0 +1,37 @@
+---
+interface Props {
+  signedBy: string;
+}
+---
+
+<footer>
+  <p class="hand">cseed</p>
+  <p><b>{Astro.props.signedBy}</b></p>
+  <p><a href="mailto:questions@cseed.co">questions@cseed.co</a></p>
+</footer>
+
+<style>
+  footer {
+    margin-top: 2.5rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--rule-ink);
+    font: 400 1rem/1.5 var(--font-body);
+  }
+  p {
+    margin: 0;
+  }
+  .hand {
+    margin-bottom: 0.4rem;
+    font: 400 3rem/1.1 var(--font-hand);
+  }
+  b {
+    font-weight: 600;
+  }
+  a {
+    color: var(--text-muted);
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+</style>

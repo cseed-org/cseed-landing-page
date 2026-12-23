@@ -1,0 +1,189 @@
+---
+import type { Journal } from '../../data/journal';
+import { arrange, topicsInUse } from '../../data/journal/front-page';
+import JournalControls from './JournalControls.astro';
+import Masthead from './Masthead.astro';
+import SampleNote from './SampleNote.astro';
+import StoryCard from './StoryCard.astro';
+import StoryList from './StoryList.astro';
+
+/* The whole of /journal/, for any number of entries. The dev server shows it with 0 to 12
+   at /dev/journal/<count>/. */
+interface Props {
+  journal: Pick<Journal, 'entries' | 'featured' | 'samples'>;
+}
+const { entries, featured, samples } = Astro.props.journal;
+const { lead, beside, briefs, row, earlier } = arrange(entries, featured);
+---
+
+<Masthead search={entries.length > 0} />
+<div class="journal">
+  {
+    lead ? (
+      <>
+        <JournalControls topics={topicsInUse(entries)} />
+        <div class:list={['front', { 'has-row': row.length > 0 }]} data-journal-front>
+          <div class="front-top">
+            <div class:list={['front-lead', { 'is-alone': !beside }]}>
+              <StoryCard entry={lead} kind="lead" eager />
+              {briefs.length > 0 && (
+                <div class="front-briefs">
+                  {briefs.map((entry) => (
+                    <StoryCard entry={entry} kind="brief" />
+                  ))}
+                </div>
+              )}
+            </div>
+            {beside && <StoryCard entry={beside} eager />}
+          </div>
+          {row.length > 0 && (
+            <div class="front-row">
+              {row.map((entry) => (
+                <StoryCard entry={entry} />
+              ))}
+            </div>
+          )}
+          <StoryList heading="Earlier" entries={earlier} />
+        </div>
+        <div data-journal-results hidden>
+          <div class="results">
+            {entries.map((entry) => (
+              <StoryCard entry={entry} filterable />
+            ))}
+          </div>
+          <p class="none" data-none hidden>
+            No entries match. Try another topic.
+          </p>
+        </div>
+      </>
+    ) : (
+      <p class="none">Nothing here yet. The first entries are on their way.</p>
+    )
+  }
+  {samples && <SampleNote />}
+</div>
+
+<style>
+  .journal {
+    --journal-gap: clamp(2.25rem, 3.6vw, 4rem);
+    --journal-line: rgba(0, 0, 0, 0.28);
+    padding: 0 var(--page-inset) clamp(4rem, 3rem + 4vw, 7rem);
+  }
+  .none {
+    margin: 0;
+    padding: 3rem 0;
+    font: 500 2rem/1.2 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  /* Phones: one column with a line under each story. */
+  .journal :global(.story:not(.brief)) {
+    padding: 1.75rem 0;
+  }
+  .front-top > :global(.story),
+  .front-row > :global(.story),
+  .results > :global(.story),
+  .front-lead {
+    border-bottom: 1px solid var(--journal-line);
+  }
+  .front-briefs {
+    display: grid;
+    gap: 1.1rem var(--journal-gap);
+    padding: 1.1rem 0 1.75rem;
+    border-top: 1px solid var(--journal-line);
+  }
+  .front-briefs > :global(*) {
+    padding: 0;
+  }
+
+  @media (min-width: 48em) {
+    .front-briefs:has(> :nth-child(2)) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  /* Tablets: two columns. The story beside the lead moves down to share a line with the
+     first of the row, so its wrappers step aside. */
+  @media (min-width: 48em) and (max-width: 62em) {
+    .front:not([hidden]),
+    .results {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--journal-gap);
+    }
+    .front-top,
+    .front-row {
+      display: contents;
+    }
+    .front-lead,
+    .front > :global(.story-list) {
+      grid-column: 1 / -1;
+    }
+    /* With no row it has the line to itself: words left, picture right, as the lead has. */
+    .front:not(.has-row) .front-top > :global(.story) {
+      grid-column: 1 / -1;
+    }
+    .front:not(.has-row) .front-top > :global(.story.has-picture) {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--journal-gap);
+    }
+    .front:not(.has-row) .front-top > :global(.story .story-copy) {
+      grid-row: 1;
+    }
+    .front-row > :global(.story:nth-last-child(-n + 2)) {
+      border-bottom: 0;
+    }
+  }
+
+  /* Desktops: three columns with lines between them. */
+  @media (min-width: 62.01em) {
+    .front-top,
+    .front-row,
+    .results {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      column-gap: var(--journal-gap);
+    }
+    .front-top > :global(.story),
+    .front-row > :global(.story),
+    .front-lead {
+      border-bottom: 0;
+    }
+    .front-lead {
+      grid-column: span 2;
+      display: flex;
+      flex-direction: column;
+    }
+    .front-lead > :global(.lead) {
+      flex: 1;
+      align-content: start;
+    }
+    .front-lead.is-alone {
+      grid-column: 1 / -1;
+    }
+    .front-lead.is-alone > :global(.lead.has-picture) {
+      grid-template-columns: 2fr 1fr;
+      /* 2fr is short of two columns by a third of a gap. */
+      grid-template-columns: calc((200% - var(--journal-gap)) / 3) minmax(0, 1fr);
+    }
+    .front-row {
+      border-top: 1px solid var(--journal-line);
+    }
+    .front-top > :global(.story)::before,
+    .front-row > :global(.story + .story)::before {
+      content: '';
+      position: absolute;
+      inset: 1.75rem auto 1.75rem calc(var(--journal-gap) / -2);
+      border-left: 1px solid var(--journal-line);
+    }
+    /* Counts only the entries that match, so the lines stay between columns. */
+    .results > :global(:nth-child(3n + 2 of .story:not([hidden])))::before,
+    .results > :global(:nth-child(3n of .story:not([hidden])))::before {
+      content: '';
+      position: absolute;
+      inset: 1.75rem auto 1.75rem calc(var(--journal-gap) / -2);
+      border-left: 1px solid var(--journal-line);
+    }
+  }
+</style>

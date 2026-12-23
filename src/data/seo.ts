@@ -1,3 +1,5 @@
+import { getJournal } from './journal';
+
 /** Shared by page metadata, sitemap, and the optional AI reading guide. */
 export const SITE_URL = 'https://cseed.co';
 export const ORGANIZATION_DESCRIPTION =
@@ -16,6 +18,15 @@ interface PageSEO {
   /** Important images actually displayed on this page, for image search discovery. */
   images?: string[];
   type?: 'AboutPage' | 'WebPage';
+  /** Journal entries only. */
+  article?: {
+    headline: string;
+    date: string;
+    author?: string;
+    /** Written by cseed itself. */
+    statement?: boolean;
+    image?: string;
+  };
 }
 
 export const SEO_PAGES: Record<string, PageSEO> = {
@@ -105,6 +116,39 @@ export const SEO_PAGES: Record<string, PageSEO> = {
     label: 'Content and brand rights',
   },
 };
+
+/** Every public page: the ones above, then the journal's once it has entries. */
+export async function publicPages(): Promise<Record<string, PageSEO>> {
+  const { entries } = await getJournal();
+  if (!entries.length) return SEO_PAGES;
+  return {
+    ...SEO_PAGES,
+    '/journal/': {
+      title: 'cseed | journal',
+      description:
+        'Read the cseed journal: opinions from student builders in Seattle, notes from the founders and engineers who come to speak, and statements from cseed.',
+      label: 'Journal',
+    },
+    ...Object.fromEntries(
+      entries.map(({ slug, title, type, summary, date, author, cover }): [string, PageSEO] => [
+        `/journal/${slug}/`,
+        {
+          title: `cseed | ${title}`,
+          description: summary || `${title}: ${type.toLowerCase()} in the cseed journal.`,
+          label: title,
+          images: cover && [cover.src],
+          article: {
+            headline: title,
+            date,
+            author: author?.name,
+            statement: type === 'Statement',
+            image: cover?.src,
+          },
+        },
+      ]),
+    ),
+  };
+}
 
 export function canonicalPath(pathname: string): string {
   return pathname === '/' ? '/' : `${pathname.replace(/\/+$/, '')}/`;

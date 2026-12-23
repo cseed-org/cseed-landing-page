@@ -1,0 +1,121 @@
+---
+import type { JournalEntry } from '../../data/journal';
+import { byline, shortDate } from '../../data/journal/front-page';
+import StoryLabel from './StoryLabel.astro';
+import StoryPicture from './StoryPicture.astro';
+
+/* One entry on the front page. "lead" has the large headline and its picture beside the
+   text; "brief" is only a label and a headline. */
+interface Props {
+  entry: JournalEntry;
+  kind?: 'lead' | 'story' | 'brief';
+  /** Give the filter script (JournalControls.astro) what it needs to match this entry. */
+  filterable?: boolean;
+  eager?: boolean;
+}
+const { entry, kind = 'story', filterable = false, eager } = Astro.props;
+const { slug, title, summary, author, date, cover, type, topics, talk } = entry;
+const name = byline(entry);
+const picture = kind !== 'brief' && cover;
+const filter = filterable && {
+  'data-type': type,
+  'data-topics': JSON.stringify(topics.map((topic) => topic.toLowerCase())),
+  'data-text': [title, summary, type, ...topics, author?.name, talk?.speaker, talk?.event]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase(),
+};
+---
+
+<article class:list={['story', kind, { 'has-picture': picture }]} {...filter || {}}>
+  {
+    picture && (
+      <StoryPicture
+        image={picture}
+        eager={eager}
+        sizes="(max-width: 47.99em) 100vw, (max-width: 62em) 50vw, 33vw"
+      />
+    )
+  }
+  <div class="story-copy">
+    <StoryLabel entry={entry} />
+    <h2><a href={`/journal/${slug}/`}>{title}</a></h2>
+    {kind !== 'brief' && summary && <p class="story-summary">{summary}</p>}
+    {
+      kind !== 'brief' && (
+        <p class="story-meta">
+          {name && `${name}, `}
+          <time datetime={date}>{shortDate(date)}</time>
+        </p>
+      )
+    }
+  </div>
+</article>
+
+<style>
+  .story {
+    position: relative;
+    min-width: 0;
+  }
+  h2 {
+    margin: 0.3rem 0 0.55rem;
+    font: 500 clamp(1.45rem, 1.1rem + 0.85vw, 2.1rem) / 1.12 var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  a {
+    color: inherit;
+  }
+  /* The whole story is the link. */
+  a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.12em;
+  }
+  .story-summary,
+  .story-meta {
+    margin: 0;
+    font: 400 1.0625rem/1.5 var(--font-body);
+    text-wrap: pretty;
+  }
+  .story-meta {
+    margin-top: 0.6rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+  .story:not(.lead) :global(.story-picture) {
+    margin-bottom: 0.95rem;
+  }
+
+  .brief h2 {
+    margin: 0.25rem 0 0;
+    font-size: 1.45rem;
+  }
+
+  .lead {
+    display: grid;
+    gap: 1.1rem var(--journal-gap);
+  }
+  .lead h2 {
+    margin: 0.5rem 0 1rem;
+    font-size: clamp(2.4rem, 1.1rem + 2.7vw, 4.6rem);
+    line-height: 1.02;
+  }
+  .lead .story-summary {
+    font-size: 1.25rem;
+  }
+  @media (min-width: 48em) {
+    .lead.has-picture {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .lead .story-copy {
+      grid-row: 1;
+    }
+  }
+</style>

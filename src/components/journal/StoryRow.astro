@@ -1,0 +1,87 @@
+---
+import type { JournalEntry } from '../../data/journal';
+import { shortDate } from '../../data/journal/front-page';
+import StoryLabel from './StoryLabel.astro';
+
+/* One text-only line in a list of entries. */
+interface Props {
+  entry: JournalEntry;
+}
+const { entry } = Astro.props;
+---
+
+<article class="story-row">
+  <h3><a href={`/journal/${entry.slug}/`}>{entry.title}</a></h3>
+  <time datetime={entry.date}>{shortDate(entry.date)}</time>
+  <p class="story-row-summary">{entry.summary}</p>
+  <div class="story-row-label"><StoryLabel entry={entry} /></div>
+</article>
+
+<style>
+  .story-row {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.3rem 1rem;
+    align-items: baseline;
+    padding: 1.05rem 0;
+    border-bottom: 1px solid var(--journal-line);
+  }
+  h3 {
+    grid-column: 1 / -1;
+    margin: 0;
+    font: 500 clamp(1.3rem, 1.05rem + 0.7vw, 1.8rem) / 1.15 var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  a {
+    color: inherit;
+  }
+  a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.12em;
+  }
+  time {
+    font: 400 0.9375rem/1.4 var(--font-body);
+    color: var(--text-muted);
+  }
+  .story-row-label {
+    text-align: right;
+  }
+  .story-row-label :global(b) {
+    font-weight: 400;
+    color: inherit;
+  }
+  .story-row-summary {
+    display: none;
+    margin: 0;
+    font: 400 1.0625rem/1.5 var(--font-body);
+    text-wrap: pretty;
+  }
+  @media (min-width: 48em) {
+    .story-row {
+      grid-template-columns: 5rem minmax(0, 1fr) 10rem;
+      column-gap: var(--journal-gap);
+    }
+    h3 {
+      grid-area: 1 / 2;
+    }
+    time {
+      grid-area: 1 / 1;
+    }
+  }
+  @media (min-width: 62.01em) {
+    .story-row {
+      grid-template-columns: 6rem minmax(0, 1.1fr) minmax(0, 1.2fr) 11rem;
+    }
+    .story-row-summary {
+      display: block;
+    }
+  }
+</style>

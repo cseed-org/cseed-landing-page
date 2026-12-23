@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { SITE_URL, SEO_PAGES } from '../data/seo';
+import { SITE_URL, publicPages } from '../data/seo';
 
 // XML escaping is separate from URL encoding (for example, & in image URLs).
 const escapeXml = (value: string) =>
@@ -10,10 +10,10 @@ const escapeXml = (value: string) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
 
-export const GET: APIRoute = () =>
+export const GET: APIRoute = async () =>
   new Response(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${Object.entries(
-      SEO_PAGES,
+      await publicPages(),
     )
       .map(([path, page]) =>
         [

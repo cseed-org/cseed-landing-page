@@ -1,3 +1,5 @@
+import { requestSiteBuild } from './deploy-hook.js';
+
 // This route deliberately has no CORS support: only the build server consumes it.
 export async function exportMemberNames(request, env) {
   const reply = (status, body) =>
@@ -42,40 +44,8 @@ export async function exportMemberNames(request, env) {
   }
 }
 
-const DEPLOY_HOOK_PREFIX = 'https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/';
-
 export async function dispatchMemberWall(env) {
-  if (!env.SITE_DEPLOY_HOOK_URL?.startsWith(DEPLOY_HOOK_PREFIX)) {
-    throw new Error(
-      'Member wall: configure SITE_DEPLOY_HOOK_URL with a Workers Builds deploy hook.',
-    );
-  }
-  // Empty request: no names, identifiers, or other member data in the rebuild trigger.
-  let response;
-  try {
-    response = await fetch(env.SITE_DEPLOY_HOOK_URL, {
-      method: 'POST',
-      signal: AbortSignal.timeout(8000),
-      // Workers rejects redirect: 'error' before sending the request. Return
-      // redirects unchanged so the !response.ok check below rejects them.
-      redirect: 'manual',
-    });
-  } catch {
-    // Fetch errors can contain the secret hook URL. Never propagate the original error.
-    throw new Error('Member wall: deploy hook request failed or timed out.');
-  }
-  if (!response.ok) {
-    throw new Error('Member wall: deploy hook returned HTTP ' + response.status + '.');
-  }
-  let result;
-  try {
-    result = await response.json();
-  } catch {
-    throw new Error('Member wall: invalid deploy hook response.');
-  }
-  if (result?.success !== true || !result.result?.build_uuid) {
-    throw new Error('Member wall: deploy hook did not confirm a build.');
-  }
+  await requestSiteBuild(env, 'Member wall');
   // Acceptance is not deployment success. Always try again at the next daily refresh.
   console.info('member_wall_build_accepted: check cseed-site build history for deployment status');
 }

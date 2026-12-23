@@ -13,7 +13,8 @@
   "triggers": { "crons": ["0 14 * * *", "0 15 * * *"] },
   "vars": {
     // TURNSTILE_SECRET_KEY, MEMBER_NAMES_EXPORT_TOKEN and SITE_DEPLOY_HOOK_URL
-    // must be set with wrangler secret put, never here.
+    // must be set with wrangler secret put, never here. The journal webhook also needs
+    // NOTION_WEBHOOK_TOKEN, NOTION_TOKEN and NOTION_JOURNAL_DATA_SOURCE_ID (README.md, "Journal").
     "ALLOWED_ORIGINS": "https://cseed.co,https://www.cseed.co",
     "SUBMISSIONS_ENABLED": "true",
   },

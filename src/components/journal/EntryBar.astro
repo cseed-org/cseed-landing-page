@@ -1,0 +1,35 @@
+---
+/* The way back to the front page, above an entry. */
+---
+
+<div class="entry-bar">
+  <a href="/journal/">← All entries</a>
+  <a class="name" href="/journal/">cseed journal</a>
+</div>
+
+<style>
+  .entry-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 1.5rem;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    font: 400 1rem/1.5 var(--font-body);
+    color: inherit;
+  }
+  a:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  a:focus-visible {
+    outline-color: var(--cseed-white);
+  }
+  .name {
+    font: 400 1.75rem/1 var(--font-hand);
+  }
+</style>
