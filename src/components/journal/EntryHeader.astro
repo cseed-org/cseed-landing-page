@@ -1,0 +1,33 @@
+---
+import type { JournalEntry } from '../../data/journal';
+import StoryLabel from './StoryLabel.astro';
+
+interface Props {
+  entry: JournalEntry;
+}
+const { entry } = Astro.props;
+---
+
+<header>
+  <StoryLabel entry={entry} />
+  <h1>{entry.title}</h1>
+  {entry.summary && <p>{entry.summary}</p>}
+</header>
+
+<style>
+  header {
+    padding-top: clamp(2rem, 3.5vw, 3.5rem);
+  }
+  h1 {
+    margin: 0.7rem 0 1rem;
+    font: 500 clamp(2.35rem, 1.4rem + 2.7vw, 4.25rem) / 1.04 var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+    font: 400 1.3125rem/1.4 var(--font-body);
+    color: var(--text-muted);
+    text-wrap: pretty;
+  }
+</style>

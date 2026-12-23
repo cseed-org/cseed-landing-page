@@ -13,6 +13,7 @@ const PROGRAMS = [
 ];
 const ABOUT = { label: 'about us', href: '/about-us/' };
 const JOIN = { label: 'join', href: '/join/' };
+const JOURNAL = { label: 'journal', href: '/journal/' };
 const GIVING_MONTH = { label: 'giving month', href: '/giving-month/' };
 
 export function isGivingMonth(now = new Date()) {
@@ -21,7 +22,8 @@ export function isGivingMonth(now = new Date()) {
   return today <= GIVING_MONTH_ENDS;
 }
 
-export function navigation(now = new Date()) {
+/** `journal` is whether the journal has any entries; without them nothing links to it. */
+export function navigation(now = new Date(), { journal = false } = {}) {
   const giving = isGivingMonth(now);
   return {
     links: [...PROGRAMS, ABOUT, JOIN],
@@ -32,6 +34,7 @@ export function navigation(now = new Date()) {
       cseed: [
         ABOUT,
         JOIN,
+        ...(journal ? [JOURNAL] : []),
         ...(giving ? [] : [GIVING_MONTH]),
         { label: 'sponsors', href: '/#sponsors' },
       ],

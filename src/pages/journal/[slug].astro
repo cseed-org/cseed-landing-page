@@ -1,0 +1,38 @@
+---
+import type { GetStaticPaths } from 'astro';
+import PageLayout from '../../layouts/PageLayout.astro';
+import EntryPage from '../../components/journal/EntryPage.astro';
+import MoreEntries from '../../components/journal/MoreEntries.astro';
+import SampleNote from '../../components/journal/SampleNote.astro';
+import { getJournal } from '../../data/journal';
+
+export const getStaticPaths = (async () => {
+  const { entries, samples } = await getJournal();
+  return entries.map((entry) => ({
+    params: { slug: entry.slug },
+    props: { entry, entries, samples },
+  }));
+}) satisfies GetStaticPaths;
+
+const { entry, entries, samples } = Astro.props;
+---
+
+<PageLayout title={`cseed | ${entry.title}`} layout="fluid">
+  <div class="journal">
+    <EntryPage entry={entry} />
+    <div class="more">
+      <MoreEntries entries={entries} current={entry} />
+      {samples && <SampleNote />}
+    </div>
+  </div>
+</PageLayout>
+
+<style>
+  .journal {
+    --journal-gap: clamp(2.25rem, 3.6vw, 4rem);
+    --journal-line: rgba(0, 0, 0, 0.28);
+  }
+  .more {
+    padding: clamp(3.5rem, 6vw, 6.5rem) var(--page-inset) clamp(4rem, 3rem + 4vw, 7rem);
+  }
+</style>

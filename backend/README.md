@@ -21,8 +21,12 @@ backend/
 │   ├── appropriateness.js Field validation (types, required, allowed values, lengths)
 │   ├── cleaning.js        Unicode/whitespace normalization
 │   ├── turnstile.js       Turnstile Siteverify
-│   └── member-wall.js     Names-only export + site deploy hook trigger
-├── migrations/            D1 schema (0001 membership, 0002 member wall, 0003 one member per address)
+│   ├── member-wall.js     Names-only export + daily rebuild
+│   ├── notion-webhook.js  Rebuilds the site when a journal entry changes in Notion
+│   ├── deploy-hook.js     Site deploy hook call, shared by the two above
+│   └── request-body.js    Reads a request body up to a size limit
+├── migrations/            D1 schema (0001 membership, 0002 member wall, 0003 one member per address,
+│                          0004 webhook setup)
 ├── test/                  node:test, synthetic data, in-memory SQLite
 └── wrangler.jsonc         API Worker config, D1 binding, rate limits, cron
 ```
@@ -56,6 +60,9 @@ This starts a build at 7 a.m.; updated names go live after the build and deploym
 | `TURNSTILE_SECRET_KEY`      | Turnstile widget secret. Missing → all submissions fail      |
 | `MEMBER_NAMES_EXPORT_TOKEN` | Random bearer secret for `/internal/member-names`            |
 | `SITE_DEPLOY_HOOK_URL`      | Site Worker deploy hook. Missing → member wall never updates |
+| `NOTION_WEBHOOK_TOKEN`      | Journal webhook verification token. See [Journal](#journal)  |
+| `NOTION_TOKEN`              | Journal Notion connection token, same as the site build's    |
+| `NOTION_JOURNAL_DATA_SOURCE_ID` | Journal data source ID, same as the site build's         |
 
 **Site build variables**: see [setup step D](#d-cloudflare-dashboard-site-build-variables).
 **GitHub Actions secrets**: see [setup step C](#c-github-website-repo-settings--secrets-and-variables--actions).
@@ -197,7 +204,113 @@ Display name = `preferred_name` (else `first_name`) + `last_name`, normalized, d
 Count shown = unique names. Signup user sees own name immediately (browser-side only);
 everyone else after next daily build. Code pushes to `main` also rebuild → include new names.
 
+## Journal
+
+Journal entries are pages in a Notion database. The site build reads the published ones
+(`src/data/journal.ts`), and `POST /internal/notion-webhook` rebuilds the site when one changes.
+Without the webhook, changes still go live with the daily 7 a.m. rebuild. The guide for the
+officers who write entries is [docs/journal.md](../docs/journal.md); its "Set up Notion" section has
+steps 1 to 5 below click by click.
+
+### Set up
+
+Do these in order. Until step 4 is done, production builds have no journal entries and no
+footer link, and say so in the build log.
+
+1. **Database.** In Notion, create a database with these properties, spelled exactly like this:
+
+   | Property                                               | Type                                                |
+   | ------------------------------------------------------ | --------------------------------------------------- |
+   | Title                                                  | Title (any name works)                              |
+   | Status                                                 | Status or Select: `Draft`, `In review`, `Published` |
+   | Type                                                   | Select: `Opinion`, `Talk notes`, `Statement`        |
+   | Topics                                                 | Multi-select                                        |
+   | Slug, Summary, Author, Author role, Speaker, Event     | Text                                                |
+   | Quote, Signed by                                       | Text                                                |
+   | Published date, Event date                             | Date                                                |
+   | Author photo, Cover                                    | Files & media                                       |
+   | Featured                                               | Checkbox                                            |
+
+   Slug, Status, Type and Published date must exist or the build fails. The others can be missing;
+   the build log lists them.
+
+2. **Connection.** In the [Notion developer portal](https://app.notion.com/developers/connections)
+   a workspace owner creates a connection with the **API token** method. On **Configuration**, leave
+   only the **Read content** capability on and copy the token. On **Content access**, give it the
+   journal database and nothing else.
+3. **Data source ID.** In the database's settings choose **Manage data sources** → **⋯** →
+   **Copy data source ID**. It is not the ID in the database's own URL.
+4. **Site build.** In Cloudflare, `cseed-site` → Settings → Build → **Variables and secrets**, add
+   both of these together (only one set fails the build), then retry the latest build:
+
+   | Name                            | Type   | Value  |
+   | ------------------------------- | ------ | ------ |
+   | `NOTION_TOKEN`                  | secret | step 2 |
+   | `NOTION_JOURNAL_DATA_SOURCE_ID` | secret | step 3 |
+
+5. **API Worker secrets**, from `backend/`. `SITE_DEPLOY_HOOK_URL` must be set already:
+
+   ```bash
+   npx wrangler secret put NOTION_TOKEN                   # step 2
+   npx wrangler secret put NOTION_JOURNAL_DATA_SOURCE_ID  # step 3
+   ```
+
+6. **Webhook.** In the connection's **Webhooks** tab click **+ Create a subscription**:
+   - URL: `https://cseed-membership-api.<SUBDOMAIN>.workers.dev/internal/notion-webhook`
+   - API version: `2026-12-01`
+   - Events: `page.properties_updated`, `page.content_updated`, `page.deleted`, `page.undeleted`
+7. **Verification token.** Notion sends a one-time token to that URL. The Worker keeps it in D1,
+   where only the Cloudflare account can read it, and never logs it. Read and erase it in one go:
+
+   ```bash
+   npx wrangler d1 execute DB --remote --command "DELETE FROM Notion_webhook_setup RETURNING verification_token"
+   ```
+
+   Paste it in Notion under **Verify** and click **Verify subscription**. Only once Notion accepts it, store it:
+
+   ```bash
+   npx wrangler secret put NOTION_WEBHOOK_TOKEN
+   ```
+
+   Verify first, because anyone can send a request to that URL before the secret exists. A made-up
+   token gets no further than Notion refusing it. If there is no row, or Notion refuses the token,
+   use **Resend token** and read it again.
+
+8. **Test.** Change the Summary of a `Published` entry. Within a few minutes the Worker logs
+   `journal_build_accepted` and `cseed-site` starts a build.
+
+To replace the webhook, run `npx wrangler secret delete NOTION_WEBHOOK_TOKEN`, delete the
+subscription in Notion, and repeat steps 6 and 7. While the secret is set, new tokens are refused.
+To replace a leaked `NOTION_TOKEN`, refresh it in Notion and update it in both places.
+
+### What rebuilds the site
+
+| Event                                               | Rebuilds                          |
+| --------------------------------------------------- | --------------------------------- |
+| Status changes, on any entry                        | Yes. It may publish or unpublish  |
+| A `Published` entry is edited, deleted or restored  | Yes                               |
+| A draft is edited, deleted or restored              | No                                |
+| An entry is moved out of the database               | No. The next rebuild takes it off |
+| Anything outside the journal data source            | No                                |
+
+Notion groups edits made within about a minute into one event.
+
 ## API
+
+### `POST /internal/notion-webhook`
+
+Called by Notion only. No CORS. `X-Notion-Signature` must be `sha256=` and the hex HMAC-SHA256 of
+the raw body, keyed by `NOTION_WEBHOOK_TOKEN`; it is compared in constant time.
+
+| Status | When                                                                                  |
+| ------ | ------------------------------------------------------------------------------------- |
+| 200    | `{ "ok": true, "rebuild": true }`, or `false` when the event does not affect the site |
+| 400    | Bad JSON                                                                              |
+| 401    | Missing or wrong signature                                                            |
+| 405    | Not POST                                                                              |
+| 413    | Body over 256 KiB                                                                     |
+| 429    | Too many setup requests                                                               |
+| 503    | Not configured, or Notion or the deploy hook failed. Notion retries for about a day   |
 
 ### `POST /api/membership`
 
@@ -252,6 +365,7 @@ Returns `{ "names": [...] }` — SQL selects display name only. 401 bad token, 5
 | `Membership_submissions`       | Cleaned full answers as `payload_json`, linked to `People`. No raw body/token/honeypot                                                                         |
 | `Graduation_email_submissions` | For future grad follow-up form (not implemented). History per person                                                                                           |
 | `Member_wall_sync`             | Singleton `revision` / `dispatched_revision` counters. No member data                                                                                          |
+| `Notion_webhook_setup`         | At most one row: the journal webhook's token during setup. Normally empty |
 | `Member_identities`            | One row per school address (lowercase, `+tag` removed) → `person_id`. Primary key = one member per address                                                   |
 
 - Both signup inserts in one atomic D1 batch. Timestamps server UTC.
@@ -302,6 +416,10 @@ Docs: [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/
 | 403 bot verification                  | Site key / secret from same widget? Hostname allowed on widget?    |
 | Build fails "Configure MEMBER_NAMES…" | Set both `MEMBER_NAMES_EXPORT_*` in site build variables (D)       |
 | Build fails "export failed"           | Token mismatch API Worker vs site build vars, or wrong URL         |
+| Build fails "Configure both NOTION…"  | Only one of the two journal variables is set on the site build     |
+| Build fails "Journal: …"              | Notion was unreachable, or the token or data source ID is wrong. The message gives the HTTP status: 401 token, 404 not shared with the connection |
+| Journal has no entries                | `[journal]` lines in the site build log; are both variables set?   |
+| Journal updates only once a day       | `Journal:` and `journal_` lines in the API Worker's logs            |
 | Wall not updated next day             | `SITE_DEPLOY_HOOK_URL` missing/wrong/deleted; check site build log |
 
 ### Finding deployment and refresh errors

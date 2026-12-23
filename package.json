@@ -13,6 +13,8 @@
     "check:tablet": "node scripts/check-mobile.mjs --tablet",
     "check:desktop": "node scripts/check-mobile.mjs --desktop",
     "check:heroes": "node scripts/check-heroes.mjs",
+    "test:journal": "node --test scripts/journal.test.mjs",
+    "test:journal-site": "node --test scripts/journal-site.test.mjs",
     "test:navigation": "node --test scripts/navigation.test.mjs",
     "lint": "prettier --check .",
     "format": "prettier --write .",
@@ -20,7 +22,8 @@
   },
   "dependencies": {
     "astro": "^7.4.14",
-    "marked": "^18.0.14"
+    "marked": "^18.0.14",
+    "sharp": "^0.35.6"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",

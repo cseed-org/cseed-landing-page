@@ -1,0 +1,32 @@
+---
+/*
+ * Dev server only (see astro.config.mjs): the journal front page with 0 to 12 sample entries.
+ * "-text" takes away every cover; "-long" adds many long topics and long titles.
+ */
+import PageLayout from '../layouts/PageLayout.astro';
+import FrontPage from '../components/journal/FrontPage.astro';
+import { getJournal, type JournalEntry } from '../data/journal';
+import { featuredEntry } from '../data/journal/entries';
+
+export const getStaticPaths = () =>
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 12].flatMap((count) =>
+    ['', '-text', '-long'].map((kind) => ({ params: { variant: `${count}${kind}` } })),
+  );
+const { variant } = Astro.params;
+const LONG = ['Entrepreneurship and law', 'Machine learning', 'AI', 'Biotechnology', 'Fundraising'];
+const { entries } = await getJournal();
+const shown: JournalEntry[] = entries.slice(0, parseInt(variant)).map((entry, index) => ({
+  ...entry,
+  ...(variant.endsWith('-text') ? { cover: undefined } : {}),
+  ...(variant.endsWith('-long')
+    ? {
+        title: `${entry.title}, and everything that happened when we tried it with friends`,
+        topics: [...entry.topics, LONG[index % LONG.length], `Another topic ${index + 1}`],
+      }
+    : {}),
+}));
+---
+
+<PageLayout title={`journal fixture: ${variant}`} layout="fluid">
+  <FrontPage journal={{ entries: shown, featured: featuredEntry(shown), samples: true }} />
+</PageLayout>

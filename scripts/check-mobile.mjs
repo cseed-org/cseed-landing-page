@@ -34,6 +34,11 @@ const routes = readdirSync(new URL('../src/pages/', import.meta.url))
   // 404.astro is the not-found page, served with a 404 status rather than a 200.
   .filter((file) => file.endsWith('.astro') && file !== '404.astro')
   .map((file) => (file === 'index.astro' ? '/' : `/${file.replace('.astro', '')}/`));
+// The journal list and its three newest entries. Entries come from Notion (samples in
+// development), so the sitemap is the only list of them.
+const sitemap = await (await fetch(`${origin}/sitemap.xml`)).text();
+const journal = [...sitemap.matchAll(/<loc>https:\/\/cseed\.co(\/journal\/[^<]*)<\/loc>/g)];
+routes.push(...journal.slice(0, 4).map((match) => match[1]));
 
 // CSS viewport sizes of real devices, with separate portrait and landscape tablet layouts.
 const device = (name, width, height, kind = 'phone') => ({ name, width, height, kind });
