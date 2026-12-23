@@ -1,3 +1,4 @@
+@import './fonts.css';
 @import './tokens/colors.css';
 @import './tokens/typography.css';
 @import './tokens/layout.css';
@@ -11,7 +12,9 @@
 
 html {
   background: var(--surface-page);
-  /* Stop iOS enlarging text on its own in landscape; the page scales itself. */
+  /* Anchor targets and focused fields stop below the fixed nav. */
+  scroll-padding-top: calc(var(--nav-height) + 1.5rem);
+  /* Stop iOS enlarging text on its own in landscape; canvas pages scale themselves. */
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
@@ -98,6 +101,14 @@ svg {
   html[data-responsive] .t-eyebrow-sm {
     font-size: 24px;
   }
+}
+
+/* Fluid pages: real sizes in place of the canvas ones. */
+html[data-layout='fluid'] .t-serif {
+  font-size: var(--size-heading);
+}
+html[data-layout='fluid'] .t-eyebrow {
+  font-size: var(--size-small);
 }
 
 /* Rule draw-in, matching the design system's `Rule animate` prop. */

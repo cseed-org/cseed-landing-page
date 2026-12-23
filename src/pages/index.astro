@@ -17,12 +17,12 @@ const sponsors = [
 ---
 
 <BaseLayout responsive>
+  <div class="navbar-wrap" data-navbar-wrap>
+    <NavBar />
+  </div>
   <div class="canvas-frame">
     <div class="canvas" id="top">
       <Hero />
-      <div class="navbar-wrap" data-navbar-wrap>
-        <NavBar />
-      </div>
       <div style="height:82px"></div>
       <div id="about"></div>
       <div class="shrink">
@@ -38,11 +38,9 @@ const sponsors = [
         <MissionPrompt />
       </div>
       <div style="height:204px"></div>
-      <div class="shrink-bleed">
-        <Footer />
-      </div>
     </div>
   </div>
+  <Footer />
 </BaseLayout>
 
 <style>
@@ -73,21 +71,21 @@ const sponsors = [
   }
   .navbar-wrap {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: var(--canvas-width);
-    z-index: 10;
+    inset: 0 0 auto;
+    z-index: 20;
     transform: translateY(-100%);
     opacity: 0;
-    pointer-events: none;
+    /* Also keeps the hidden links out of the tab order. */
+    visibility: hidden;
     transition:
+      visibility 620ms,
       transform 620ms var(--ease-soft),
       opacity 420ms var(--ease-soft);
   }
   .navbar-wrap.is-visible {
     transform: translateY(0);
     opacity: 1;
-    pointer-events: auto;
+    visibility: visible;
   }
 
   /* Mobile canvas: sections are authored at their final size, so drop the shrinks. */

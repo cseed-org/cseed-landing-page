@@ -1,0 +1,85 @@
+---
+/*
+ * Dev server only (see astro.config.mjs): ProgramHero in the four looks the program pages
+ * use, with longer copy than any page should need. scripts/check-heroes.mjs measures these
+ * beside the real pages. The artwork is a flat stand-in.
+ */
+import PageLayout from '../layouts/PageLayout.astro';
+import ProgramHero from '../components/program/ProgramHero.astro';
+import TextLink from '../components/core/TextLink.astro';
+
+export const getStaticPaths = () =>
+  ['galaxy', 'pond', 'paper', 'paper-short'].map((variant) => ({ params: { variant } }));
+const { variant } = Astro.params;
+const tone = variant === 'galaxy' || variant === 'pond' ? 'dark' : 'light';
+const title = { galaxy: 'new cohort coming soon.', pond: 'buildHER', paper: 'launchpad' }[variant!];
+---
+
+<PageLayout title={`hero fixture: ${variant}`} layout="fluid">
+  {
+    variant === 'paper-short' ? (
+      <ProgramHero>
+        <Fragment slot="title">saturdays</Fragment>
+        <p slot="lede">Bring what you are building.</p>
+      </ProgramHero>
+    ) : (
+      <ProgramHero tone={tone}>
+        <div slot="artwork" class:list={['art', variant]} />
+        <Fragment slot="title">{title}</Fragment>
+        <p slot="lede">
+          Six weeks to bring your idea to life, alongside people building their own. Come with a
+          half-formed thought or a working prototype, meet mentors who have done it before, and
+          leave with something you can show. No experience needed.
+        </p>
+        <Fragment slot="facts">
+          <div>
+            <dt>duration</dt>
+            <dd>6 weeks, one evening a week</dd>
+          </div>
+          <div>
+            <dt>last cohort</dt>
+            <dd>cohort 6 · fall 2026</dd>
+          </div>
+          <div>
+            <dt>next cohort</dt>
+            <dd>dates coming soon</dd>
+          </div>
+        </Fragment>
+        <Fragment slot="actions">
+          <TextLink href="/join/" color="currentColor">
+            join as a member
+          </TextLink>
+          <TextLink href="#after" color="currentColor">
+            follow @cseeduw on instagram
+          </TextLink>
+        </Fragment>
+      </ProgramHero>
+    )
+  }
+  <section class="after" id="after">
+    <h2 class="t-serif">what comes next</h2>
+    <p class="sub">Every hero above ends at the same line.</p>
+  </section>
+</PageLayout>
+
+<style>
+  .art {
+    height: 100%;
+  }
+  .galaxy {
+    background:
+      radial-gradient(1px 1px at 20% 30%, #fff, transparent),
+      radial-gradient(2px 2px at 70% 20%, #fff, transparent),
+      radial-gradient(2px 2px at 85% 65%, #fff, transparent),
+      radial-gradient(1px 1px at 55% 80%, #fff, transparent), #000;
+  }
+  .pond {
+    background: linear-gradient(180deg, #1a5764 0%, #144a55 46%, #0f3e48 100%);
+  }
+  .after {
+    padding: var(--section-gap) var(--page-inset);
+  }
+  .sub {
+    font-size: var(--size-subheading);
+  }
+</style>

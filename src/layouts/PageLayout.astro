@@ -8,30 +8,32 @@ import Footer from '../components/landing/Footer.astro';
 interface Props {
   title: string;
   description?: string;
-  /** Render the footer at 85%, like the landing page. */
-  compactFooter?: boolean;
-  /** Fill any screen width, with a stacked mobile layout on narrow screens (see BaseLayout). */
+  /** "fluid" is normal responsive CSS; "canvas" is the scaled layout pages are moving off. */
+  layout?: 'canvas' | 'fluid';
+  /** Canvas pages only: fill any screen width (see BaseLayout). */
   responsive?: boolean;
+  /** No longer does anything (the footer left the canvas); goes when the last page converts. */
+  compactFooter?: boolean;
 }
-const { title, description, compactFooter = false, responsive = false } = Astro.props;
+const { title, description, layout = 'canvas', responsive = false } = Astro.props;
 ---
 
-<BaseLayout title={title} description={description} responsive={responsive}>
-  <div class="canvas-frame">
-    <div class="canvas page-canvas" id="top">
-      <div class="page-nav"><NavBar /></div>
-      <slot />
-      {
-        compactFooter ? (
-          <div class="footer-compact">
-            <Footer />
-          </div>
-        ) : (
-          <Footer />
-        )
-      }
-    </div>
-  </div>
+<BaseLayout title={title} description={description} layout={layout} responsive={responsive}>
+  <div class="page-nav"><NavBar /></div>
+  {
+    layout === 'fluid' ? (
+      <main id="top">
+        <slot />
+      </main>
+    ) : (
+      <div class="canvas-frame">
+        <div class="canvas page-canvas" id="top">
+          <slot />
+        </div>
+      </div>
+    )
+  }
+  <Footer />
 </BaseLayout>
 
 <script>
@@ -60,22 +62,9 @@ const { title, description, compactFooter = false, responsive = false } = Astro.
     background: var(--surface-page);
     overflow: hidden;
   }
-  .footer-compact {
-    zoom: 0.85;
-    width: calc(var(--canvas-width) / 0.85);
-  }
   .page-nav {
     position: fixed;
-    top: 0;
-    left: 0;
-    width: var(--canvas-width);
-    z-index: 10;
-  }
-  /* The mobile canvas is authored at its final size, so no extra footer shrink. */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    :global(html[data-responsive]) .footer-compact {
-      zoom: 1;
-      width: auto;
-    }
+    inset: 0 0 auto;
+    z-index: 20;
   }
 </style>

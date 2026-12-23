@@ -18,15 +18,15 @@ const SECURITY_HEADERS = {
   'Cross-Origin-Opener-Policy': 'same-origin',
 };
 
-// Pages load their own scripts and styles, Google Fonts, and Cloudflare
+// Pages load their own scripts, styles and fonts, and Cloudflare
 // Turnstile on /join/. Cloudflare's injected bot-detection script reuses the
 // nonce from this header and loads from /cdn-cgi/ on this origin ('self').
 export function contentSecurityPolicy(nonce) {
   return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' https://challenges.cloudflare.com`,
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     "img-src 'self' data:",
     "connect-src 'self'",
     'frame-src https://challenges.cloudflare.com',

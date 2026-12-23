@@ -1,0 +1,184 @@
+---
+/*
+ * The one hero for every program page. It alone decides where the hero ends, its padding,
+ * and where the copy sits, so all four programs line up. Pages fill the slots:
+ *
+ *   artwork   behind the copy, covering the whole hero (decorative, hidden from readers)
+ *   title     text for the page's h1
+ *   lede      a sentence or two
+ *   facts     <div><dt>label</dt><dd>value</dd></div>, up to three
+ *   actions   links or buttons
+ *
+ * There are no height, spacing, style or class props on purpose, and unknown props fail the
+ * build. To change the spacing, change it here, for every program at once.
+ * `npm run check:heroes` fails if any page's hero ends at a different place.
+ */
+interface Props {
+  /** The artwork behind the copy: "dark" gives white text and a see-through nav. */
+  tone?: 'light' | 'dark';
+}
+const { tone = 'light', ...unknown } = Astro.props;
+const extra = Object.keys(unknown).filter((name) => !name.startsWith('data-astro-'));
+if (extra.length) throw new Error(`ProgramHero takes only "tone", not: ${extra.join(', ')}`);
+---
+
+<section
+  class="program-hero"
+  data-program-hero
+  data-tone={tone}
+  data-nav-dark-hero={tone === 'dark' ? true : undefined}
+>
+  <div class="program-hero-art" aria-hidden="true"><slot name="artwork" /></div>
+  <div class="program-hero-copy" data-program-hero-copy>
+    <h1 class="program-hero-title"><slot name="title" /></h1>
+    {
+      Astro.slots.has('lede') && (
+        <div class="program-hero-lede">
+          <slot name="lede" />
+        </div>
+      )
+    }
+    {
+      Astro.slots.has('facts') && (
+        <dl class="program-hero-facts">
+          <slot name="facts" />
+        </dl>
+      )
+    }
+    {
+      Astro.slots.has('actions') && (
+        <div class="program-hero-actions">
+          <slot name="actions" />
+        </div>
+      )
+    }
+  </div>
+</section>
+
+<style>
+  /* !important inside a layer outranks every page style, even another !important, so a
+     page can't move these by accident. */
+  @layer program-hero {
+    .program-hero {
+      position: relative !important;
+      isolation: isolate;
+      box-sizing: border-box !important;
+      width: 100% !important;
+      height: auto !important;
+      /* min-height, not height: copy that can't fit makes the hero grow, never clip. */
+      min-height: var(--hero-height) !important;
+      max-height: none !important;
+      margin: 0 !important;
+      padding: calc(var(--nav-height) + clamp(1.5rem, 14svh - 2rem, 9rem)) var(--page-inset) 2.5rem !important;
+      overflow: visible !important;
+      zoom: 1 !important;
+    }
+    .program-hero-art {
+      position: absolute !important;
+      inset: 0 !important;
+      z-index: -1;
+      overflow: hidden !important;
+    }
+    .program-hero-copy {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-start !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    .program-hero-title,
+    .program-hero-lede,
+    .program-hero-lede > :global(*),
+    .program-hero-facts :global(:is(div, dt, dd)),
+    .program-hero-actions > :global(*) {
+      margin: 0 !important;
+    }
+    .program-hero-title,
+    .program-hero-title :global(*) {
+      font-size: var(--size-display) !important;
+      line-height: 0.95 !important;
+    }
+    .program-hero-lede,
+    .program-hero-lede > :global(*) {
+      font-size: var(--size-lede) !important;
+      line-height: 1.5 !important;
+    }
+    .program-hero-lede {
+      margin-top: clamp(1rem, 0.8rem + 0.8vw, 2.25rem) !important;
+    }
+    .program-hero-facts,
+    .program-hero-actions {
+      margin: clamp(1.25rem, 0.9rem + 1.3vw, 3.5rem) 0 0 !important;
+    }
+  }
+
+  .program-hero {
+    color: var(--cseed-ink);
+    background: var(--surface-page);
+  }
+  .program-hero[data-tone='dark'] {
+    color: var(--cseed-white);
+    background: var(--cseed-ink);
+  }
+  .program-hero-copy {
+    overflow-wrap: anywhere;
+  }
+  .program-hero-title {
+    font-family: var(--font-display);
+    font-weight: var(--weight-display);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  .program-hero-lede {
+    max-width: 34em;
+    font-family: var(--font-body);
+    font-weight: 300;
+    text-wrap: pretty;
+  }
+  /* One line per fact on phones, side by side once there is room. */
+  .program-hero-facts {
+    display: grid;
+    align-self: stretch;
+    max-width: 68rem;
+    font-size: var(--size-small);
+    line-height: 1.4;
+  }
+  .program-hero-facts :global(div) {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0;
+    border-top: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+  }
+  .program-hero-facts :global(dd) {
+    text-align: right;
+  }
+  .program-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 clamp(1.5rem, 3vw, 3.5rem);
+  }
+  .program-hero-actions :global(:is(a, button)) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: inherit;
+  }
+  @media (min-width: 48em) {
+    .program-hero-facts {
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 2rem;
+    }
+    .program-hero-facts :global(div) {
+      flex-direction: column;
+      justify-content: flex-start;
+      gap: 0.25rem;
+      padding: 0.75rem 0 0;
+    }
+    .program-hero-facts :global(dd) {
+      font-size: var(--size-body);
+      text-align: left;
+    }
+  }
+</style>

@@ -160,6 +160,8 @@ test(
       assert.equal(body.split(`nonce="${nonce}"`).length - 1, 2);
       assert.match(csp, /frame-ancestors 'none'/);
       assert.match(csp, /script-src 'self' 'nonce-[^']+' https:\/\/challenges\.cloudflare\.com/);
+      assert.match(csp, /style-src 'self' 'unsafe-inline';/);
+      assert.match(csp, /font-src 'self';/);
       assert.match(csp, /frame-src https:\/\/challenges\.cloudflare\.com/);
       assert.doesNotMatch(csp, /unsafe-eval|script-src[^;]*unsafe-inline/);
       assert.equal(response.headers.get('ETag'), null);
