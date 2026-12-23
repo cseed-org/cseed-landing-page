@@ -16,12 +16,14 @@ Cloudflare Worker + D1 behind the `/join/` form and member wall. Two Workers tot
 
 ```
 backend/
+├── blocked-names.js       Words never used in an email greeting; see [Blocked names](#blocked-names)
 ├── src/
 │   ├── index.js           Router, CORS/origin, rate limits, body cap, D1 writes, daily cron
 │   ├── appropriateness.js Field validation (types, required, allowed values, lengths)
 │   ├── cleaning.js        Unicode/whitespace normalization
 │   ├── turnstile.js       Turnstile Siteverify
 │   ├── email-check.js     Pending sign-ups: store, confirm, expire
+│   ├── greeting.js        "Hey <name>," and which names are usable
 │   ├── resend.js          The two sign-up emails, sent through Resend
 │   ├── member-wall.js     Names-only export + daily rebuild
 │   ├── notion-webhook.js  Rebuilds the site when a journal entry changes in Notion
@@ -204,6 +206,10 @@ sent to it and press the button on `/join/confirm/`.
 3. The button posts the token to `POST /api/membership/confirm`. One D1 batch creates the member and
    deletes the pending row. Opening the page does nothing by itself, because mail scanners open links.
 
+- Both emails greet by name: a new person by the submitted `preferred_name`, else `first_name`; a member
+  by the name on their own record, never the submitted one. Only letters, single spaces, hyphens and
+  apostrophes, at most 30 characters; anything else becomes "Hey there,". Nothing else submitted goes in
+  either email, because people can enter someone else's address.
 - Links work once, for 24 hours. A new request for an address replaces its previous link.
 - Each address gets at most 3 emails per 24 hours (case and `+tag` ignored). Emails go to the address
   without its `+tag`. Emails Resend refused (4xx) don't count.
@@ -212,6 +218,17 @@ sent to it and press the button on `/join/confirm/`.
 - `person_id` is generated on confirming, not taken from the browser's `submission_id`.
 - The daily cron deletes expired rows at both of its runs, so an unconfirmed sign-up is kept for
   about 48 hours at most. Resend keeps a copy of each email it sent for 30 days.
+
+### Blocked names
+
+`blocked-names.js` lists words that never appear in a greeting. A name containing one gets "Hey there,"
+and the sign-up still goes through. To add a word:
+
+1. Open [`backend/blocked-names.js`](https://github.com/cseed-org/cseed-landing-page/blob/main/backend/blocked-names.js)
+   on GitHub and press the pencil.
+2. Add the word on its own line, letters only. Leave out words that are also real names.
+3. Press **Commit changes** and open a pull request.
+4. Merge it when the `check` job passes. If it fails, the error names the line to fix.
 
 ### Turning it on
 
