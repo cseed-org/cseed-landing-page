@@ -88,7 +88,7 @@ for (const route of routes) {
     for (const target of routes.filter((path) => path !== '/')) {
       assert.ok(html.includes(`href="${target}"`), `${target}: linked from homepage`);
     }
-    assert.match(html, /href="\/buildher\/"[^>]*>\s*buildher\s*<\/a>/);
+    assert.match(html, /href="\/buildher\/"[^>]*>\s*buildHER\s*<\/a>/);
   }
   for (const userAgent of ['Googlebot', 'bingbot']) {
     const crawler = await fetchPage(`${origin}${route}`, { headers: { 'User-Agent': userAgent } });

@@ -1,36 +1,18 @@
 :root {
-  /* The source canvas is authored at 2083px wide with a 1920px rule measure.
-     Every value below is transcribed, not normalised. */
+  /* Fluid layout: the nav, the footer and every page with layout="fluid". */
+  --gutter: clamp(1.25rem, 0.25rem + 4.5vw, 6.25rem);
+  --content-max: 110rem;
+  /* Use as padding-inline: the gutter, or more once the content reaches its maximum width. */
+  --page-inset: max(var(--gutter), (100% - var(--content-max)) / 2);
+  --section-gap: clamp(4.5rem, 3rem + 7vw, 12rem);
+  --nav-height: clamp(3.25rem, 3rem + 1vw, 4.5rem);
+  /* Every program hero ends here (ProgramHero.astro; npm run check:heroes). */
+  --hero-height: clamp(32rem, 100svh, 72rem);
+
+  /* Scaled canvas: pages not yet moved to the fluid layout are authored at this width. */
   --canvas-width: 2083px;
-  --rule-measure: 1920px;
-  --page-margin: 83px; /* left edge of lede / "join cseed" */
-  --nav-margin: 41px; /* wordmark inset in the nav bar */
-  --nav-height: 200px;
-  --hero-height: 1606.996px;
-  --strip-height: 289px; /* sponsor strip ground */
-  --strip-gap: 124px; /* gap between sponsor logos */
 
-  /* rule weights, verbatim */
-  --rule-hairline: 0.5px; /* page rules, nav underline, link underlines */
   --rule-nav: 1px;
-  --rule-on-photo-weight: 1.5px; /* the white CTA underline in the hero */
-  --rule-arrow: 2px; /* arrow stroke */
-
-  /* measures used in the source */
-  --measure-section-heading: 740px;
-  --measure-body: 703px;
-  --measure-lede: 1142px;
-  --measure-hero-display: 1853px;
-
-  /* fixed component sizes */
-  --size-program-image: 577px;
-  --size-program-image-h: 465px;
-  --size-sponsor-logo: 347px;
-  --size-sponsor-logo-h: 99px;
-
-  /* nothing in the source is rounded or shadowed */
-  --radius-none: 0px;
-  --shadow-none: none;
 }
 
 /* Responsive pages keep the original 900px narrow-screen breakpoint. Above it,

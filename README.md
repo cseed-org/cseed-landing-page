@@ -72,6 +72,10 @@ Run frontend commands from the repository root:
 
 For SEO and mobile checks, keep the development server running in another terminal. See [docs/seo.md](docs/seo.md) for the checks and deployment checklist.
 
+#### Hero check
+
+`npm run check:heroes` measures every page that uses `ProgramHero.astro`, plus a dev-only fixture at `/dev/program-hero/galaxy/` (also `pond`, `paper`, and `paper-short`), at five screen sizes. It fails if the heroes end more than 1px apart or if any copy leaves its hero.
+
 #### Mobile check
 
 `npm run check:mobile` opens every page in the three browser engines: WebKit (every iOS browser), Chromium (Android Chrome, Samsung Internet, and in-app browsers), and Firefox. It uses 11 phone sizes in portrait, 6 in landscape, 8 tablet sizes, and 6 desktop widths. Phones and portrait tablets use the 780px stacked canvas; landscape tablets use the 1440px canvas. Each view must fit the screen before the first paint, with no text clipped, overlapping, or scrolling sideways. It also renders with text 30% larger (Android's font size setting), with forced dark mode (Samsung Internet), and on a slow repeat visit.
@@ -130,7 +134,9 @@ npm test
 
 Pages use static Astro markup, scoped CSS, and small browser scripts for interactions such as reveals, countdowns, tooltips, and the application form. There is no client-side UI framework.
 
-The design uses a **2083px desktop canvas** scaled through `BaseLayout.astro`. Pages using the `responsive` prop switch to a **780px stacked canvas on phones and tablets** (screens up to 900px wide, plus touch-first devices without hover up to 1400px wide) and scale to fill the viewport. Landscape touch tablets (901-1400px wide and at least 600px tall) use a **1440px canvas** with smaller photos, a shorter buildher pond, and flowing multi-column layouts. Phones remain on the 780px canvas in both orientations. Above 900px, mouse/trackpad desktops retain the original desktop composition, including laptops with a secondary touchscreen. The scale is set by a small inline script in the page head, so it is in place before the first paint. The mobile media query is defined in `src/styles/tokens/layout.css`, and every component's mobile block repeats it verbatim. Layout tokens live in the same file. Check both narrow and wide screens when changing section dimensions, and check phones and large iPads in both orientations.
+Pages are moving to a normal responsive layout, `<PageLayout layout="fluid">`: sizes come from the `clamp()` tokens in `src/styles/tokens/`, and program pages start with `src/components/program/ProgramHero.astro`, which alone decides the hero's height and spacing. The nav and footer already use these tokens on every page; their links, and the date giving month leaves the nav, are in `src/data/navigation.mjs`. Fonts are self-hosted from `src/assets/fonts/`.
+
+Pages that have not moved yet use a **2083px desktop canvas** scaled through `BaseLayout.astro`. Pages using the `responsive` prop switch to a **780px stacked canvas on phones and tablets** (screens up to 900px wide, plus touch-first devices without hover up to 1400px wide) and scale to fill the viewport. Landscape touch tablets (901-1400px wide and at least 600px tall) use a **1440px canvas** with smaller photos, a shorter buildher pond, and flowing multi-column layouts. Phones remain on the 780px canvas in both orientations. Above 900px, mouse/trackpad desktops retain the original desktop composition, including laptops with a secondary touchscreen. The scale is set by a small inline script in the page head, so it is in place before the first paint. The mobile media query is defined in `src/styles/tokens/layout.css`, and every component's mobile block repeats it verbatim. Layout tokens live in the same file. Check both narrow and wide screens when changing section dimensions, and check phones and large iPads in both orientations.
 
 ## Deployment
 

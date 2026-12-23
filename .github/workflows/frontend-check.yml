@@ -40,6 +40,7 @@ jobs:
       - run: npm ci
       - run: npm run check
       - run: node --test backend/test/site-worker.test.js
+      - run: npm run test:navigation
       # The membership API deploys on merge; run its tests on pull requests too.
       - run: node --test backend/test/membership.test.js
       - run: npx playwright install --with-deps chromium
@@ -60,3 +61,4 @@ jobs:
           done
           npm run check:seo -- http://127.0.0.1:4321
           node scripts/check-registration.mjs http://127.0.0.1:4321
+          npm run check:heroes -- http://127.0.0.1:4321
