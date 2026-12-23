@@ -21,8 +21,11 @@ backend/
 │   ├── appropriateness.js Field validation (types, required, allowed values, lengths)
 │   ├── cleaning.js        Unicode/whitespace normalization
 │   ├── turnstile.js       Turnstile Siteverify
+│   ├── email-check.js     Pending sign-ups: store, confirm, expire (off by default)
+│   ├── resend.js          The two sign-up emails, sent through Resend
 │   └── member-wall.js     Names-only export + site deploy hook trigger
-├── migrations/            D1 schema (0001 membership, 0002 member wall, 0003 one member per address)
+├── migrations/            D1 schema (0001 membership, 0002 member wall, 0003 one member per address,
+│                          0004 pending sign-ups)
 ├── test/                  node:test, synthetic data, in-memory SQLite
 └── wrangler.jsonc         API Worker config, D1 binding, rate limits, cron
 ```
@@ -39,10 +42,12 @@ Keep the Turnstile site key configured for `cseed.co` (and any development host)
 
 **API Worker vars** (`backend/wrangler.jsonc` → `vars`)
 
-| Name                  | Value                                                         |
-| --------------------- | ------------------------------------------------------------- |
-| `ALLOWED_ORIGINS`     | Exact site origin(s), comma-separated, no trailing slash      |
-| `SUBMISSIONS_ENABLED` | `"true"` to accept signups. Anything else = kill switch (503) |
+| Name                  | Value                                                                                                                        |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `ALLOWED_ORIGINS`     | Exact site origin(s), comma-separated, no trailing slash                                                                     |
+| `SUBMISSIONS_ENABLED` | `"true"` to accept signups. Anything else = kill switch (503)                                                                |
+| `EMAIL_CHECK_ENABLED` | `"true"` = confirm the address before adding a member. `"false"` = off. Anything else = 503. See [Email check](#email-check) |
+| `EMAIL_FROM`          | Sender of the sign-up emails, on a domain verified in Resend                                                                 |
 
 Also in `backend/wrangler.jsonc`: `database_id` (D1 UUID), rate limiters, daily cron
 `0 14 * * *` and `0 15 * * *`. The handler checks the scheduled timestamp in
@@ -51,11 +56,12 @@ This starts a build at 7 a.m.; updated names go live after the build and deploym
 
 **API Worker secrets** (`npx wrangler secret put <NAME>`, run in `backend/`)
 
-| Name                        | What                                                         |
-| --------------------------- | ------------------------------------------------------------ |
-| `TURNSTILE_SECRET_KEY`      | Turnstile widget secret. Missing → all submissions fail      |
-| `MEMBER_NAMES_EXPORT_TOKEN` | Random bearer secret for `/internal/member-names`            |
-| `SITE_DEPLOY_HOOK_URL`      | Site Worker deploy hook. Missing → member wall never updates |
+| Name                        | What                                                                                                |
+| --------------------------- | --------------------------------------------------------------------------------------------------- |
+| `TURNSTILE_SECRET_KEY`      | Turnstile widget secret. Missing → all submissions fail                                             |
+| `MEMBER_NAMES_EXPORT_TOKEN` | Random bearer secret for `/internal/member-names`                                                   |
+| `SITE_DEPLOY_HOOK_URL`      | Site Worker deploy hook. Missing → member wall never updates                                        |
+| `RESEND_API_KEY`            | Sending-only Resend key. Only used while the email check is on; missing then → all submissions fail |
 
 **Site build variables**: see [setup step D](#d-cloudflare-dashboard-site-build-variables).
 **GitHub Actions secrets**: see [setup step C](#c-github-website-repo-settings--secrets-and-variables--actions).
@@ -179,6 +185,53 @@ No real member data in local emulators, fixtures, logs, or screenshots.
 One site build per push, plus a scheduled build each day for the member wall. Missing build variables fail
 the build; last good deploy stays live. After changing a build variable, retry latest build.
 
+## Email check
+
+Off as shipped. When on, nobody becomes a member, reaches the wall or claims an address until they
+open a link sent to it and press the button on `/join/confirm/`.
+
+1. The form is checked as usual (origin, limits, Turnstile, fields), then saved in `Pending_signups`
+   with the SHA-256 of a random token. The token itself exists only in the email.
+2. The API replies `202` and only then calls Resend. An address that is already a member's gets a
+   "you're already a member" email instead. Reply and timing are the same for both, also at the
+   daily limit and when Resend fails, so **a failed email shows only in the logs**.
+3. The button posts the token to `POST /api/membership/confirm`. One D1 batch creates the member and
+   deletes the pending row. Opening the page does nothing by itself, because mail scanners open links.
+
+- Links work once, for 24 hours. A new request for an address replaces its previous link.
+- Each address gets at most 3 emails per 24 hours (case and `+tag` ignored). Emails go to the address
+  without its `+tag`. Emails Resend refused (4xx) don't count.
+- Only the emailed address is confirmed: `uw_email`, or `cs_email` when that is the only one. A second
+  address stays in `payload_json`; it is not claimed and not copied to `People.cs_email`.
+- `person_id` is generated on confirming, not taken from the browser's `submission_id`.
+- The daily cron deletes expired rows at both of its runs, so an unconfirmed sign-up is kept for
+  about 48 hours at most. Resend keeps a copy of each email it sent for 30 days.
+
+### Turning it on
+
+1. **Resend account** for the club (resend.com). The free plan sends 100 emails a day and 3,000 a
+   month for the whole account; past that, emails silently stop until the next day. Use a paid plan
+   (no daily limit) before a fair or other sign-up push. All plans allow 10 requests a second.
+2. **Domain**: Resend → Domains → Add `mail.cseed.co`. Use a subdomain, never `cseed.co`, so
+   `questions@cseed.co` mail is unaffected. Leave open and click tracking off (the default) and
+   Receiving off.
+3. **DNS**: in Cloudflare → `cseed.co` → DNS, add exactly the records Resend lists: an `MX` and an SPF
+   `TXT` on `send.mail`, and a DKIM `TXT` on `resend._domainkey.mail`. Don't change existing records.
+   Wait until Resend shows the domain as verified (up to 72 hours).
+4. **API key**: Resend → API Keys → Create. Permission **Sending access**, domain `mail.cseed.co` only.
+5. In `backend/`: `npx wrangler secret put RESEND_API_KEY` and paste the key. Never commit it.
+6. Check that the site with `/join/confirm/` is live and that migration `0004` has run (both happen
+   when this code reaches `main`).
+7. In a pull request, check `EMAIL_FROM` in `wrangler.jsonc` and set `EMAIL_CHECK_ENABLED` to
+   `"true"`. Merging it deploys. A value changed in the dashboard is lost at the next deploy.
+8. Sign up once with your own address, confirm, then check the Worker logs for `signup_email_`.
+
+### Turning it off
+
+Set `EMAIL_CHECK_ENABLED` back to `"false"` and merge. New sign-ups are members at once again. Links
+already sent stop working (the page offers the form again), and their rows are deleted when they
+expire. Turned back on sooner, those links work again. Members are never affected.
+
 ## Member wall flow
 
 1. Signup saved in D1. No membership records are written to GitHub.
@@ -226,18 +279,25 @@ JSON only, ≤16 KiB, `Origin` must be in `ALLOWED_ORIGINS`.
 Unknown fields (incl. `personal_email`, officer flag) → reject whole request.
 CSE majors: Computer Science, Computer Engineering, Electrical Engineering, Intended CSE.
 
-| Status | When                                                         |
-| ------ | ------------------------------------------------------------ |
-| 201    | `{ "ok": true }` saved, or the address is already a member   |
-| 204    | CORS preflight                                               |
-| 400    | validation / bad JSON                                        |
-| 403    | origin not allowed, no client IP, Turnstile failed           |
-| 404    | unknown route                                                |
-| 405    | not POST                                                     |
-| 413    | body >16 KiB                                                 |
-| 415    | not `application/json`                                       |
-| 429    | rate limited (`Retry-After: 60`)                             |
-| 503    | `SUBMISSIONS_ENABLED` off, missing config, D1/Turnstile down |
+| Status | When                                                                             |
+| ------ | -------------------------------------------------------------------------------- |
+| 201    | `{ "ok": true }` saved, or the address is already a member                       |
+| 202    | Email check on: `{ "ok": true, "confirmation_required": true }`, always the same |
+| 204    | CORS preflight                                                                   |
+| 400    | validation / bad JSON                                                            |
+| 403    | origin not allowed, no client IP, Turnstile failed                               |
+| 404    | unknown route                                                                    |
+| 405    | not POST                                                                         |
+| 413    | body >16 KiB                                                                     |
+| 415    | not `application/json`                                                           |
+| 429    | rate limited (`Retry-After: 60`)                                                 |
+| 503    | `SUBMISSIONS_ENABLED` off, missing config, D1/Turnstile down                     |
+
+### `POST /api/membership/confirm`
+
+Only while the email check is on (otherwise 404). `{ "token": "..." }`, with the same origin, body and
+rate limit rules as above (counted separately). `201` `{ "ok": true }` when the address is now a
+member's. `400` with one message for a wrong, expired, replaced or used link.
 
 ### `GET /internal/member-names`
 
@@ -252,7 +312,9 @@ Returns `{ "names": [...] }` — SQL selects display name only. 401 bad token, 5
 | `Membership_submissions`       | Cleaned full answers as `payload_json`, linked to `People`. No raw body/token/honeypot                                                                         |
 | `Graduation_email_submissions` | For future grad follow-up form (not implemented). History per person                                                                                           |
 | `Member_wall_sync`             | Singleton `revision` / `dispatched_revision` counters. No member data                                                                                          |
-| `Member_identities`            | One row per school address (lowercase, `+tag` removed) → `person_id`. Primary key = one member per address                                                   |
+| `Pending_signups`              | Unconfirmed sign-ups, one per address: token hash, cleaned answers, created and expiry times. Not members                                                      |
+| `Signup_emails`                | Address and time of each sign-up email in the last day, for the 3-a-day limit                                                                                  |
+| `Member_identities`            | One row per school address (lowercase, `+tag` removed) → `person_id`. Primary key = one member per address                                                     |
 
 - Both signup inserts in one atomic D1 batch. Timestamps server UTC.
 - DB triggers enforce `uw_email` → `@uw.edu`, `cs_email` → `@cs.washington.edu` on insert/update.
@@ -270,8 +332,8 @@ Returns `{ "names": [...] }` — SQL selects display name only. 401 bad token, 5
 - Turnstile: must pass, action `membership`, hostname = request origin, 8s timeout, no fail-open
 - Text: NFC, trimmed, whitespace collapsed; emails lowercased. Rejects `<`, `>`, control/bidi chars
 - Structural validation only, not moderation. Escape on any future display
-- Origin check is browser-only protection; email domain ≠ proven ownership. Email verification is
-  deliberately not implemented yet (issue #8 finding 1): the first sign-up for an address owns it
+- Origin check is browser-only protection; email domain ≠ proven ownership. While the
+  [email check](#email-check) is off, the first sign-up for an address owns it (issue #8 finding 1)
 
 ## Migrations
 
@@ -324,5 +386,10 @@ Docs: [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/
 - A `membership_submission_failed` message means an unexpected submission failure.
   Check Turnstile configuration, rate limiter bindings, and D1 migrations. Raw exceptions,
   request bodies, IPs, tokens, and member data are never logged by these diagnostics.
+- `signup_email_limited`: Resend's per-second limit, or its daily or monthly quota, was reached. People
+  saw "check your email" but got none; they can send it again once the quota resets.
+- `signup_email_rejected`: wrong or revoked `RESEND_API_KEY`, or the `EMAIL_FROM` domain isn't verified.
+- `signup_email_failed`: Resend was down or slow. `signup_cleanup_failed`: the cron could not delete
+  expired pending sign-ups; check D1 and that migration `0004` ran.
 - Old errors cannot be recovered from logs that were disabled. These diagnostics apply
   after deployment; they do not establish the cause of an earlier failure.

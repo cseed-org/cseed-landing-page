@@ -71,6 +71,8 @@ function securePage(response) {
     .transform(page);
 }
 
+const API_PATHS = new Set(['/api/membership', '/api/membership/confirm']);
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -88,7 +90,7 @@ export default {
         new Response(null, { status: 301, headers: { Location: movedTo + url.search } }),
       );
     }
-    if (url.pathname === '/api/membership') {
+    if (API_PATHS.has(url.pathname)) {
       try {
         // Preserve Origin and CF-Connecting-IP for the API's existing security checks.
         return secure(await env.MEMBERSHIP_API.fetch(request));

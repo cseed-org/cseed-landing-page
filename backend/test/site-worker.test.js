@@ -46,28 +46,29 @@ test('old giving-week links permanently redirect to giving-month, keeping the qu
   assert.equal(tagged.headers.get('Location'), '/giving-month/?utm_source=qr');
 });
 
-test('membership forwards the original request and preserves API errors', async () => {
-  const request = new Request('https://cseed.co/api/membership', {
-    method: 'POST',
-    headers: {
-      Origin: 'https://cseed.co',
-      'CF-Connecting-IP': '192.0.2.1',
-      'Content-Type': 'application/json',
-    },
-    body: '{"submission_id":"synthetic"}',
-  });
-  const response = await site.fetch(request, {
-    MEMBERSHIP_API: {
-      async fetch(forwarded) {
-        assert.equal(forwarded, request);
-        assert.equal(await forwarded.text(), '{"submission_id":"synthetic"}');
-        return Response.json({ error: 'Please wait.' }, { status: 429 });
+for (const path of ['/api/membership', '/api/membership/confirm'])
+  test(`${path} forwards the original request and preserves API errors`, async () => {
+    const request = new Request(`https://cseed.co${path}`, {
+      method: 'POST',
+      headers: {
+        Origin: 'https://cseed.co',
+        'CF-Connecting-IP': '192.0.2.1',
+        'Content-Type': 'application/json',
       },
-    },
+      body: '{"submission_id":"synthetic"}',
+    });
+    const response = await site.fetch(request, {
+      MEMBERSHIP_API: {
+        async fetch(forwarded) {
+          assert.equal(forwarded, request);
+          assert.equal(await forwarded.text(), '{"submission_id":"synthetic"}');
+          return Response.json({ error: 'Please wait.' }, { status: 429 });
+        },
+      },
+    });
+    assert.equal(response.status, 429);
+    assert.deepEqual(await response.json(), { error: 'Please wait.' });
   });
-  assert.equal(response.status, 429);
-  assert.deepEqual(await response.json(), { error: 'Please wait.' });
-});
 
 test('unavailable API returns readable, non-cacheable JSON', async () => {
   const response = await site.fetch(new Request('https://cseed.co/api/membership'), {
@@ -83,7 +84,13 @@ test('unavailable API returns readable, non-cacheable JSON', async () => {
 });
 
 test('other requests use assets, never expose internal API routes', async () => {
-  for (const path of ['/join/', '/internal/member-names']) {
+  for (const path of [
+    '/join/',
+    '/join/confirm/',
+    '/internal/member-names',
+    '/api/membership/confirm/',
+    '/api/membership/other',
+  ]) {
     const request = new Request(`https://cseed.co${path}`);
     const response = await site.fetch(request, {
       ASSETS: {

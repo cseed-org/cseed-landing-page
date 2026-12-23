@@ -12,10 +12,14 @@
   // UTC candidates for 7am Pacific; the handler selects PDT or PST by scheduledTime.
   "triggers": { "crons": ["0 14 * * *", "0 15 * * *"] },
   "vars": {
-    // TURNSTILE_SECRET_KEY, MEMBER_NAMES_EXPORT_TOKEN and SITE_DEPLOY_HOOK_URL
+    // TURNSTILE_SECRET_KEY, MEMBER_NAMES_EXPORT_TOKEN, SITE_DEPLOY_HOOK_URL and RESEND_API_KEY
     // must be set with wrangler secret put, never here.
     "ALLOWED_ORIGINS": "https://cseed.co,https://www.cseed.co",
     "SUBMISSIONS_ENABLED": "true",
+    // "true" makes new members confirm their school address first. Setup is in README.md.
+    "EMAIL_CHECK_ENABLED": "false",
+    // Placeholder: its domain must be verified in Resend before the switch goes on.
+    "EMAIL_FROM": "cseed <membership@mail.cseed.co>",
   },
   "d1_databases": [
     {

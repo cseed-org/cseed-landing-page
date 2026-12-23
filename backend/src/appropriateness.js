@@ -16,6 +16,19 @@ export const LIMITS = {
   heard_other: 200,
   more: 3000,
 };
+// The answers that are also columns of People.
+export const PERSON_FIELDS = [
+  'uw_email',
+  'first_name',
+  'last_name',
+  'preferred_name',
+  'major',
+  'grad_year',
+  'pronouns',
+  'demographics',
+  'cs_email',
+  'campus',
+];
 const REFERRALS = [
   'Instagram',
   'A friend',
