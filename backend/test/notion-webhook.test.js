@@ -246,3 +246,17 @@ test('the setup token is kept for the owner only until the secret is set', async
   assert.equal(stored()[0].verification_token, TOKEN);
   assert.equal(calls.builds, 0);
 });
+
+test('the webhook works the same whatever the sign-up email check says', async (t) => {
+  for (const value of ['true', 'false', 'typo', undefined]) {
+    const { env, send, calls } = setup(t);
+    env.EMAIL_CHECK_ENABLED = value;
+    assert.deepEqual(await send(edited('title')), {
+      status: 200,
+      body: { ok: true, rebuild: true },
+    });
+    assert.equal((await send(edited('title'), { signature: null })).status, 401);
+    assert.equal(calls.builds, 1);
+    t.mock.restoreAll();
+  }
+});

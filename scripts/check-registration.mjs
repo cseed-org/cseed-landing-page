@@ -7,16 +7,12 @@ import { chromium } from 'playwright';
 const origin = process.argv[2] || 'http://127.0.0.1:4321';
 assert.ok(['localhost', '127.0.0.1'].includes(new URL(origin).hostname));
 const browser = await chromium.launch({ headless: true });
-try {
-  for (const width of [320, 390, 1280]) {
-    const page = await browser.newPage({ viewport: { width, height: 900 } });
-    const requests = [];
-    const errors = [];
-    page.on('pageerror', (error) => errors.push(error.message));
-    await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (route) =>
-      route.fulfill({
-        contentType: 'application/javascript',
-        body: `
+
+async function mockTurnstile(page) {
+  await page.route('https://challenges.cloudflare.com/turnstile/v0/api.js*', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `
         window.turnstile = {
           render(el, options) {
             window.verificationOptions = options;
@@ -27,31 +23,70 @@ try {
           reset() { setTimeout(() => window.verificationOptions.callback('token-refreshed'), 0); }
         };
       `,
-      }),
-    );
+    }),
+  );
+}
+
+// Fills in all three steps, leaving the form ready to send.
+async function fillForm(page) {
+  await page.goto(`${origin}/join/`);
+  await page.locator('[data-jn-start]').click();
+  await page.locator('[name=first_name]').fill('Synthetic');
+  await page.locator('[name=last_name]').fill('Test');
+  await page.locator('[name=uw]').fill('synthetic@uw.edu');
+  for (const name of ['grad', 'major']) {
+    await page.locator(`[data-jn-select=${name}] [data-jn-select-btn]`).click();
+    await page.locator(`[data-jn-select=${name}] [data-value]`).first().click();
+  }
+  await page.locator('button[type=submit]').click();
+  await page.locator('[name=why]').fill('Synthetic registration regression test.');
+  await page.locator('button[type=submit]').click();
+  await page.locator('[data-jn-coc]').evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    el.dispatchEvent(new Event('scroll'));
+  });
+  await page.locator('[name=coc]').check();
+  await page.waitForFunction(() => !!window.verificationOptions);
+}
+
+async function openPage(width) {
+  const page = await browser.newPage({ viewport: { width, height: 900 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  // Nothing here may reach a real API; each test adds its own replies on top.
+  await page.route('**/api/membership**', (route) => route.abort());
+  await mockTurnstile(page);
+  return { page, errors };
+}
+
+async function assertFits(page, width, selector) {
+  const problems = await page.evaluate((selector) => {
+    const root = document.documentElement;
+    const found = root.scrollWidth > root.clientWidth ? ['sideways scroll'] : [];
+    for (const el of document.querySelectorAll(selector)) {
+      const box = el.getBoundingClientRect();
+      if (!box.width) continue;
+      if (box.left < 0 || box.right > root.clientWidth + 1)
+        found.push(`off screen: ${el.textContent}`);
+    }
+    return found;
+  }, selector);
+  assert.deepEqual(problems, [], `layout at ${width}`);
+}
+
+// Each width gets its own browser context, so they can run side by side.
+const eachWidth = (widths, check) => Promise.all(widths.map(check));
+
+try {
+  await eachWidth([320, 390, 1280], async (width) => {
+    const { page, errors } = await openPage(width);
+    const requests = [];
     await page.route('**/api/membership', async (route) => {
       requests.push(route.request().postDataJSON());
       if (requests.length === 1) await route.abort('connectionfailed');
       else await route.fulfill({ json: { ok: true }, status: 201 });
     });
-    await page.goto(`${origin}/join/`);
-    await page.locator('[data-jn-start]').click();
-    await page.locator('[name=first_name]').fill('Synthetic');
-    await page.locator('[name=last_name]').fill('Test');
-    await page.locator('[name=uw]').fill('synthetic@uw.edu');
-    for (const name of ['grad', 'major']) {
-      await page.locator(`[data-jn-select=${name}] [data-jn-select-btn]`).click();
-      await page.locator(`[data-jn-select=${name}] [data-value]`).first().click();
-    }
-    await page.locator('button[type=submit]').click();
-    await page.locator('[name=why]').fill('Synthetic registration regression test.');
-    await page.locator('button[type=submit]').click();
-    await page.locator('[data-jn-coc]').evaluate((el) => {
-      el.scrollTop = el.scrollHeight;
-      el.dispatchEvent(new Event('scroll'));
-    });
-    await page.locator('[name=coc]').check();
-    await page.waitForFunction(() => !!window.verificationOptions);
+    await fillForm(page);
     const box = await page.locator('[data-jn-turnstile]').boundingBox();
     assert.ok(box.width >= 300 && box.width <= 321, `widget native size at ${width}: ${box.width}`);
     assert.ok(box.x >= -1 && box.x + box.width <= width + 1, 'widget stays within viewport');
@@ -78,7 +113,144 @@ try {
       `PASS ${width}px: native widget, expiry, network retry, stable submission ID, success`,
     );
     await page.close();
-  }
+  });
+
+  // The API asks for the address to be confirmed (EMAIL_CHECK_ENABLED).
+  await eachWidth([390, 1280], async (width) => {
+    const { page, errors } = await openPage(width);
+    const requests = [];
+    let failNext = false;
+    await page.route('**/api/membership', async (route) => {
+      requests.push(route.request().postDataJSON());
+      if (failNext) await route.abort('connectionfailed');
+      else await route.fulfill({ json: { ok: true, confirmation_required: true }, status: 202 });
+      failNext = false;
+    });
+    const sent = page.locator('[data-jn-sent]');
+    const status = page.locator('[data-jn-status]');
+    const freshToken = () =>
+      page.evaluate(() => window.verificationOptions.callback('token-refreshed'));
+    await fillForm(page);
+    await page.locator('button[type=submit]').click();
+    await page.locator('[data-jn-sent-title]').waitFor({ state: 'visible' });
+    assert.match(await sent.textContent(), /synthetic@uw\.edu[\s\S]*24 hours[\s\S]*junk/);
+    assert.equal(await page.locator('[data-jn-welcome]').isVisible(), false, 'not a member yet');
+    assert.equal(await page.locator('[data-jn-wall]').isVisible(), false);
+    assert.equal(await status.isVisible(), false);
+    assert.ok(
+      await page.evaluate(() => document.activeElement.matches('[data-jn-sent-title]')),
+      'focus moves to the new step',
+    );
+    await page.waitForTimeout(900); // the page-turn animation
+    await assertFits(page, width, '[data-jn-sent] *');
+
+    // Resend: the same answers as a new request, and a lost one is retried under its own ID.
+    await freshToken();
+    failNext = true;
+    await page.locator('[data-jn-resend]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-jn-status]').textContent.includes('Connection interrupted'),
+    );
+    await freshToken();
+    await page.locator('[data-jn-resend]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-jn-status]').textContent.includes('new email'),
+    );
+    assert.equal(requests.length, 3);
+    assert.notEqual(requests[1].submission_id, requests[0].submission_id);
+    assert.equal(requests[2].submission_id, requests[1].submission_id);
+    const answers = ({ submission_id, turnstile_token, ...rest }) => rest;
+    assert.deepEqual(answers(requests[2]), answers(requests[0]));
+
+    // Correct the address: every other answer is still there.
+    await page.locator('[data-jn-fix-email]').click();
+    await page.waitForFunction(() => document.activeElement.name === 'uw');
+    await page.locator('[name=uw]').fill('corrected@uw.edu');
+    for (let i = 0; i < 2; i++) await page.locator('button[type=submit]').click();
+    await freshToken();
+    await page.locator('button[type=submit]').click();
+    await page.waitForFunction(() =>
+      document.querySelector('[data-jn-sent-to]').textContent.includes('corrected@uw.edu'),
+    );
+    assert.equal(requests.length, 4);
+    assert.deepEqual(answers(requests[3]), {
+      ...answers(requests[0]),
+      uw_email: 'corrected@uw.edu',
+    });
+    assert.deepEqual(errors, []);
+    console.log(`PASS ${width}px: check-your-email step, resend, corrected address`);
+    await page.close();
+  });
+
+  // The page the emailed link opens.
+  await eachWidth([390, 1280], async (width) => {
+    const { page, errors } = await openPage(width);
+    const token = 'A'.repeat(43);
+    const requests = [];
+    const replies = [];
+    await page.route('**/api/membership/confirm', async (route) => {
+      requests.push(route.request().postDataJSON());
+      const status = replies.shift();
+      if (status) await route.fulfill({ json: { ok: status === 201 }, status });
+      else await route.abort('connectionfailed');
+    });
+    const url = `${origin}/join/confirm/`;
+    const button = page.locator('[data-cf-confirm]');
+    const view = (name) => page.locator(`[data-cf-view=${name}]`);
+
+    const response = await page.goto(`${url}#${token}`);
+    assert.match(await response.text(), /<meta name="robots" content="noindex"/);
+    await page.waitForFunction(() => !location.hash);
+    assert.equal(page.url(), url, 'the token leaves the address bar');
+    assert.ok(!(await page.content()).includes(token), 'and is not written to the page');
+    await page.waitForTimeout(300);
+    assert.equal(requests.length, 0, 'opening the page confirms nothing');
+    assert.ok((await button.boundingBox()).height >= 44);
+    await assertFits(page, width, '[data-confirm] *');
+
+    // Failures that may pass keep the button; the token survives them.
+    for (const [reply, message] of [
+      [undefined, 'Connection interrupted'],
+      [503, 'press the button again'],
+      [429, 'wait a minute'],
+    ]) {
+      replies.push(reply);
+      await button.click();
+      await page.waitForFunction(
+        (message) => document.querySelector('[data-cf-status]').textContent.includes(message),
+        message,
+      );
+    }
+    replies.push(201);
+    await button.click();
+    await view('done').waitFor({ state: 'visible' });
+    assert.equal(await view('ready').isVisible(), false);
+    assert.equal(await view('done').locator('.cf-socials a').count(), 3);
+    assert.ok(requests.length === 4 && requests.every((body) => body.token === token));
+    await assertFits(page, width, '[data-confirm] *');
+
+    // A second link in the same tab only changes the fragment.
+    await page.evaluate(() => (location.hash = 'B'.repeat(43)));
+    await view('ready').waitFor({ state: 'visible' });
+    replies.push(400);
+    await button.click();
+    await view('invalid').waitFor({ state: 'visible' });
+    assert.equal(requests.at(-1).token, 'B'.repeat(43));
+    assert.equal(await view('invalid').locator('a[href="/join/"]').isVisible(), true);
+    await assertFits(page, width, '[data-confirm] *');
+
+    // No token at all, and the route missing because the switch is off, read the same.
+    await page.goto(url);
+    await view('invalid').waitFor({ state: 'visible' });
+    await page.goto('about:blank');
+    await page.goto(`${url}#${token}`);
+    replies.push(404);
+    await button.click();
+    await view('invalid').waitFor({ state: 'visible' });
+    assert.deepEqual(errors, []);
+    console.log(`PASS ${width}px: confirm page, retries, used link, missing token`);
+    await page.close();
+  });
 } finally {
   await browser.close();
 }

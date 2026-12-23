@@ -393,6 +393,27 @@ let last = '';
             </FormBlock>
           </div>
 
+          <!-- Shown instead of the welcome when the API asks for the address to be confirmed. -->
+          <div class="jn-panel jn-done" data-jn-sent>
+            <h2 class="t-serif jn-done-title" tabindex="-1" data-jn-sent-title>
+              check your UW email.
+            </h2>
+            <p class="jn-done-lede">
+              We sent an email to <strong class="jn-sent-to" data-jn-sent-to></strong>. Open the
+              link in it to become a member. The link lasts 24 hours.
+            </p>
+            <p class="jn-done-lede">
+              Nothing there? Look in your junk folder, or send it again. We email an address at most
+              three times a day.
+            </p>
+            <div class="jn-sent-actions">
+              <button type="button" class="jn-step-btn" data-jn-resend>send it again</button>
+              <button type="button" class="jn-sent-fix" data-jn-fix-email>
+                wrong address? change it
+              </button>
+            </div>
+          </div>
+
           <!-- The last page, after a successful send. Not a [data-jn-panel]: it has no fields. -->
           <div class="jn-panel jn-done" data-jn-done>
             <h2 class="t-serif jn-done-title" tabindex="-1" data-jn-welcome>welcome in.</h2>
@@ -485,6 +506,10 @@ let last = '';
   const lower = root.querySelector<HTMLElement>('[data-jn-lower]')!;
   const donePanel = root.querySelector<HTMLElement>('[data-jn-done]')!;
   const welcome = root.querySelector<HTMLElement>('[data-jn-welcome]')!;
+  const sentPanel = root.querySelector<HTMLElement>('[data-jn-sent]')!;
+  const sentTitle = root.querySelector<HTMLElement>('[data-jn-sent-title]')!;
+  const resend = root.querySelector<HTMLButtonElement>('[data-jn-resend]')!;
+  const fixEmail = root.querySelector<HTMLButtonElement>('[data-jn-fix-email]')!;
   const controls = root.querySelector<HTMLElement>('[data-jn-controls]')!;
   const stepLabel = root.querySelector<HTMLElement>('[data-jn-step-label]')!;
   const wall = root.querySelector<HTMLElement>('[data-jn-wall]')!;
@@ -538,7 +563,7 @@ let last = '';
   }
   const baseNames = [...members.querySelectorAll('.jn-member')].map((el) => el.textContent!.trim());
 
-  let stage: 'intro' | 'form' | 'done' = 'intro';
+  let stage: 'intro' | 'form' | 'sent' | 'done' = 'intro';
   let step = 0;
 
   // The hero stays put, so only scroll when the top of the form has gone off screen or
@@ -591,7 +616,9 @@ let last = '';
   }
 
   // The page that's showing: the current step, or the welcome page once sent.
-  const current = () => (stage === 'done' ? donePanel : panels[step]);
+  const pages = [...panels, sentPanel, donePanel];
+  const current = () =>
+    stage === 'done' ? donePanel : stage === 'sent' ? sentPanel : panels[step];
 
   // Only the active page is in flow; the track is sized to it so the form grows and
   // shrinks with the page instead of always reserving room for the longest one.
@@ -602,30 +629,33 @@ let last = '';
 
   function render(prevStage: string) {
     const done = stage === 'done';
-    // Drives the form's rise over the CTA and blurb (see `.jn-stage`).
-    root.dataset.stage = stage;
+    const sent = stage === 'sent';
+    // Drives the form's rise over the CTA and blurb (see `.jn-stage`). The email step is still
+    // the form, or going back from it would replay the rise.
+    root.dataset.stage = sent ? 'form' : stage;
     lower.inert = stage !== 'intro';
     form.hidden = stage === 'intro';
-    wall.hidden = stage === 'form';
+    wall.hidden = stage === 'form' || sent;
 
     // Pages behind the current one wait off to the left and the rest to the right, so
     // moving on slides like turning a page, and going back slides the other way.
-    [...panels, donePanel].forEach((p, i) => {
-      const active = p === current();
+    const at = pages.indexOf(current());
+    pages.forEach((p, i) => {
+      const active = i === at;
       p.classList.toggle('is-active', active);
-      p.classList.toggle('is-before', done ? p !== donePanel : i < step);
+      p.classList.toggle('is-before', i < at);
       p.inert = !active;
       p.setAttribute('aria-hidden', String(!active));
     });
     syncHeight();
-    controls.hidden = done;
+    controls.hidden = done || sent;
     back.hidden = step === 0;
     bars.forEach((b, i) => {
       b.style.width = i === step && !done ? '60px' : '20px';
       b.style.background = i <= step || done ? 'var(--cseed-ink)' : 'var(--cseed-mist)';
     });
     nextLabel.textContent = step === 2 ? 'send application' : 'next';
-    stepLabel.textContent = done ? 'all done!' : `step ${step + 1} of 3`;
+    stepLabel.textContent = done ? 'all done!' : sent ? 'almost there' : `step ${step + 1} of 3`;
     verification.hidden = done || step !== 2;
     if (done) submitStatus.hidden = true;
     fitVerification();
@@ -888,10 +918,11 @@ let last = '';
       });
     }
     submitting = true;
-    submitButton.disabled = true;
+    submitButton.disabled = resend.disabled = fixEmail.disabled = true;
     (back as HTMLButtonElement).disabled = true;
     nextLabel.textContent = 'sending...';
-    submitStatus.textContent = 'Saving your membership...';
+    const resending = stage === 'sent';
+    submitStatus.textContent = resending ? 'Sending...' : 'Saving your membership...';
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
@@ -916,6 +947,19 @@ let last = '';
       const result = await response.json();
       if (result.ok !== true)
         throw new Error('Your submission could not be confirmed. Please try again.');
+      if (result.confirmation_required === true) {
+        sentTo.textContent = JSON.parse(pendingSubmission).uw_email;
+        pendingSubmission = null;
+        submitStatus.hidden = !resending;
+        submitStatus.textContent = resending
+          ? 'Done. If a new email arrives, use the link in that one.'
+          : '';
+        if (resending) return;
+        setStage('sent');
+        bringFormIntoView();
+        sentTitle.focus({ preventScroll: true });
+        return;
+      }
       pendingSubmission = null;
       renderWall(submittedName || 'you');
       welcome.textContent = welcomeName ? `welcome in, ${welcomeName}.` : 'welcome in.';
@@ -937,10 +981,25 @@ let last = '';
       token = '';
       if (stage !== 'done' && widget !== undefined) turnstileWindow.turnstile?.reset(widget);
       submitting = false;
-      submitButton.disabled = false;
+      submitButton.disabled = resend.disabled = fixEmail.disabled = false;
       (back as HTMLButtonElement).disabled = false;
       nextLabel.textContent = 'send application';
     }
+  });
+
+  // The answers stay in the form, so both of these can send them again. A resend is a new
+  // request with its own ID: the API ignores quick repeats of the same one.
+  const sentTo = root.querySelector<HTMLElement>('[data-jn-sent-to]')!;
+  resend.addEventListener('click', () => form.requestSubmit());
+  fixEmail.addEventListener('click', () => {
+    pendingSubmission = null;
+    submitStatus.hidden = true;
+    step = 0;
+    setStage('form');
+    bringFormIntoView();
+    // The page has to be showing before anything on it can take focus.
+    const email = form.elements.namedItem('uw') as HTMLInputElement;
+    setTimeout(() => email.focus({ preventScroll: true }), 50);
   });
 
   // Clear a field's error as soon as it's dealt with.
@@ -955,7 +1014,7 @@ let last = '';
   // input appearing, a textarea being dragged taller -- has to re-sit the track.
   if (window.ResizeObserver) {
     const ro = new ResizeObserver(() => syncHeight());
-    [...panels, donePanel].forEach((p) => ro.observe(p));
+    pages.forEach((p) => ro.observe(p));
   }
   window.addEventListener('resize', syncHeight);
 
@@ -1546,6 +1605,32 @@ let last = '';
   }
   .jn-done-lede {
     margin-top: 28px;
+  }
+  .jn-sent-to {
+    font-weight: 500;
+    overflow-wrap: anywhere;
+  }
+  .jn-sent-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 32px;
+    margin-top: 60px;
+  }
+  .jn-sent-fix {
+    appearance: none;
+    border: 0;
+    padding: 12px;
+    background: none;
+    cursor: pointer;
+    font: 400 28px/1.3 var(--font-body);
+    color: var(--cseed-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .jn-sent-fix:disabled {
+    opacity: 0.6;
+    cursor: wait;
   }
   .jn-done-eyebrow {
     margin-top: 100px;

@@ -29,8 +29,9 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | `/buildspace/`      | Cohort program, tracks, and projects                         |
 | `/buildher/`        | Pond-themed program page, community, and mentorship          |
 | `/launchpad/`       | buildHER's yearly six-week cohort                            |
-| `/saturdays/`       | Weekly build sessions, schedule, and event calendar link      |
+| `/saturdays/`       | Weekly build sessions, schedule, and event calendar link     |
 | `/join/`            | Membership application and member wall                       |
+| `/join/confirm/`    | Where the link in a sign-up email lands (unlisted, noindex)  |
 | `/journal/`         | Opinions, talk notes and statements, written in Notion       |
 | `/code-of-conduct/` | Community expectations, also shown in the application        |
 | `/mit-license/`     | The MIT license for the template code                        |
@@ -57,11 +58,11 @@ To connect the application, copy [`.env.example`](.env.example) to `.env` and co
 
 **The journal is written in Notion.** `src/data/journal.ts` reads published entries at build time with `NOTION_TOKEN` and `NOTION_JOURNAL_DATA_SOURCE_ID`, both build-only:
 
-| Variables set | Development and CI     | Production build                                                                 |
-| ------------- | ---------------------- | -------------------------------------------------------------------------------- |
-| Neither       | Labelled sample entries | No entries, no footer link, and a warning in the build log                       |
-| Only one      | Fails                  | Fails                                                                            |
-| Both          | Real entries           | Real entries. If Notion can't be read the build fails and the old site stays up |
+| Variables set | Development and CI      | Production build                                                                |
+| ------------- | ----------------------- | ------------------------------------------------------------------------------- |
+| Neither       | Labelled sample entries | No entries, no footer link, and a warning in the build log                      |
+| Only one      | Fails                   | Fails                                                                           |
+| Both          | Real entries            | Real entries. If Notion can't be read the build fails and the old site stays up |
 
 Images are downloaded and resized during the build. See [docs/journal.md](docs/journal.md) for writing entries and [backend/README.md](backend/README.md#journal) for the Notion setup.
 
@@ -69,20 +70,20 @@ Images are downloaded and resized during the build. See [docs/journal.md](docs/j
 
 Run frontend commands from the repository root:
 
-| Command                | Purpose                                               |
-| ---------------------- | ----------------------------------------------------- |
-| `npm run dev`          | Start the local development server                    |
-| `npm run check`        | Check Astro and TypeScript source                     |
-| `npm run build`        | Generate the static site in `dist/`                   |
-| `npm run preview`      | Preview the completed production build                |
-| `npm run test:journal` | Test the Notion journal source (Node.js 22.18 or newer) |
-| `npm run test:journal-site` | Build the site from a fake Notion, then publish, edit and unpublish |
-| `npm run check:seo`    | Verify the running site at `http://localhost:4321`    |
-| `npm run check:mobile` | Check the running site's layout on phones and tablets |
-| `npm run check:tablet` | Check iPads in Safari/WebKit and Chromium, including rotation |
-| `npm run check:desktop` | Verify the original desktop layout at 1024-1920px and after resizing |
-| `npm run lint`         | Check formatting with Prettier                        |
-| `npm run format`       | Format the project with Prettier                      |
+| Command                     | Purpose                                                              |
+| --------------------------- | -------------------------------------------------------------------- |
+| `npm run dev`               | Start the local development server                                   |
+| `npm run check`             | Check Astro and TypeScript source                                    |
+| `npm run build`             | Generate the static site in `dist/`                                  |
+| `npm run preview`           | Preview the completed production build                               |
+| `npm run test:journal`      | Test the Notion journal source (Node.js 22.18 or newer)              |
+| `npm run test:journal-site` | Build the site from a fake Notion, then publish, edit and unpublish  |
+| `npm run check:seo`         | Verify the running site at `http://localhost:4321`                   |
+| `npm run check:mobile`      | Check the running site's layout on phones and tablets                |
+| `npm run check:tablet`      | Check iPads in Safari/WebKit and Chromium, including rotation        |
+| `npm run check:desktop`     | Verify the original desktop layout at 1024-1920px and after resizing |
+| `npm run lint`              | Check formatting with Prettier                                       |
+| `npm run format`            | Format the project with Prettier                                     |
 
 For SEO and mobile checks, keep the development server running in another terminal. See [docs/seo.md](docs/seo.md) for the checks and deployment checklist.
 
