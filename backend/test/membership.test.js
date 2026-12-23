@@ -741,10 +741,15 @@ test('email check off: same replies as before, no email, no pending row, no conf
   }
 });
 
-test('the shipped configuration has the email check off and holds no key', () => {
+test('the shipped configuration has the email check on and holds no key', async (t) => {
   const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
-  assert.match(config, /"EMAIL_CHECK_ENABLED": "false"/);
   assert.doesNotMatch(config, /"RESEND_API_KEY"\s*:|\bre_[A-Za-z0-9]/);
+  const { env, submit, emails, members } = setupEmailCheck(t);
+  for (const name of ['EMAIL_CHECK_ENABLED', 'EMAIL_FROM'])
+    env[name] = config.match(new RegExp(`"${name}":\\s*"([^"]+)"`))[1];
+  assert.equal((await submit()).status, 202);
+  assert.deepEqual(members(), [0, 0, 0]);
+  assert.equal(emails[0].from, 'cseed <membership@mail.cseed.co>');
 });
 
 test('email check on but misconfigured refuses sign-ups and never adds a member', async (t) => {
