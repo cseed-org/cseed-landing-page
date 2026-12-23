@@ -3,7 +3,6 @@ import PageLayout from '../layouts/PageLayout.astro';
 import Reveal from '../components/core/Reveal.astro';
 import TextLink from '../components/core/TextLink.astro';
 import LilyPhoto from '../components/buildher/LilyPhoto.astro';
-import ProgramButton from '../components/program/ProgramButton.astro';
 import ProgramFacts from '../components/program/ProgramFacts.astro';
 import ProgramHeading from '../components/program/ProgramHeading.astro';
 import ProgramHero from '../components/program/ProgramHero.astro';
@@ -25,10 +24,7 @@ import ProgramSection from '../components/program/ProgramSection.astro';
         ['applications', 'open yearly'],
       ]}
     />
-    <Fragment slot="actions">
-      <ProgramButton href="/join/">join as a member</ProgramButton>
-      <TextLink href="/buildher/" color="currentColor">meet buildHER</TextLink>
-    </Fragment>
+    <TextLink slot="actions" href="/buildher/" color="currentColor">meet buildHER</TextLink>
   </ProgramHero>
 
   <ProgramSection>
