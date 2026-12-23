@@ -120,8 +120,8 @@ const others = entries.filter((entry) => entry.slug !== current.slug).slice(0, 3
     position: relative;
     width: 100%;
   }
-  /* A long headline reaches the lighter part of the photo, so it brings its own shade. */
-  .covered.long .copy::before {
+  /* The text can reach the lighter part of the photo, so it brings its own shade. */
+  .covered .copy::before {
     content: '';
     position: absolute;
     inset: -4rem -2rem -2rem;
@@ -190,6 +190,10 @@ const others = entries.filter((entry) => entry.slug !== current.slug).slice(0, 3
     }
     .long h3 {
       font-size: 1.3rem;
+    }
+    /* Taller tiles: only a long headline gets that high. */
+    .covered:not(.long) .copy::before {
+      content: none;
     }
   }
   @media (min-width: 62.01em) {
