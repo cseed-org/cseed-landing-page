@@ -1,8 +1,11 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
 import Reveal from '../components/core/Reveal.astro';
+import ProgramHeading from '../components/program/ProgramHeading.astro';
+import ProgramSection from '../components/program/ProgramSection.astro';
 import { TEAM } from '../data/community';
 import { loadMemberNames } from '../data/member-names.mjs';
+import { navigation } from '../data/navigation.mjs';
 const memberNames = await loadMemberNames({
   url: import.meta.env.MEMBER_NAMES_EXPORT_URL,
   token: import.meta.env.MEMBER_NAMES_EXPORT_TOKEN,
@@ -11,155 +14,135 @@ const memberNames = await loadMemberNames({
 const ABOUT_STATS = [
   { value: memberNames.length.toLocaleString('en-US'), label: 'members' },
   { value: '300+', label: 'projects' },
-  { value: 'unlimited', label: 'potential' },
+  { value: navigation().footer.programs.length, label: 'programs' },
 ];
 ---
 
-<PageLayout title="cseed | about us" compactFooter responsive>
-  <div class="ab-shrink">
-    <div class="ab-top-space"></div>
-
-    <div class="ab-opener">
-      <div class="ab-stats">
-        {
-          ABOUT_STATS.map((s, i) => (
-            <Reveal delay={i * 120}>
-              <div class="ab-stat">
-                <div class="ab-stat-value">{s.value}</div>
-                <div class="ab-stat-bar" />
-                <div class="t-eyebrow">{s.label}</div>
-              </div>
-            </Reveal>
-          ))
-        }
-      </div>
-      <div class="ab-opener-copy">
-        <Reveal delay={150}>
-          <div class="t-eyebrow">our vision</div>
-          <h1 class="t-serif ab-vision">
-            Inspire engineers, designers, and creators to turn what they care about into reality.
-          </h1>
-        </Reveal>
-        <Reveal delay={300}>
-          <div class="ab-execution">
-            <div class="t-eyebrow">how we make it happen</div>
-            <p>
-              By creating the warmest, most welcoming community of builders at the University of
-              Washington and across Seattle.
+<PageLayout title="cseed | about us" layout="fluid">
+  <ProgramSection class="ab-opener">
+    <div class="ab-opener-copy">
+      <Reveal>
+        <p class="t-eyebrow ab-eyebrow">our vision</p>
+        <h1 class="t-serif ab-vision">
+          Inspire engineers, designers, and creators to turn what they care about into reality.
+        </h1>
+      </Reveal>
+      <Reveal delay={150}>
+        <p class="t-eyebrow ab-eyebrow ab-how">how we make it happen</p>
+        <p class="ab-execution">
+          By creating the warmest, most welcoming community of builders at the University of
+          Washington and across Seattle.
+        </p>
+      </Reveal>
+    </div>
+    <div class="ab-stats">
+      {
+        ABOUT_STATS.map((s, i) => (
+          <Reveal delay={i * 120}>
+            <p class="ab-stat">
+              <span class="ab-stat-value">{s.value}</span>{' '}
+              <span class="ab-stat-label">{s.label}</span>
             </p>
-          </div>
-        </Reveal>
-      </div>
+          </Reveal>
+        ))
+      }
     </div>
+  </ProgramSection>
 
-    <div class="ab-divider">
-      <div class="ab-slogans" aria-label="Build things you imagine. Build things that don't scale.">
-        <span aria-hidden="true">build things you imagine.</span>
-        <span aria-hidden="true">build things that don't scale.</span>
-      </div>
+  <div class="ab-divider">
+    <div
+      class="ab-slogans"
+      role="img"
+      aria-label="Build things you imagine. Build things that don't scale."
+    >
+      <span aria-hidden="true">build things you imagine.</span>
+      <span aria-hidden="true">build things that don't scale.</span>
     </div>
-
-    <section class="ab-team">
-      <div class="ab-section-head">
-        <Reveal><div class="t-eyebrow">the cseed team</div></Reveal>
-        <Reveal delay={120}><h2 class="t-serif">meet the team</h2></Reveal>
-      </div>
-      <div class="ab-wall">
-        {
-          TEAM.map(({ name, photo }, i) => (
-            <Reveal mode="fade" delay={(i % 5) * 80}>
-              <div class="ab-person">
-                <div class="team-photo">
-                  <div class="team-photo-slot">
-                    <img
-                      src={photo}
-                      alt={name}
-                      width="720"
-                      height="900"
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </div>
-                </div>
-                <div class="ab-person-name">{name}</div>
-              </div>
-            </Reveal>
-          ))
-        }
-      </div>
-    </section>
-
-    <div style="height:260px"></div>
   </div>
+
+  <ProgramSection>
+    <ProgramHeading eyebrow="the cseed team">meet the team</ProgramHeading>
+    <ul class="ab-wall">
+      {
+        TEAM.map(({ name, photo }, i) => (
+          <li>
+            <Reveal mode="fade" delay={(i % 5) * 80} class="ab-person">
+              <img
+                src={photo}
+                alt={name}
+                width="720"
+                height="900"
+                loading="lazy"
+                decoding="async"
+              />
+              <p class="ab-person-name">{name}</p>
+            </Reveal>
+          </li>
+        ))
+      }
+    </ul>
+  </ProgramSection>
 </PageLayout>
 
 <style>
-  /* The page renders at 85%, matching the landing page. */
-  .ab-shrink {
-    zoom: 0.85;
-    width: var(--canvas-width);
-    margin-inline: auto;
-  }
-  .ab-top-space {
-    height: 230px;
-  }
-  .ab-opener {
-    padding: 0 100px;
+  /* Clears the fixed nav, then opens with less air than the gap between sections. */
+  :global(.ab-opener.program-section) {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 130px;
-    align-items: start;
+    gap: 3rem clamp(3rem, 7vw, 8rem);
+    padding-top: calc(var(--nav-height) + clamp(2.5rem, 1.5rem + 4vw, 6rem));
   }
+  .ab-eyebrow {
+    margin: 0;
+  }
+  .ab-vision {
+    margin-top: clamp(0.75rem, 0.6rem + 0.6vw, 1.5rem);
+    font-size: clamp(2.25rem, 1.4rem + 2.8vw, 5.25rem) !important;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+  .ab-how {
+    margin-top: clamp(1.75rem, 3vw, 3rem);
+  }
+  .ab-execution {
+    max-width: 34em;
+    margin: 0.75rem 0 0;
+    font: 300 var(--size-lede) / 1.5 var(--font-body);
+    text-wrap: pretty;
+  }
+
+  /* Phones: a ruled row per number. Wider: a column beside the vision. */
   .ab-stats {
-    display: flex;
-    flex-direction: column;
-    gap: 80px;
+    display: grid;
+    align-content: start;
   }
   .ab-stat {
     display: flex;
-    flex-direction: column;
-    gap: 22px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--rule-ink);
   }
   .ab-stat-value {
-    font: 400 150px/0.9 var(--font-display);
+    font: 400 clamp(3rem, 1.6rem + 4.6vw, 7.5rem) / 1.1 var(--font-display);
     letter-spacing: -0.045em;
+    white-space: nowrap;
   }
-  .ab-stat-bar {
-    height: 3px;
-    width: 100%;
-    background: var(--cseed-ink);
+  .ab-stat-label {
+    font: 400 var(--size-small) / 1.4 var(--font-body);
+    letter-spacing: 0.06em;
   }
-  .ab-opener-copy {
-    text-align: left;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    padding-top: 0;
-  }
-  .ab-vision {
-    font-size: 100px;
-    line-height: 1.05;
-    margin-top: 30px;
-    text-wrap: balance;
-  }
-  .ab-execution {
-    margin-top: 44px;
-    max-width: 880px;
-  }
-  .ab-execution p {
-    font: 400 34px/1.45 var(--font-body);
-    margin: 24px 0 0;
-  }
+
   .ab-divider {
-    position: relative;
-    margin: 100px 100px 0;
-    padding: 16px 0;
-    border-block: 1px solid var(--cseed-ink);
+    margin: clamp(3rem, 5vw, 5rem) var(--page-inset) 0;
+    padding: 0.625rem 0;
+    border-block: 1px solid var(--rule-ink);
   }
   .ab-slogans {
     display: grid;
     overflow: hidden;
-    font: italic 400 60px/1.2 var(--font-display);
+    font: italic 400 clamp(1.25rem, 0.9rem + 1.6vw, 3.25rem) / 1.3 var(--font-display);
     text-align: center;
   }
   .ab-slogans span {
@@ -195,155 +178,67 @@ const ABOUT_STATS = [
       grid-area: auto;
     }
   }
-  .ab-team {
-    padding: 120px 100px 0;
-  }
-  .ab-section-head {
-    display: flex;
-    flex-direction: column;
-    gap: 34px;
-    align-items: flex-end;
-    margin-bottom: 80px;
-  }
+
+  /* Phones: one column of names, each beside a small headshot. */
   .ab-wall {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    column-gap: 40px;
-    row-gap: 70px;
+    gap: 0.875rem clamp(1rem, 2vw, 2.25rem);
+    margin: clamp(2rem, 4vw, 4rem) 0 0;
+    padding: 0;
+    list-style: none;
   }
-  .ab-person {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-  }
-  .ab-person-name {
-    font: 400 26px/1.2 var(--font-body);
-    color: var(--cseed-ink);
-  }
-
-  .team-photo {
-    position: relative;
-    display: block;
-    aspect-ratio: 4 / 5;
-    z-index: 1;
-  }
-
-  .team-photo-slot {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
+  .ab-wall :global(.ab-person) {
     display: flex;
     align-items: center;
-    justify-content: center;
+    gap: 1rem;
+  }
+  .ab-wall img {
+    flex: none;
+    width: 5rem;
+    height: auto;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
     background: var(--cseed-mist);
   }
-  .team-photo-slot img {
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    object-fit: cover;
+  .ab-person-name {
+    min-width: 0;
+    margin: 0;
+    font: 400 var(--size-body) / 1.3 var(--font-body);
   }
-  /* ---------- Mobile canvas (780px, phones and tablets) ---------- */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    .ab-shrink {
-      zoom: 1;
-      width: auto;
-    }
-    .ab-top-space {
-      height: 170px;
-    }
-    .ab-opener {
-      padding: 0 40px;
-      display: flex;
-      flex-direction: column;
-      gap: 72px;
+
+  @media (min-width: 48em) {
+    :global(.ab-opener.program-section) {
+      grid-template-columns: minmax(12rem, 1fr) minmax(0, 2.6fr);
     }
     .ab-opener-copy {
-      order: -1;
-      text-align: left;
-      align-items: flex-start;
-      padding-top: 0;
+      order: 1;
     }
-    .ab-opener-copy h1 {
-      font-size: 76px;
-    }
-
     .ab-stats {
-      align-self: stretch;
-      gap: 64px;
+      gap: clamp(1.25rem, 2.5vw, 3rem);
+    }
+    .ab-stat {
+      flex-direction: column;
+      gap: 0.75rem;
+      padding: 0;
+      border: 0;
     }
     .ab-stat-value {
-      font-size: 120px;
+      align-self: stretch;
+      /* The old-style numerals hang below the baseline. */
+      padding-bottom: 0.12em;
+      border-bottom: 1px solid var(--rule-ink);
     }
-    .ab-divider {
-      margin: 80px 40px 0;
-      padding-block: 14px;
-    }
-    .ab-slogans {
-      font-size: 40px;
-    }
-    .ab-execution p {
-      font-size: 32px;
-    }
-    .ab-team {
-      padding: 90px 40px 0;
-    }
-    .ab-section-head {
-      align-items: flex-start;
-      margin-bottom: 80px;
-    }
-    /* One column of names, each row a small headshot beside the name. */
     .ab-wall {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 28px;
+      grid-template-columns: repeat(auto-fill, minmax(max(9.5rem, 17%), 1fr));
+      row-gap: clamp(2rem, 3vw, 3.5rem);
     }
-    .ab-person {
-      flex-direction: row;
-      align-items: center;
-      gap: 32px;
+    .ab-wall :global(.ab-person) {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.75rem;
     }
-    .team-photo {
-      flex: none;
-      width: 160px;
-    }
-    .ab-person-name {
-      font-size: 34px;
-    }
-  }
-
-  /* Compact landscape tablet composition; desktop and portrait styles stay separate. */
-  @media (hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape) {
-    :global(html[data-responsive]) .ab-opener {
-      display: grid;
-      grid-template-columns: max-content minmax(0, 1fr);
-      gap: 80px;
-    }
-    :global(html[data-responsive]) .ab-opener-copy {
-      order: 0;
-    }
-    :global(html[data-responsive]) .ab-wall {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 44px;
-    }
-    :global(html[data-responsive]) .team-photo {
-      width: 120px;
-    }
-    :global(html[data-responsive]) .ab-person-name {
-      font-size: 28px;
-    }
-  }
-  /* Keep tablet type readable at either canvas scale without changing phones or PCs. */
-  @media (hover: none) and (pointer: coarse) and (min-width: 768px) and (max-width: 1400px) and (min-height: 600px) {
-    :global(html[data-responsive]) .ab-stat-value {
-      font-size: calc(64px / var(--page-zoom, 1));
-      line-height: 1.1;
-      white-space: nowrap;
-    }
-    :global(html[data-responsive]) .ab-opener-copy h1 {
-      font-size: calc(64px / var(--page-zoom, 1));
-    }
-    :global(html[data-responsive]) .ab-execution p {
-      font-size: calc(24px / var(--page-zoom, 1));
+    .ab-wall img {
+      width: 100%;
     }
   }
 </style>

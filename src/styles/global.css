@@ -109,6 +109,8 @@ html[data-layout='fluid'] .t-serif {
 }
 html[data-layout='fluid'] .t-eyebrow {
   font-size: var(--size-small);
+  letter-spacing: 0.06em;
+  text-transform: none;
 }
 
 /* Rule draw-in, matching the design system's `Rule animate` prop. */

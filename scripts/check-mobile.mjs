@@ -364,9 +364,6 @@ function measure() {
     ),
     canvasWidth: parseFloat(style.getPropertyValue('--canvas-width')),
     canvasRendered: canvas?.width,
-    programCopyPosition: document.querySelector('.program-copy')
-      ? getComputedStyle(document.querySelector('.program-copy')).position
-      : null,
     scrollWidth: document.scrollingElement.scrollWidth,
     panned,
     clipped,
@@ -414,9 +411,6 @@ function expectations({ device: d, variant }, m) {
   }
   if (m.layout !== 'fluid' && m.canvasWidth !== expectedCanvas)
     failures.push(`canvas: ${d.kind} expected ${expectedCanvas}px, got ${m.canvasWidth}px`);
-  const expectedPosition = expectedCanvas === 2083 ? 'absolute' : 'relative';
-  if (m.programCopyPosition && m.programCopyPosition !== expectedPosition)
-    failures.push(`programs: expected ${expectedPosition} placement, got ${m.programCopyPosition}`);
   if (m.canvasRendered !== undefined && Math.abs(m.canvasRendered - m.width) > 1)
     failures.push(
       `fit: the canvas renders ${Math.round(m.canvasRendered)}px wide on a ${m.width}px screen`,

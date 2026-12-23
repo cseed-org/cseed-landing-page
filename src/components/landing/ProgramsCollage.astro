@@ -1,171 +1,175 @@
 ---
 import Reveal from '../core/Reveal.astro';
 import TextLink from '../core/TextLink.astro';
+import ProgramHeading from '../program/ProgramHeading.astro';
+import ProgramSection from '../program/ProgramSection.astro';
 import Polaroid from './Polaroid.astro';
 
-/*
- * "a place for your next what if." -- the programs collage: polaroid-framed
- * photos, zigzag rows, three programs. Built to the source's
- * 2083px canvas with its exact absolute positions.
- */
+/* The four programs as a zigzag of polaroids. The eyebrow below counts them. */
 const programs = [
   {
-    n: '01',
-    eyebrow: 'the six-week cohort',
     name: 'buildspace',
-    blurb: 'Make progress on that idea you keep\nthinking about, with a community\nbuilding alongside you.',
+    blurb:
+      'Make progress on that idea you keep thinking about, with a community building alongside you.',
     link: 'find your cohort',
     href: '/buildspace/',
-    photo: { slot: 'lp-buildspace', w: 920, h: 590, rotate: -1.2, position: 'center', style: 'left:130px; top:555px', src: '/images/buildspace.webp', alt: 'The buildspace cohort making the c hand sign together' },
-    copy: 'left:1150px; top:610px',
+    photos: [
+      {
+        ratio: '920 / 590',
+        rotate: -1.2,
+        src: '/images/buildspace.webp',
+        alt: 'The buildspace cohort making the c hand sign together',
+      },
+    ],
   },
   {
-    n: '02',
-    eyebrow: 'grow together',
-    name: 'buildher',
-    blurb: 'A welcoming community for women\nand non-binary people exploring STEM.',
-    link: 'meet buildher',
+    name: 'buildHER',
+    blurb: 'A welcoming community for women and non-binary people exploring STEM.',
+    link: 'meet buildHER',
     href: '/buildher/',
-    photo: null,
-    copy: 'left:110px; top:1375px',
+    photos: [
+      {
+        ratio: '740 / 560',
+        rotate: -1.5,
+        src: '/images/buildher-wide.webp',
+        alt: 'buildHER members making pipe-cleaner crafts at a workshop table',
+      },
+      {
+        ratio: '290 / 440',
+        rotate: 2.2,
+        src: '/images/buildher-tall-juicebox.webp',
+        alt: 'A buildHER member smiling while presenting her Juicebox project',
+      },
+    ],
   },
   {
-    n: '03',
-    eyebrow: 'come hang out',
+    name: 'launchpad',
+    blurb:
+      'buildHER’s six-week winter cohort for women and non-binary builders, for personal projects and startups.',
+    link: 'see launchpad',
+    href: '/launchpad/',
+    photos: [
+      {
+        ratio: '3 / 2',
+        rotate: 1.4,
+        src: '/images/buildher/launchpad5.webp',
+        alt: 'Two builders smiling over a laptop at launchpad cohort 0',
+      },
+    ],
+  },
+  {
     name: 'saturdays',
-    blurb: 'Bring a project, a question, or just\nyourself. A weekly space to make\nthings and meet people.',
+    blurb:
+      'Bring a project, a question, or just yourself. A weekly space to make things and meet people.',
     link: 'come to a saturday',
     href: '/saturdays/',
-    photo: {
-      slot: 'lp-saturdays',
-      w: 1100,
-      h: 530,
-      rotate: -1.6,
-      position: 'center',
-      style: 'left:80px; top:1900px',
-      src: '/images/saturdays.webp',
-      alt: 'Three cseed members making the c hand sign at a Saturday session',
-    },
-    copy: 'left:1260px; top:1985px',
+    photos: [
+      {
+        ratio: '3 / 2',
+        rotate: -1.6,
+        src: '/images/saturdays/photos/yesss.jpg',
+        alt: 'Two members laughing over their laptops at a saturdays session',
+      },
+    ],
   },
 ];
 ---
 
-<div class="programs-collage" id="programs">
+<ProgramSection id="programs">
   <div class="programs-intro">
-    <div class="programs-intro-heading">
-      <Reveal>
-        <h2 class="programs-title">a place for your<br />next what if.</h2>
-      </Reveal>
-      <svg class="highlight-stroke" data-draw width="470" height="36" viewBox="0 0 500 44" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M6 30 C 120 18, 300 10, 494 8" stroke="#F5E530" stroke-width="13" stroke-linecap="round" fill="none" pathLength="1" class="highlight-stroke-a" />
-        <path d="M40 40 C 170 30, 330 24, 470 22" stroke="#F5E530" stroke-width="7" stroke-linecap="round" fill="none" opacity=".75" pathLength="1" class="highlight-stroke-b" />
-      </svg>
-    </div>
-    <Reveal delay={150} style="align-self:stretch; display:flex; align-items:flex-end">
-      <div class="programs-intro-rule"></div>
-    </Reveal>
+    <ProgramHeading eyebrow="four ways to make yourself at home">
+      a place for your<br />next <span class="programs-mark"
+        >what if.<svg
+          class="highlight-stroke"
+          data-draw
+          viewBox="0 0 500 44"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          ><path
+            d="M6 30 C 120 18, 300 10, 494 8"
+            stroke="#F5E530"
+            stroke-width="13"
+            stroke-linecap="round"
+            fill="none"
+            pathLength="1"
+            class="highlight-stroke-a"></path><path
+            d="M40 40 C 170 30, 330 24, 470 22"
+            stroke="#F5E530"
+            stroke-width="7"
+            stroke-linecap="round"
+            fill="none"
+            opacity=".75"
+            pathLength="1"
+            class="highlight-stroke-b"></path></svg
+        ></span
+      >
+    </ProgramHeading>
     <Reveal delay={200}>
-      <p class="programs-lede">{'We bring curious people together\nto build, design, and try something new.\nAll experience levels welcome.'}</p>
-    </Reveal>
-    <Reveal delay={300} style="grid-column:1 / -1; margin-top:56px">
-      <div class="programs-eyebrow">three ways to make yourself at home</div>
+      <p class="programs-lede">
+        We bring curious people together to build, design, and try something new. All experience
+        levels welcome.
+      </p>
     </Reveal>
   </div>
 
-  {
-    programs.map((p) => (
-      <>
-        {p.photo && (
-          <Reveal mode="fade" class={`program-photo program-photo--${p.name}`} style={`position:absolute; ${p.photo.style}`}>
-            <Polaroid photoId={p.photo.slot} w={p.photo.w} h={p.photo.h} rotate={p.photo.rotate} position={p.photo.position} src={p.photo.src} alt={p.photo.alt} />
+  <ol class="programs">
+    {
+      programs.map((p, i) => (
+        <li class="program" id={p.name.toLowerCase()}>
+          <Reveal
+            mode="fade"
+            class:list={['program-photo', p.photos.length > 1 && 'program-photo--pair']}
+          >
+            {p.photos.map((photo) => (
+              <Polaroid {...photo} />
+            ))}
           </Reveal>
-        )}
-        <div class={`program-copy program-copy--${p.name}`} style={`position:absolute; ${p.copy}`} id={p.name}>
-          <Reveal>
-            <div class="program-eyebrow">{p.n}</div>
-          </Reveal>
-          <Reveal delay={120}>
-            <h3 class="program-name">{p.name}</h3>
-          </Reveal>
-          <Reveal delay={240}>
-            <p class="program-blurb">{p.blurb}</p>
-          </Reveal>
-          <Reveal delay={360}>
-            <div class="program-link">
-              <TextLink href={p.href} arrowLength={22} style="font:400 26px/1 var(--font-body); gap:12px">
+          <div class="program-copy">
+            <Reveal>
+              <p class="program-number">{String(i + 1).padStart(2, '0')}</p>
+              <h3 class="program-name">{p.name}</h3>
+            </Reveal>
+            <Reveal delay={120}>
+              <p class="program-blurb">{p.blurb}</p>
+              <TextLink href={p.href} arrowLength={22}>
                 {p.link}
               </TextLink>
-            </div>
-          </Reveal>
-        </div>
-      </>
-    ))
-  }
-
-  <Reveal mode="fade" class="program-photo program-photo--buildher" style="position:absolute; left:965px; top:1225px">
-    <Polaroid
-      photoId="lp-buildher-wide"
-      w={740}
-      h={560}
-      rotate={-1.5}
-      position="center"
-      src="/images/buildher-wide.webp"
-      alt="buildher members making pipe-cleaner crafts at a workshop table"
-    />
-  </Reveal>
-  <Reveal mode="fade" delay={180} class="program-photo program-photo--buildher-tall" style="position:absolute; left:1680px; top:1375px; z-index:2">
-    <Polaroid
-      photoId="lp-buildher-tall"
-      w={290}
-      h={440}
-      rotate={2.2}
-      position="center"
-      z={2}
-      src="/images/buildher-tall-juicebox.webp"
-      alt="A buildher member smiling while presenting her Juicebox project"
-    />
-  </Reveal>
-</div>
+            </Reveal>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+</ProgramSection>
 
 <style>
-  .programs-collage {
-    position: relative;
-    width: var(--canvas-width);
-    height: 2560px;
-  }
   .programs-intro {
-    position: absolute;
-    left: 100px;
-    top: 40px;
-    width: 1883px;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    column-gap: 80px;
-    align-items: end;
+    gap: 1.5rem 4rem;
   }
-  .programs-intro-heading {
+  .programs-mark {
     position: relative;
-  }
-  .programs-title {
-    margin: 0;
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
-    font-size: 150px;
-    line-height: 0.95;
-    letter-spacing: -0.045em;
-    color: var(--cseed-ink);
+    display: inline-block;
+    /* The stroke goes behind the letters but stays above the page. */
+    isolation: isolate;
   }
   .highlight-stroke {
     position: absolute;
-    left: 340px;
-    top: 276px;
+    left: -4%;
+    bottom: -0.14em;
+    z-index: -1;
+    width: 116%;
+    height: 0.24em;
+    max-width: none;
     overflow: visible;
   }
   .highlight-stroke path {
     stroke-dasharray: 1;
     stroke-dashoffset: 1;
     transition: stroke-dashoffset 1100ms var(--ease-soft);
+  }
+  .highlight-stroke.is-shown path {
+    stroke-dashoffset: 0;
   }
   .highlight-stroke.is-shown .highlight-stroke-a {
     transition-delay: 500ms;
@@ -174,213 +178,69 @@ const programs = [
     transition-delay: 900ms;
     transition-duration: 900ms;
   }
-  .highlight-stroke.is-shown path {
-    stroke-dashoffset: 0;
-  }
-  .programs-intro-rule {
-    width: 1px;
-    height: 250px;
-    background: var(--cseed-ink);
-    margin-bottom: 14px;
-  }
   .programs-lede {
+    max-width: 34em;
     margin: 0;
-    padding-bottom: 14px;
-    font-family: var(--font-body);
-    font-weight: 300;
-    font-size: 34px;
-    line-height: 1.5;
-    color: var(--cseed-ink);
-    white-space: pre-line;
-  }
-  .programs-eyebrow {
-    padding-left: 6px;
-    font: 400 18px/1 var(--font-body);
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--cseed-ink);
+    font: 300 var(--size-lede) / 1.5 var(--font-body);
+    text-wrap: pretty;
   }
 
-  .program-eyebrow {
-    font: 400 18px/1 var(--font-body);
-    letter-spacing: 0.22em;
-    text-transform: uppercase;
-    color: var(--cseed-ink);
+  .programs {
+    display: grid;
+    gap: clamp(3.5rem, 2rem + 5vw, 7rem);
+    margin: clamp(3rem, 6vw, 6rem) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .program {
+    display: grid;
+    align-items: center;
+    gap: 2rem clamp(2rem, 5vw, 6rem);
+  }
+  /* The second photo overlaps the first one's corner. */
+  .programs :global(.program-photo--pair) {
+    position: relative;
+    padding: 0 17% 1.5rem 0;
+  }
+  .programs :global(.program-photo--pair > :last-child) {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: 33%;
+  }
+  .program-number {
+    margin: 0;
+    font: 400 var(--size-small) / 1 var(--font-body);
+    letter-spacing: 0.06em;
   }
   .program-name {
-    margin: 26px 0 0;
-    font-family: var(--font-display);
-    font-weight: var(--weight-display);
-    font-size: 118px;
-    line-height: 0.95;
+    margin: 0.75rem 0 0;
+    font: var(--weight-display) clamp(2rem, 1.3rem + 2.8vw, 4.75rem) / 1 var(--font-display);
     letter-spacing: -0.045em;
-    color: var(--cseed-ink);
   }
   .program-blurb {
-    margin: 32px 0 0;
-    width: 560px;
-    font: 300 27px/1.5 var(--font-body);
-    color: var(--cseed-ink);
-    white-space: pre-line;
+    max-width: 24em;
+    margin: clamp(0.75rem, 1.4vw, 1.5rem) 0 0.75rem;
+    font: 300 var(--size-body) / 1.5 var(--font-body);
+    text-wrap: pretty;
   }
-  .program-link {
-    margin-top: 34px;
-  }
-
-  /* Mobile canvas (responsive pages only): the absolute collage becomes one
-     column -- intro, then each program's photo(s) followed by its copy. */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    :global(html[data-responsive]) .programs-collage {
-      height: auto;
-      display: flex;
-      flex-direction: column;
-      padding: 0 40px;
-    }
-    :global(html[data-responsive]) .programs-collage > :global(*) {
-      position: relative !important;
-      left: auto !important;
-      top: auto !important;
-    }
-    :global(html[data-responsive]) .programs-intro {
-      width: auto;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 36px;
-    }
-    :global(html[data-responsive]) .programs-title {
-      font-size: 104px;
-    }
-    :global(html[data-responsive]) .highlight-stroke {
-      left: 236px;
-      top: 188px;
-      width: 330px;
-      height: 26px;
-    }
-    :global(html[data-responsive]) .programs-intro-rule {
-      display: none;
-    }
-    :global(html[data-responsive]) .programs-lede {
-      font-size: 30px;
-      white-space: normal;
-    }
-    :global(html[data-responsive]) .programs-eyebrow,
-    :global(html[data-responsive]) .program-eyebrow {
-      font-size: 24px;
-    }
-
-    :global(html[data-responsive]) :global(.program-photo) {
-      margin-top: 90px;
-    }
-    :global(html[data-responsive]) :global(.program-photo) :global(.polaroid-photo) {
-      width: 100% !important;
-      height: auto !important;
-    }
-    :global(html[data-responsive]) .program-copy {
-      margin-top: 56px;
-    }
-    :global(html[data-responsive]) :global(.program-photo--buildspace) {
-      order: 1;
-    }
-    :global(html[data-responsive]) .program-copy--buildspace {
-      order: 2;
-    }
-    :global(html[data-responsive]) :global(.program-photo--buildher) {
-      order: 3;
-      width: 78%;
-    }
-    :global(html[data-responsive]) :global(.program-photo--buildher-tall) {
-      order: 4;
-      width: 34%;
-      align-self: flex-end;
-      margin-top: -300px;
-    }
-    :global(html[data-responsive]) .program-copy--buildher {
-      order: 5;
-    }
-    :global(html[data-responsive]) :global(.program-photo--saturdays) {
-      order: 6;
-    }
-    :global(html[data-responsive]) .program-copy--saturdays {
-      order: 7;
-    }
-    :global(html[data-responsive]) .program-name {
-      font-size: 96px;
-    }
-    :global(html[data-responsive]) .program-blurb {
-      width: auto;
-      font-size: 29px;
-      white-space: normal;
-    }
-    /* The link's size is set inline on the TextLink, hence !important. */
-    :global(html[data-responsive]) .program-link :global(.text-link) {
-      font-size: 30px !important;
-    }
+  .program-copy :global(.text-link) {
+    min-height: 2.75rem;
   }
 
-  /* Compact landscape tablet composition; desktop and portrait styles stay separate. */
-  @media (hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape) {
-    :global(html[data-responsive]) .programs-collage {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      grid-template-areas: 'intro intro' 'space-photo space-copy' 'her-copy her-photo' 'sat-photo sat-copy';
-      gap: 100px 64px;
-      align-items: center;
-    }
-    :global(html[data-responsive]) .programs-collage > :global(*) {
-      min-width: 0;
-    }
-    :global(html[data-responsive]) .programs-intro {
-      grid-area: intro;
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 28px 64px;
+  @media (min-width: 48em) {
+    .programs-intro {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
       align-items: end;
     }
-    :global(html[data-responsive]) .programs-intro > :global(.reveal:nth-child(2)) {
-      display: none !important;
+    .program {
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
     }
-    :global(html[data-responsive]) .programs-lede {
-      font-size: 26px;
+    .program:nth-child(even) {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
     }
-    :global(html[data-responsive]) .program-copy {
-      margin-top: 0;
-    }
-    :global(html[data-responsive]) :global(.program-photo) {
-      margin-top: 0;
-      width: 100%;
-    }
-    :global(html[data-responsive]) :global(.program-photo--buildspace) {
-      grid-area: space-photo;
-    }
-    :global(html[data-responsive]) .program-copy--buildspace {
-      grid-area: space-copy;
-    }
-    :global(html[data-responsive]) :global(.program-photo--buildher) {
-      grid-area: her-photo;
-      width: 85%;
-    }
-    :global(html[data-responsive]) :global(.program-photo--buildher-tall) {
-      grid-area: her-photo;
-      width: 35%;
-      margin-top: 0;
-      align-self: end;
-      justify-self: end;
-    }
-    :global(html[data-responsive]) .program-copy--buildher {
-      grid-area: her-copy;
-    }
-    :global(html[data-responsive]) :global(.program-photo--saturdays) {
-      grid-area: sat-photo;
-    }
-    :global(html[data-responsive]) .program-copy--saturdays {
-      grid-area: sat-copy;
-    }
-    :global(html[data-responsive]) .program-name {
-      font-size: 80px;
-    }
-    :global(html[data-responsive]) .program-blurb {
-      font-size: 26px;
+    .program:nth-child(even) :global(.program-photo) {
+      order: 1;
     }
   }
 </style>

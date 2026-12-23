@@ -50,42 +50,6 @@ const { title, description, layout = 'canvas', responsive = false } = Astro.prop
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update);
   }
-
-  /* Fluid pages reflow when the width changes (full screen, rotation), which would move the
-     page under the reader. Remember the text just below the nav and put it back there. */
-  if (nav && document.documentElement.dataset.layout === 'fluid') {
-    const blocks = [...document.querySelectorAll('main :is(h1, h2, h3, p)')];
-    let width = window.innerWidth;
-    let anchor: Element | undefined;
-    let offset = 0;
-    const remember = () => {
-      if (window.innerWidth !== width) return; // scrolled by the resize, not the reader
-      const line = nav.offsetHeight;
-      let nearest = Infinity;
-      anchor = undefined;
-      if (window.scrollY < 1) return;
-      for (const block of blocks) {
-        const { top } = block.getBoundingClientRect();
-        if (Math.abs(top - line) >= nearest) continue;
-        nearest = Math.abs(top - line);
-        anchor = block;
-        offset = top;
-      }
-    };
-    const restore = () => {
-      if (anchor) window.scrollBy(0, anchor.getBoundingClientRect().top - offset);
-    };
-    window.addEventListener('scroll', remember, { passive: true });
-    window.addEventListener('resize', () => {
-      if (window.innerWidth === width) return;
-      restore();
-      // Again once the browser's own scroll adjustment is done.
-      requestAnimationFrame(() => {
-        restore();
-        width = window.innerWidth;
-      });
-    });
-  }
 </script>
 
 <style>

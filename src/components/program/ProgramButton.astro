@@ -1,12 +1,19 @@
 ---
-/* The one button for program pages: a page's main action. Lesser links use TextLink. */
+/* The one button for fluid pages: a page's main action. Lesser links use TextLink. */
 interface Props {
   href: string;
+  /** Open in a new tab (for links off the site). */
+  external?: boolean;
 }
-const { href } = Astro.props;
+const { href, external = false } = Astro.props;
 ---
 
-<a class="program-button" href={href}><slot /></a>
+<a
+  class="program-button"
+  href={href}
+  target={external ? '_blank' : undefined}
+  rel={external ? 'noopener noreferrer' : undefined}><slot /></a
+>
 
 <style>
   .program-button {

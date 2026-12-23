@@ -3,6 +3,9 @@
 // Discord invite link; links to it hide if this is emptied.
 export const DISCORD_URL = 'https://discord.gg/mRZ3v7XE5k';
 
+/** The event calendar. */
+export const EVENTS_URL = 'https://luma.com/uwcseed';
+
 export type SocialIconName = 'instagram' | 'linkedin' | 'discord';
 
 interface Social {
