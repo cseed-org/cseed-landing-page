@@ -29,6 +29,19 @@ test('the journal is linked only from the footer, and only once it has entries',
   assert.ok(!hrefs(navigation(now).footer.cseed).includes('/journal/'));
 });
 
+test('every program is in the footer, and all but launchpad are in the nav', () => {
+  const { links, footer } = navigation();
+  const programs = ['/buildspace/', '/buildher/', '/launchpad/', '/saturdays/'];
+  assert.deepEqual(
+    footer.programs.map((link) => link.href),
+    programs,
+  );
+  assert.deepEqual(
+    links.map((link) => link.href),
+    [...programs.filter((href) => href !== '/launchpad/'), '/about-us/', '/join/'],
+  );
+});
+
 test('labels are lowercase except buildHER', () => {
   const { links, footer } = navigation(new Date(), { journal: true });
   for (const { label } of [...links, ...footer.programs, ...footer.cseed]) {

@@ -4,11 +4,11 @@
 // build after this date moves the link to the footer.
 export const GIVING_MONTH_ENDS = '2027-03-31';
 
-// Adding a program here puts it in both the nav and the footer.
+// Every program is in the footer; `nav: false` keeps one out of the nav.
 const PROGRAMS = [
   { label: 'buildspace', href: '/buildspace/' },
   { label: 'buildHER', href: '/buildher/' },
-  { label: 'launchpad', href: '/launchpad/' },
+  { label: 'launchpad', href: '/launchpad/', nav: false },
   { label: 'saturdays', href: '/saturdays/' },
 ];
 const ABOUT = { label: 'about us', href: '/about-us/' };
@@ -26,7 +26,7 @@ export function isGivingMonth(now = new Date()) {
 export function navigation(now = new Date(), { journal = false } = {}) {
   const giving = isGivingMonth(now);
   return {
-    links: [...PROGRAMS, ABOUT, JOIN],
+    links: [...PROGRAMS.filter(({ nav = true }) => nav), ABOUT, JOIN],
     /** The highlighted last item of the nav, or null once giving month is over. */
     highlight: giving ? GIVING_MONTH : null,
     footer: {

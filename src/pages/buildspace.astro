@@ -4,7 +4,6 @@ import Reveal from '../components/core/Reveal.astro';
 import Rule from '../components/core/Rule.astro';
 import TextLink from '../components/core/TextLink.astro';
 import Galaxy from '../components/buildspace/Galaxy.astro';
-import ProgramButton from '../components/program/ProgramButton.astro';
 import ProgramFacts from '../components/program/ProgramFacts.astro';
 import ProgramHeading from '../components/program/ProgramHeading.astro';
 import ProgramHero from '../components/program/ProgramHero.astro';
@@ -114,12 +113,14 @@ const tracks = [
         ['next cohort', 'dates coming soon'],
       ]}
     />
-    <Fragment slot="actions">
-      <ProgramButton href="/join/">join as a member</ProgramButton>
-      <TextLink href="https://www.instagram.com/cseeduw/" external color="currentColor">
-        follow @cseeduw on instagram
-      </TextLink>
-    </Fragment>
+    <TextLink
+      slot="actions"
+      href="https://www.instagram.com/cseeduw/"
+      external
+      color="currentColor"
+    >
+      follow @cseeduw on instagram
+    </TextLink>
   </ProgramHero>
 
   <ProgramSection>
