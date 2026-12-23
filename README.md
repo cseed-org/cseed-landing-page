@@ -28,7 +28,7 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | `/about-us/`        | Mission, community stats, and team                           |
 | `/buildspace/`      | Cohort program, tracks, and projects                         |
 | `/buildher/`        | Pond-themed program page, community, and mentorship          |
-| `/saturdays/`       | Weekly build sessions, event calendar link, and FAQ          |
+| `/saturdays/`       | Weekly build sessions, schedule, and event calendar link      |
 | `/join/`            | Membership application and member wall                       |
 | `/code-of-conduct/` | Community expectations, also shown in the application        |
 | `/mit-license/`     | The MIT license for the template code                        |

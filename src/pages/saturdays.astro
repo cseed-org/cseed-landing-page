@@ -1,215 +1,1824 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
-import Reveal from '../components/core/Reveal.astro';
 
-const faq: { q: string; a: string; link?: { label: string; href: string } }[] = [
-  { q: 'do i need to sign up?', a: 'Check the event on Luma.' },
-  { q: 'what should i bring?', a: 'A laptop and whatever you are working on.' },
-  { q: 'do i need a project?', a: 'No. Come figure one out with us.' },
-  { q: 'do i need to be a member?', a: "Yes! It's super easy:", link: { label: 'join here', href: '/join/' } },
+/*
+ * saturdays -- built from the "Saturdays website mockup playground" design canvas
+ * (artboards "Home page" and "Home page, night"). The page is authored on the design's
+ * own 1280px board and zoomed to fill the site canvas (see .sat below).
+ *
+ * Day or night follows the sun in Seattle: the inline script in the page sets
+ * html[data-sat-time] before the first paint, and checks again every minute.
+ * Add ?time=day or ?time=night to the URL to preview either one.
+ */
+
+const IMG = '/images/saturdays';
+
+// Deterministic scatter for fireflies and stars, so builds don't churn.
+function scatter(
+  seed: number,
+  n: number,
+  box: [number, number, number, number],
+  r: [number, number],
+) {
+  let s = seed;
+  const rand = () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  return Array.from({ length: n }, () => ({
+    cx: Math.round(box[0] + rand() * (box[2] - box[0])),
+    cy: Math.round(box[1] + rand() * (box[3] - box[1])),
+    r: +(r[0] + rand() * (r[1] - r[0])).toFixed(1),
+    delay: -(rand() * 7).toFixed(1),
+  }));
+}
+const dayGlow = ['#fff', '#ffe9f3', '#ffd23f'];
+const nightGlow = ['#ffe98a', '#fff3b8', '#dfff9a'];
+
+const heroDayFlies = [
+  ...scatter(7, 8, [0, 640, 380, 880], [1.9, 3.5]),
+  ...scatter(11, 8, [900, 600, 1260, 880], [1.9, 3.5]),
 ];
+const heroNightFlies = [
+  ...scatter(13, 20, [0, 640, 380, 880], [1.8, 3.6]),
+  ...scatter(17, 20, [900, 600, 1280, 880], [1.8, 3.6]),
+];
+const stars = scatter(19, 16, [30, 25, 1260, 330], [1.4, 2.6]);
+const trailFlies = scatter(23, 16, [40, 480, 1240, 1030], [1.9, 3.6]);
+const trailNightFlies = scatter(29, 44, [20, 480, 1260, 1030], [1.9, 3.6]);
+const footerFlies = scatter(31, 26, [40, 620, 1200, 880], [1.8, 3.6]);
+
+const lanterns = [
+  { x: 120, y: 215, s: 1.15 },
+  { x: 212, y: 120, s: 0.8 },
+  { x: 330, y: 470, s: 0.62 },
+  { x: 402, y: 430, s: 0.45 },
+  { x: 905, y: 452, s: 0.6 },
+  { x: 985, y: 500, s: 0.42 },
+  { x: 1064, y: 330, s: 0.85 },
+  { x: 1188, y: 276, s: 0.6 },
+];
+
+// The hero headline: each letter swaps to a hand-drawn doodle on hover or focus.
+type Letter = {
+  ch: string;
+  img?: string;
+  h: number;
+  low?: boolean;
+  svg?: { box: string; d: string };
+};
+const letters: Letter[] = [
+  { ch: 's', img: 's', h: 150 },
+  { ch: 'a', img: 'a', h: 128 },
+  { ch: 't', img: 't', h: 168 },
+  {
+    ch: 'u',
+    h: 112,
+    svg: { box: '0 0 80 100', d: 'M14 12C8 60 10 90 38 90S66 62 66 14M66 50C64 72 66 84 74 92' },
+  },
+  {
+    ch: 'r',
+    h: 112,
+    svg: { box: '0 0 70 100', d: 'M16 12C20 40 14 70 18 92M18 44C28 18 48 8 64 22' },
+  },
+  {
+    ch: 'd',
+    h: 165,
+    svg: {
+      box: '0 0 90 150',
+      d: 'M68 8C72 60 64 110 74 142M68 84C50 60 10 72 12 108S48 154 68 122',
+    },
+  },
+  { ch: 'a', img: 'a', h: 128 },
+  {
+    ch: 'y',
+    h: 150,
+    low: true,
+    svg: {
+      box: '0 0 80 130',
+      d: 'M10 10C8 40 18 62 40 62S66 40 70 8M70 8C68 60 70 126 40 122S14 100 22 94',
+    },
+  },
+  { ch: 's', img: 's', h: 120 },
+];
+
+const marquee = Array.from({ length: 12 }, () => 'open ✿ collaborative ✿ serendipitous ✿');
+
+const pillars = [
+  {
+    mark: '✿',
+    title: 'open',
+    body: 'Foundations, a 5,000 sq ft space in Capitol Hill, open to people from all walks who like to build. UW students and the greater Seattle builder community, side by side.',
+    tilt: -2,
+    tape: -6,
+  },
+  {
+    mark: '✌︎',
+    title: 'collaborative',
+    body: 'Come in, sit down, yap around, work on your passion project. No crazy amounts of structure. Officers build too.',
+    tilt: 1.5,
+    tape: 4.5,
+  },
+  {
+    mark: '★',
+    title: 'serendipitous',
+    body: 'Good things found by chance. Move around the room, introduce yourself to someone new, and see who you bump into.',
+    tilt: -1,
+    tape: -3,
+  },
+];
+
+const schedule = [
+  { time: '12:00 PM', what: 'settle in, start making (50 min)', dot: '#ff9ed1' },
+  { time: '12:50 PM', what: 'pizza break (10 min)', dot: '#f5d140' },
+  { time: '1:00 PM', what: 'build some more (50 min)', dot: '#7fe0d2' },
+  { time: '1:50 PM', what: 'stretch, wander, say hi (10 min)', dot: '#c9a2ff' },
+  { time: '2:00 PM', what: 'last stretch of making (50 min)', dot: '#8fb4ff' },
+  { time: '2:50 PM', what: 'demos, maybe? (10 min)', dot: '#ffb347' },
+];
+
+// "explore the unexpected possibilities": pick a sign, read its line.
+const signs = [
+  {
+    label: 'a weird little app',
+    line: 'start with a dumb idea, see where it goes by 3 PM',
+    plank: 1,
+    flip: true,
+    x: 108,
+    y: 395,
+    w: 284,
+    h: 250,
+    t: -2.5,
+    big: false,
+  },
+  {
+    label: 'a robot that waves',
+    line: 'loose wires and all',
+    plank: 2,
+    flip: false,
+    x: 498,
+    y: 395,
+    w: 284,
+    h: 250,
+    t: 2,
+    big: false,
+  },
+  {
+    label: 'your next teammate',
+    line: 'strong teams start with a random hello',
+    plank: 3,
+    flip: false,
+    x: 888,
+    y: 395,
+    w: 284,
+    h: 250,
+    t: -2,
+    big: false,
+  },
+  {
+    label: 'a song made of code',
+    line: 'make some noise, headphones optional',
+    plank: 3,
+    flip: true,
+    x: 20,
+    y: 654,
+    w: 291,
+    h: 286,
+    t: 2,
+    big: true,
+  },
+  {
+    label: 'a tiny game',
+    line: 'small enough to finish, fun enough to show off',
+    plank: 1,
+    flip: true,
+    x: 317,
+    y: 660,
+    w: 291,
+    h: 286,
+    t: -2,
+    big: true,
+  },
+  {
+    label: 'no idea yet',
+    line: 'perfect, come find out',
+    plank: 2,
+    flip: false,
+    x: 673,
+    y: 660,
+    w: 291,
+    h: 286,
+    t: 2,
+    big: true,
+  },
+  {
+    label: 'a new best friend',
+    line: "sit next to someone you don't know yet",
+    plank: 1,
+    flip: false,
+    x: 970,
+    y: 654,
+    w: 291,
+    h: 286,
+    t: -1.5,
+    big: true,
+  },
+];
+
+const LUMA = 'https://luma.com/uwcseed';
 ---
 
 <PageLayout title="cseed | saturdays" responsive>
-  <header class="sa-header">
-    <div class="sa-header-left">
-      <Reveal><div class="t-eyebrow">a weekly build sesh</div></Reveal>
-      <Reveal delay={120}><h1 class="t-serif sa-title">saturdays</h1></Reveal>
-    </div>
-    <Reveal delay={240}>
-      <p class="sa-body" style="margin-bottom:30px; white-space:pre-line">
-        {'Bring what you are building.\nNo cohort, no pressure.'}
-      </p>
-    </Reveal>
-  </header>
-
-  <section class="sa-next">
-    <Reveal><div class="t-eyebrow">join the next saturday</div></Reveal>
-    <Reveal delay={100}>
-      <h2 class="t-serif sa-next-title">find the next session on our calendar.</h2>
-    </Reveal>
-    <Reveal delay={200}>
-      <a class="sa-btn" href="https://luma.com/uwcseed" target="_blank" rel="noopener">
-        <span>see dates on Luma</span><span class="sa-btn-arrow" aria-hidden="true">→</span>
-      </a>
-    </Reveal>
-    <div class="sa-hand">just show up :)</div>
-  </section>
-
-  <section class="sa-faq">
-    <Reveal><h2 class="t-serif" style="font-size:80px">quick q's</h2></Reveal>
-    <div class="sa-faq-list">
-      {
-        faq.map(({ q, a, link }, i) => (
-          <Reveal delay={i * 100}>
-            <div class="sa-faq-row">
-              <span class="sa-faq-q">{q}</span>
-              <p class="sa-body">
-                {a}
-                {link && (
-                  <>
-                    {' '}
-                    <a class="sa-highlight" href={link.href}>
-                      {link.label}
-                    </a>
-                  </>
-                )}
-              </p>
-            </div>
-          </Reveal>
-        ))
+  <script is:inline>
+    /* Day or night, by the sun over Seattle. Runs before the page below is painted.
+       ?time=day or ?time=night overrides it, for previews. */
+    (function () {
+      var root = document.documentElement;
+      var forced = /[?&]time=(day|night)\b/.exec(location.search);
+      function sunIsUp(now) {
+        var rad = Math.PI / 180;
+        var lat = 47.6062 * rad;
+        var lon = -122.3321;
+        var d = now / 864e5 - 10957.5; // days since J2000.0
+        var g = (357.529 + 0.98560028 * d) * rad;
+        var q = 280.459 + 0.98564736 * d;
+        var L = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
+        var e = (23.439 - 0.00000036 * d) * rad;
+        var ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+        var dec = Math.asin(Math.sin(e) * Math.sin(L));
+        var gmst = 18.697374558 + 24.06570982441908 * d;
+        var ha = ((gmst * 15 + lon) % 360) * rad - ra;
+        var alt = Math.asin(
+          Math.sin(lat) * Math.sin(dec) + Math.cos(lat) * Math.cos(dec) * Math.cos(ha),
+        );
+        // -0.833 degrees: the sun's upper edge on the horizon, with refraction.
+        return alt > -0.833 * rad;
       }
-    </div>
-  </section>
+      function apply() {
+        var t = forced ? forced[1] : sunIsUp(Date.now()) ? 'day' : 'night';
+        if (root.getAttribute('data-sat-time') !== t) root.setAttribute('data-sat-time', t);
+      }
+      apply();
+      if (!forced) setInterval(apply, 60000);
+    })();
+  </script>
 
-  <div style="height:260px"></div>
+  <div class="sat">
+    <!-- ───────────── hero ───────────── -->
+    <header class="sat-hero" data-nav-dark-hero>
+      <div class="sat-hero-art" aria-hidden="true">
+        <div class="sat-scene sat-scene--hero is-day">
+          <img class="sat-ly" src={`${IMG}/scene/meadow-sky.webp`} alt="" />
+          <img class="sat-ly sat-drift" src={`${IMG}/scene/meadow-clouds.webp`} alt="" />
+          <img class="sat-ly" src={`${IMG}/scene/meadow-land.webp`} alt="" />
+          <svg
+            class="sat-art"
+            viewBox="0 0 1280 900"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            {
+              [
+                [372, 470, 0.9, 0],
+                [418, 448, 0.7, -0.37],
+                [342, 444, 0.6, -0.74],
+              ].map(([x, y, s, dl]) => (
+                <g transform={`translate(${x} ${y}) scale(${s})`}>
+                  <path
+                    class="sat-bird"
+                    style={`animation-delay:${dl}s`}
+                    d="M0 0C6 -9 13 -8 17 0C21 -8 28 -9 34 0"
+                    stroke="#fff"
+                    stroke-width="3.4"
+                  />
+                </g>
+              ))
+            }
+            <g class="sat-stroll">
+              <g transform="translate(930 662) scale(0.95)">
+                <g class="sat-step">
+                  <path
+                    d="M20 8a8 8 0 1 0 .1 0M20 25L18 48L9 70M18 48L30 69M19 31L33 41M36 28L40 71M19 30C6 27 5 45 17 44"
+                    stroke="#1b1040"
+                    stroke-width="10"></path>
+                  <path
+                    d="M20 8a8 8 0 1 0 .1 0M20 25L18 48L9 70M18 48L30 69M19 31L33 41M36 28L40 71M19 30C6 27 5 45 17 44"
+                    stroke="#ffc21a"
+                    stroke-width="5"></path>
+                </g>
+              </g>
+            </g>
+            <g transform="translate(1044 574) scale(0.62)">
+              <g class="sat-step" style="animation-delay:-.3s">
+                <path
+                  d="M22 12a8 8 0 1 0 .1 0M22 29L22 52L13 74M22 52L31 74M22 36L8 46M22 36L36 20"
+                  stroke="#1b1040"
+                  stroke-width="10"></path>
+                <path
+                  d="M22 12a8 8 0 1 0 .1 0M22 29L22 52L13 74M22 52L31 74M22 36L8 46M22 36L36 20"
+                  stroke="#ffc21a"
+                  stroke-width="5"></path>
+              </g>
+            </g>
+            <path d="M268 716C300 690 326 640 336 568" stroke="#1b1040" stroke-width="2"></path>
+            <g transform="translate(336 540) rotate(14)">
+              <g class="sat-step">
+                <path d="M0 -30L20 -4L0 30L-20 -4Z" fill="#ff7fb0" stroke="#1b1040" stroke-width="8"
+                ></path>
+                <path
+                  d="M0 -30L20 -4L0 30L-20 -4ZM0 -30L0 30M-20 -4L20 -4"
+                  fill="#ff7fb0"
+                  stroke="#ffc21a"
+                  stroke-width="4"></path>
+              </g>
+            </g>
+            <g transform="translate(226 693) scale(0.95)">
+              <path
+                d="M18 8a8 8 0 1 0 .1 0M18 25L17 48L6 70M17 48L28 70M18 33L33 38L44 24M18 35L30 44L44 26"
+                stroke="#1b1040"
+                stroke-width="10"></path>
+              <path
+                d="M18 8a8 8 0 1 0 .1 0M18 25L17 48L6 70M17 48L28 70M18 33L33 38L44 24M18 35L30 44L44 26"
+                stroke="#ffc21a"
+                stroke-width="5"></path>
+            </g>
+            <g transform="translate(160 150) scale(0.85)">
+              <g class="sat-float" style="animation-delay:-3s">
+                <path
+                  d="M50 6C18 6 8 34 20 56C28 70 38 78 42 88L58 88C62 78 72 70 80 56C92 34 82 6 50 6ZM50 6C36 26 36 62 44 88M50 6C64 26 64 62 56 88M42 90L43 100M58 90L57 100M40 102L60 102L58 118L42 118Z"
+                  stroke="#1b1040"
+                  stroke-width="9"></path>
+                <path
+                  d="M50 6C18 6 8 34 20 56C28 70 38 78 42 88L58 88C62 78 72 70 80 56C92 34 82 6 50 6ZM50 6C36 26 36 62 44 88M50 6C64 26 64 62 56 88M42 90L43 100M58 90L57 100M40 102L60 102L58 118L42 118Z"
+                  stroke="#ffc21a"
+                  stroke-width="4"></path>
+              </g>
+            </g>
+            {
+              heroDayFlies.map((f, i) => (
+                <circle
+                  class="sat-fly"
+                  cx={f.cx}
+                  cy={f.cy}
+                  r={f.r}
+                  fill={dayGlow[i % 3]}
+                  style={`animation-delay:${f.delay}s`}
+                />
+              ))
+            }
+          </svg>
+        </div>
+
+        <div class="sat-scene sat-scene--hero is-night">
+          <img class="sat-ly" src={`${IMG}/scene/meadow-night-sky.webp`} alt="" loading="lazy" />
+          <img
+            class="sat-ly sat-drift sat-drift--slow"
+            src={`${IMG}/scene/meadow-night-clouds.webp`}
+            alt=""
+            loading="lazy"
+          />
+          <img class="sat-ly" src={`${IMG}/scene/meadow-night-land.webp`} alt="" loading="lazy" />
+          <svg
+            class="sat-art"
+            viewBox="0 0 1280 900"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <defs>
+              <radialGradient id="sat-lantern-glow">
+                <stop offset="0" stop-color="#ffc766" stop-opacity=".75"></stop>
+                <stop offset="1" stop-color="#ff9a3d" stop-opacity="0"></stop>
+              </radialGradient>
+            </defs>
+            {
+              stars.map((s) => (
+                <circle
+                  class="sat-twinkle"
+                  cx={s.cx}
+                  cy={s.cy}
+                  r={s.r}
+                  fill="#fff6d8"
+                  style={`animation-delay:${s.delay}s`}
+                />
+              ))
+            }
+            {
+              lanterns.map((l, i) => (
+                <g transform={`translate(${l.x} ${l.y}) scale(${l.s})`}>
+                  <g class="sat-rise" style={`animation-delay:${(-i * 2.3).toFixed(1)}s`}>
+                    <circle r="46" cy="4" fill="url(#sat-lantern-glow)" />
+                    <path
+                      d="M-13 -16C-8 -21 8 -21 13 -16L10 16L-10 16Z"
+                      fill="#ffb84a"
+                      stroke="#1b1040"
+                      stroke-width="3"
+                    />
+                    <path d="M-7 -13L-5 13M7 -13L5 13" stroke="#ff8a2b" stroke-width="2" />
+                    <ellipse cy="16" rx="6" ry="4" fill="#fff3b8" />
+                  </g>
+                </g>
+              ))
+            }
+            <g class="sat-stroll">
+              <g transform="translate(930 662) scale(0.95)">
+                <path
+                  d="M20 8a8 8 0 1 0 .1 0M20 25L18 48L9 70M18 48L30 69M19 31L33 41M36 28L40 71M19 30C6 27 5 45 17 44"
+                  stroke="#1b1040"
+                  stroke-width="10"></path>
+                <path
+                  d="M20 8a8 8 0 1 0 .1 0M20 25L18 48L9 70M18 48L30 69M19 31L33 41M36 28L40 71M19 30C6 27 5 45 17 44"
+                  stroke="#ffc21a"
+                  stroke-width="5"></path>
+              </g>
+              <g transform="translate(966 694) scale(0.8)">
+                <circle class="sat-glow" r="40" cy="12" fill="url(#sat-lantern-glow)"></circle>
+                <path d="M0 0V7M-7 7H7L9 22H-9Z" fill="#ffd257" stroke="#1b1040" stroke-width="3"
+                ></path>
+              </g>
+            </g>
+            <g transform="translate(1044 574) scale(0.62)">
+              <path
+                d="M22 12a8 8 0 1 0 .1 0M22 29L22 52L13 74M22 52L31 74M22 36L8 46M22 36L36 20"
+                stroke="#1b1040"
+                stroke-width="10"></path>
+              <path
+                d="M22 12a8 8 0 1 0 .1 0M22 29L22 52L13 74M22 52L31 74M22 36L8 46M22 36L36 20"
+                stroke="#ffc21a"
+                stroke-width="5"></path>
+            </g>
+            <g transform="translate(1067 588) scale(0.5)">
+              <circle class="sat-glow" r="40" cy="12" fill="url(#sat-lantern-glow)"></circle>
+              <path d="M0 0V7M-7 7H7L9 22H-9Z" fill="#ffd257" stroke="#1b1040" stroke-width="3"
+              ></path>
+            </g>
+            <g transform="translate(226 693) scale(0.95)">
+              <path
+                d="M18 8a8 8 0 1 0 .1 0M18 25L17 48L6 70M17 48L28 70M18 33L33 38L44 24M18 35L30 44L44 26"
+                stroke="#1b1040"
+                stroke-width="10"></path>
+              <path
+                d="M18 8a8 8 0 1 0 .1 0M18 25L17 48L6 70M17 48L28 70M18 33L33 38L44 24M18 35L30 44L44 26"
+                stroke="#ffc21a"
+                stroke-width="5"></path>
+            </g>
+            <g transform="translate(269 718) scale(0.9)">
+              <circle class="sat-glow" r="40" cy="12" fill="url(#sat-lantern-glow)"></circle>
+              <path d="M0 0V7M-7 7H7L9 22H-9Z" fill="#ffd257" stroke="#1b1040" stroke-width="3"
+              ></path>
+            </g>
+            {
+              heroNightFlies.map((f, i) => (
+                <circle
+                  class="sat-fly sat-fly--glow"
+                  cx={f.cx}
+                  cy={f.cy}
+                  r={f.r}
+                  fill={nightGlow[i % 3]}
+                  style={`animation-delay:${f.delay}s`}
+                />
+              ))
+            }
+          </svg>
+        </div>
+      </div>
+
+      <svg
+        aria-hidden="true"
+        class="sat-spin sat-sprinkle"
+        viewBox="0 0 40 40"
+        style="left:7%;top:300px;width:54px;height:54px"
+        ><path
+          d="M20 2L25 14.5L38.5 15.5L28 24L31.5 37L20 29.8L8.5 37L12 24L1.5 15.5L15 14.5Z"
+          fill="#f5d140"
+          stroke="#000"
+          stroke-width="1.5"
+          stroke-linejoin="round"></path></svg
+      >
+      <svg
+        aria-hidden="true"
+        class="sat-spin sat-sprinkle is-day"
+        viewBox="0 0 40 40"
+        style="left:88%;top:380px;width:38px;height:38px"
+        fill="none"
+        stroke-linecap="round"
+        ><path
+          d="M20 20C23 18 25 23 21 25C15 27 12 19 17 14C24 8 33 15 31 24C28 36 10 37 6 24C3 11 14 3 25 4"
+          stroke="#000"
+          stroke-width="6"></path><path
+          d="M20 20C23 18 25 23 21 25C15 27 12 19 17 14C24 8 33 15 31 24C28 36 10 37 6 24C3 11 14 3 25 4"
+          stroke="#ff9ed1"
+          stroke-width="3.5"></path></svg
+      >
+      <svg
+        aria-hidden="true"
+        class="sat-spin sat-sprinkle is-day"
+        viewBox="0 0 40 40"
+        style="left:78%;top:90px;width:26px;height:26px"
+        ><path
+          d="M20 2L25 14.5L38.5 15.5L28 24L31.5 37L20 29.8L8.5 37L12 24L1.5 15.5L15 14.5Z"
+          fill="#fff"
+          stroke="#000"
+          stroke-width="1.5"
+          stroke-linejoin="round"></path></svg
+      >
+      <svg
+        aria-hidden="true"
+        class="sat-spin sat-sprinkle"
+        viewBox="0 0 40 40"
+        style="left:16%;top:100px;width:30px;height:30px"
+        fill="none"
+        stroke-linecap="round"
+        ><path
+          d="M20 20C23 18 25 23 21 25C15 27 12 19 17 14C24 8 33 15 31 24C28 36 10 37 6 24C3 11 14 3 25 4"
+          stroke="#000"
+          stroke-width="6"></path><path
+          d="M20 20C23 18 25 23 21 25C15 27 12 19 17 14C24 8 33 15 31 24C28 36 10 37 6 24C3 11 14 3 25 4"
+          stroke="#7fe0d2"
+          stroke-width="3.5"></path></svg
+      >
+
+      <div class="sat-hero-copy">
+        <h1 class="sat-word" aria-label="saturdays">
+          {
+            letters.map((l) => (
+              <span class="sat-ch" tabindex="0" aria-hidden="true">
+                <span class="sat-ch-t">{l.ch}</span>
+                <span class:list={['sat-ch-g', { 'is-low': l.low }]} style={`--h:${l.h}px`}>
+                  {l.img ? (
+                    <img src={`${IMG}/letters/${l.img}.webp`} alt="" />
+                  ) : (
+                    <svg
+                      viewBox={l.svg!.box}
+                      fill="none"
+                      stroke="#ffae00"
+                      stroke-width="7"
+                      stroke-linecap="round"
+                    >
+                      <path d={l.svg!.d} />
+                    </svg>
+                  )}
+                </span>
+              </span>
+            ))
+          }
+        </h1>
+        <p class="sat-hero-sub">come build things with us, 12 PM to 3 PM</p>
+        <a class="sat-btn sat-btn--hero" href={LUMA}>sign up on luma ▸</a>
+      </div>
+
+      <figure class="sat-polaroid sat-polaroid--hero" style="--tilt:-3deg;--tape:6deg">
+        <img
+          src={`${IMG}/photos/work-session.jpg`}
+          alt="A packed Saturday work session"
+          width="1024"
+          height="683"
+        />
+        <figcaption>this could be your saturday</figcaption>
+      </figure>
+    </header>
+
+    <div class="sat-marquee" aria-hidden="true">
+      <div class="sat-marq">{marquee.map((m) => <span>{m}</span>)}</div>
+    </div>
+
+    <!-- ───────────── about ───────────── -->
+    <section class="sat-row sat-about" id="about">
+      <svg
+        aria-hidden="true"
+        class="sat-spin sat-sprinkle"
+        viewBox="0 0 40 40"
+        style="left:46%;top:50px;width:34px;height:34px"
+        ><path
+          d="M20 2L25 14.5L38.5 15.5L28 24L31.5 37L20 29.8L8.5 37L12 24L1.5 15.5L15 14.5Z"
+          fill="#c9a2ff"
+          stroke="#000"
+          stroke-width="1.5"
+          stroke-linejoin="round"></path></svg
+      >
+      <div class="sat-col">
+        <h2 class="sat-h2">the only limit is your imagination.</h2>
+        <p class="sat-p" style="margin-top:30px">
+          You're on campus all week: homework, lectures that drag, midterm stress. Then the weekend
+          comes and the place still feels dreary. You love building things, but building alone in
+          your dorm gets lonely.
+        </p>
+        <p class="sat-p" style="margin-top:18px">
+          So we're holding Saturday for you. It's our experiment: a new world where UW builders'
+          creativity can belong. Three hours, a big space at Foundations in Capitol Hill, and the
+          free will to build, collaborate and, most importantly, have fun.
+        </p>
+      </div>
+      <div class="sat-col sat-col--photo" style="max-width:540px">
+        <figure class="sat-polaroid" style="--tilt:3deg;--tape:-6deg">
+          <img
+            src={`${IMG}/photos/ideas-to-life.gif`}
+            alt="Animated photo of a work session with yellow doodles"
+            loading="lazy"
+          />
+          <figcaption>ideas to life</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ───────────── quote + pillars ───────────── -->
+    <section class="sat-wrap sat-quote-wrap">
+      <figure class="sat-quote">
+        <img class="sat-quote-hand is-day" src={`${IMG}/quote-handwriting.svg`} alt="" />
+        <img
+          class="sat-quote-hand is-night"
+          src={`${IMG}/quote-handwriting-night.svg`}
+          alt=""
+          loading="lazy"
+        />
+        <blockquote>“saturdays are when you're most creative”</blockquote>
+        <figcaption>
+          <img class="sat-sig is-day" src={`${IMG}/signature-avi.svg`} alt="Avi Agola" />
+          <img
+            class="sat-sig is-night"
+            src={`${IMG}/signature-avi-night.svg`}
+            alt="Avi Agola"
+            loading="lazy"
+          />
+        </figcaption>
+      </figure>
+      <div class="sat-pillars">
+        {
+          pillars.map((p, i) => (
+            <div
+              class={`sat-pillar sat-pillar--${i + 1}`}
+              style={`--tilt:${p.tilt}deg;--tape:${p.tape}deg`}
+            >
+              <div class="sat-pillar-mark" aria-hidden="true">
+                {p.mark}
+              </div>
+              <h3>{p.title}</h3>
+              <p>{p.body}</p>
+            </div>
+          ))
+        }
+      </div>
+    </section>
+
+    <!-- ───────────── schedule ───────────── -->
+    <section class="sat-row" id="schedule">
+      <div class="sat-col">
+        <div class="sat-eyebrow">12 PM to 3 PM, your most creative hours</div>
+        <h2 class="sat-h2" style="margin:16px 0 24px">the afternoon</h2>
+        <ol class="sat-schedule">
+          {
+            schedule.map((s) => (
+              <li>
+                <span class="sat-dot" style={`--dot:${s.dot}`} />
+                <span class="sat-time">{s.time}</span>
+                <span>{s.what}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+      <div class="sat-col sat-col--photo" style="max-width:480px">
+        <figure class="sat-polaroid" style="--tilt:-3deg;--tape:6deg">
+          <img
+            src={`${IMG}/photos/pizza-break.jpg`}
+            alt="People talking over pizza and laptops"
+            loading="lazy"
+          />
+          <figcaption>pizza break!!</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ───────────── signposts ───────────── -->
+    <section class="sat-projects" id="projects" data-signs>
+      <div class="sat-scene sat-scene--trail is-day" aria-hidden="true">
+        <img class="sat-ly" src={`${IMG}/scene/trail-sky.webp`} alt="" loading="lazy" />
+        <img class="sat-ly" src={`${IMG}/scene/trail-land.webp`} alt="" loading="lazy" />
+      </div>
+      <div class="sat-scene sat-scene--trail is-night" aria-hidden="true">
+        <img class="sat-ly" src={`${IMG}/scene/trail-night-sky.webp`} alt="" loading="lazy" />
+        <img class="sat-ly" src={`${IMG}/scene/trail-night-land.webp`} alt="" loading="lazy" />
+      </div>
+      <div class="sat-projects-copy">
+        <h2 class="sat-h2">explore the unexpected possibilities</h2>
+        <p aria-live="polite" data-sign-line>pick a sign, any sign</p>
+      </div>
+      <div class="sat-signs">
+        <svg aria-hidden="true" class="sat-art sat-signs-flies" viewBox="0 0 1280 1080">
+          <g class="is-day"
+            >{
+              trailFlies.map((f, i) => (
+                <circle
+                  class="sat-fly"
+                  cx={f.cx}
+                  cy={f.cy}
+                  r={f.r}
+                  fill={nightGlow[i % 3]}
+                  style={`animation-delay:${f.delay}s`}
+                />
+              ))
+            }</g
+          >
+          <g class="is-night"
+            >{
+              trailNightFlies.map((f, i) => (
+                <circle
+                  class="sat-fly sat-fly--glow"
+                  cx={f.cx}
+                  cy={f.cy}
+                  r={f.r}
+                  fill={nightGlow[i % 3]}
+                  style={`animation-delay:${f.delay}s`}
+                />
+              ))
+            }</g
+          >
+        </svg>
+        {
+          signs.map((s, i) => (
+            <button
+              type="button"
+              class="sat-sign"
+              aria-pressed="false"
+              data-line={s.line}
+              style={`left:${s.x}px;top:${s.y}px;width:${s.w}px;height:${s.h}px;--t:${s.t}deg`}
+            >
+              <span
+                class="sat-who"
+                style={
+                  s.big
+                    ? 'height:250px;width:270px;margin-left:-135px'
+                    : 'height:215px;width:250px;margin-left:-125px'
+                }
+              >
+                <img class="a" src={`${IMG}/signs/sign-${i}-a.webp`} alt="" loading="lazy" />
+                <img class="b" src={`${IMG}/signs/sign-${i}-b.webp`} alt="" loading="lazy" />
+              </span>
+              <span class="sat-plank" style={`height:${s.big ? 72 : 71}px`}>
+                <img
+                  src={`${IMG}/signs/plank-${s.plank}.webp`}
+                  alt=""
+                  loading="lazy"
+                  style={s.flip ? 'transform:scaleX(-1)' : ''}
+                />
+                <span
+                  class="sat-plank-txt"
+                  style={`padding:${s.flip ? '0 12px 0 40px' : '0 40px 0 12px'};font-size:${s.big ? 28 : 27}px`}
+                >
+                  {s.label}
+                </span>
+              </span>
+            </button>
+          ))
+        }
+      </div>
+      <div class="sat-scene sat-scene--trail sat-scene--front is-day" aria-hidden="true">
+        <img class="sat-ly sat-sway" src={`${IMG}/scene/trail-front.webp`} alt="" loading="lazy" />
+      </div>
+      <div class="sat-scene sat-scene--trail sat-scene--front is-night" aria-hidden="true">
+        <img
+          class="sat-ly sat-sway"
+          src={`${IMG}/scene/trail-night-front.webp`}
+          alt=""
+          loading="lazy"
+        />
+      </div>
+    </section>
+
+    <!-- ───────────── community ───────────── -->
+    <section class="sat-wrap sat-center" style="max-width:1000px;padding:120px 24px 40px">
+      <div class="sat-eyebrow">serendipity, noun-ish: happy accidents</div>
+      <h2 class="sat-h2" style="margin:20px 0 28px">
+        every builder needs a community to show them what's possible.
+      </h2>
+      <p class="sat-p" style="margin:0 auto;max-width:760px;font-size:20px;line-height:1.85">
+        Saturdays is where UW builders find theirs: people to learn from, build with and grow
+        alongside. What starts as a chance meeting can turn into the strongest teams and the closest
+        friends.
+      </p>
+    </section>
+
+    <section class="sat-row sat-process">
+      <div class="sat-col sat-col--photo">
+        <figure class="sat-polaroid" style="--tilt:-3deg;--tape:6deg">
+          <img
+            src={`${IMG}/photos/yesss.jpg`}
+            alt="Two people clapping and smiling at a work session"
+            loading="lazy"
+          />
+          <figcaption>yesss</figcaption>
+        </figure>
+      </div>
+      <div class="sat-col">
+        <h2 class="sat-h2 sat-h2--process">process &gt; outcome</h2>
+        <p class="sat-p" style="margin-top:28px;font-size:20px">
+          Saturdays is about creating, not outcome. We want to film it, spotlight the interesting
+          people building here, and grow the community UW has been longing for.
+        </p>
+      </div>
+    </section>
+
+    <!-- ───────────── join ───────────── -->
+    <section class="sat-join sat-center" id="join">
+      <svg
+        aria-hidden="true"
+        class="sat-spin sat-sprinkle"
+        viewBox="0 0 40 40"
+        style="left:12%;top:60px;width:48px;height:48px"
+        fill="none"
+        stroke-linecap="round"
+        ><path
+          d="M20 20C23 18 25 23 21 25C15 27 12 19 17 14C24 8 33 15 31 24C28 36 10 37 6 24C3 11 14 3 25 4"
+          stroke="#000"
+          stroke-width="6"></path><path
+          d="M20 20C23 18 25 23 21 25C15 27 12 19 17 14C24 8 33 15 31 24C28 36 10 37 6 24C3 11 14 3 25 4"
+          stroke="#ff9ed1"
+          stroke-width="3.5"></path></svg
+      >
+      <svg
+        aria-hidden="true"
+        class="sat-spin sat-sprinkle"
+        viewBox="0 0 40 40"
+        style="left:84%;top:110px;width:40px;height:40px"
+        ><path
+          d="M20 2L25 14.5L38.5 15.5L28 24L31.5 37L20 29.8L8.5 37L12 24L1.5 15.5L15 14.5Z"
+          fill="#7fe0d2"
+          stroke="#000"
+          stroke-width="1.5"
+          stroke-linejoin="round"></path></svg
+      >
+      <h2 class="sat-h2">come as you are.<br />make something yours.</h2>
+      <div class="sat-join-ctas">
+        <a class="sat-btn sat-btn--primary" href={LUMA}>sign up on luma ▸</a>
+        <a class="sat-btn sat-btn--ghost" href="/join/">become a member ▸</a>
+      </div>
+      <img
+        class="sat-footer-meadow is-day"
+        aria-hidden="true"
+        src={`${IMG}/scene/footer-day.webp`}
+        alt=""
+        loading="lazy"
+      />
+      <div class="sat-footer-night is-night" aria-hidden="true">
+        <div class="sat-scene sat-scene--hero">
+          <img class="sat-ly" src={`${IMG}/scene/meadow-night-land.webp`} alt="" loading="lazy" />
+          <svg class="sat-art" viewBox="0 0 1280 900">
+            {
+              footerFlies.map((f, i) => (
+                <circle
+                  class="sat-fly sat-fly--glow"
+                  cx={f.cx}
+                  cy={f.cy}
+                  r={f.r}
+                  fill={nightGlow[i % 2]}
+                  style={`animation-delay:${f.delay}s`}
+                />
+              ))
+            }
+          </svg>
+        </div>
+      </div>
+    </section>
+  </div>
 </PageLayout>
 
+<script>
+  // Signposts: choosing one lifts it and shows its line.
+  const signs = document.querySelector('[data-signs]');
+  if (signs) {
+    const line = signs.querySelector<HTMLElement>('[data-sign-line]')!;
+    const buttons = [...signs.querySelectorAll<HTMLButtonElement>('.sat-sign')];
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        buttons.forEach((o) => {
+          o.classList.toggle('is-on', o === b);
+          o.setAttribute('aria-pressed', String(o === b));
+        });
+        line.textContent = b.dataset.line ?? '';
+      }),
+    );
+  }
+</script>
+
 <style>
-  .sa-body {
-    margin: 0;
-    font: 300 32px/1.5 var(--font-body);
-    color: var(--cseed-ink);
-    text-wrap: pretty;
+  /* ---------- theme: day by default, night when the sun is down in Seattle ---------- */
+  .sat {
+    --sat-bg: #e4e3e1;
+    --sat-ink: #000;
+    --sat-muted: #3d3d3d;
+    --sat-rule: #000;
+    --sat-hero-bg: #1560b4;
+    --sat-hero-halo: #0b2c63;
+    --sat-letter-shadow: 0 4px 0 #123a78, 0 10px 34px #0b2c63;
+    --sat-photo-paper: #fff;
+    --sat-photo-ink: #000;
+    --sat-photo-shadow: 0 14px 30px rgba(0, 0, 0, 0.25);
+    --sat-photo-filter: none;
+    --sat-tape: rgba(245, 209, 64, 0.8);
+    --sat-marq-bg: #f5d140;
+    --sat-marq-ink: #000;
+    --sat-marq-rule: #000;
+    --sat-card-1: #ffd3ea;
+    --sat-card-2: #fff3a0;
+    --sat-card-3: #cdeee4;
+    --sat-card-tex: url('/images/saturdays/paper.webp');
+    --sat-card-border: transparent;
+    --sat-card-mark: inherit;
+    --sat-card-shadow: 0 14px 26px rgba(0, 0, 0, 0.18);
+    --sat-dot-ring: #000;
+    --sat-dot-glow: 0;
+    --sat-trail-bg: #07302f;
+    --sat-trail-halo: #04211f;
+    --sat-sign-filter: none;
+    --sat-plank-filter: none;
+
+    /* The design is drawn on a 1280px board; scale it to fill the 2083px site canvas. */
+    width: 1280px;
+    zoom: 1.627344;
+    background: var(--sat-bg);
+    color: var(--sat-ink);
+    font-family: Poppins, sans-serif;
+    font-weight: 300;
+    overflow: hidden;
   }
-  .sa-header {
-    padding: 330px 100px 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
+  :global(html[data-sat-time='night']) .sat {
+    --sat-bg: #0d1433;
+    --sat-ink: #f1ecd9;
+    --sat-muted: #c6cde4;
+    --sat-rule: #c6cde4;
+    --sat-hero-bg: #070b28;
+    --sat-hero-halo: #060a24;
+    --sat-letter-shadow: 0 4px 0 #2a1d5e, 0 10px 34px #060a24;
+    --sat-photo-paper: #efe6cf;
+    --sat-photo-ink: #1b1330;
+    --sat-photo-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+    --sat-photo-filter: brightness(0.88);
+    --sat-tape: rgba(245, 209, 64, 0.75);
+    --sat-marq-bg: #1b2458;
+    --sat-marq-ink: #f5d140;
+    --sat-marq-rule: #f5d140;
+    --sat-card-1: #4a2a5c;
+    --sat-card-2: #28397a;
+    --sat-card-3: #17534f;
+    --sat-card-tex: none;
+    --sat-card-border: rgba(241, 236, 217, 0.16);
+    --sat-card-mark: #f5d140;
+    --sat-card-shadow: 0 14px 28px rgba(0, 0, 0, 0.45);
+    --sat-dot-ring: transparent;
+    --sat-dot-glow: 12px;
+    --sat-trail-bg: #020c1a;
+    --sat-trail-halo: #020c1a;
+    --sat-sign-filter: brightness(0.86);
+    --sat-plank-filter: brightness(0.84) saturate(0.92);
   }
-  .sa-header-left {
-    display: flex;
-    flex-direction: column;
-    gap: 40px;
+  /* Night also darkens the page behind the footer seam. */
+  :global(html[data-sat-time='night'] .page-canvas) {
+    background: #0d1433;
   }
-  .sa-title {
-    font-size: 240px;
+  :global(html:not([data-sat-time='night'])) .is-night,
+  :global(html[data-sat-time='night']) .is-day {
+    display: none !important;
   }
-  .sa-next {
+
+  /* ---------- shared pieces ---------- */
+  .sat a {
+    color: inherit;
+  }
+  .sat-wrap {
     position: relative;
-    margin: 200px 100px 0;
-    padding: 110px 100px 120px;
-    background: var(--cseed-sun);
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
   }
-  .sa-next-title {
-    max-width: 1300px;
-    margin-top: 60px;
-    font-size: 130px;
+  .sat-center {
+    text-align: center;
   }
-  .sa-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 22px;
-    margin-top: 80px;
-    padding: 34px 54px;
-    background: var(--cseed-ink);
-    color: var(--cseed-white);
-    font: 400 42px/1 var(--font-display);
-    letter-spacing: -0.02em;
-    transition:
-      background var(--dur-hover) var(--ease-soft),
-      color var(--dur-hover) var(--ease-soft);
-  }
-  .sa-btn-arrow {
-    transition: transform var(--dur-hover) var(--ease-soft);
-  }
-  /* Hover-only, so a tapped button doesn't stay light on touch screens. */
-  @media (hover: hover) {
-    .sa-btn:hover {
-      background: var(--cseed-white);
-      color: var(--cseed-ink);
-    }
-    .sa-btn:hover .sa-btn-arrow {
-      transform: translateX(8px);
-    }
-  }
-  .sa-hand {
-    position: absolute;
-    right: 100px;
-    top: 100px;
-    font: 400 38px/1 var(--font-hand);
-    letter-spacing: 0.04em;
-    transform: rotate(-5deg);
-  }
-  .sa-faq {
-    padding: 240px 100px 0;
-    display: grid;
-    grid-template-columns: 520px minmax(0, 1fr);
-    column-gap: 120px;
-  }
-  .sa-faq-list {
+  .sat-row {
+    position: relative;
+    max-width: 1140px;
+    margin: 0 auto;
+    padding: 110px 24px;
     display: flex;
-    flex-direction: column;
+    gap: 64px;
+    align-items: center;
   }
-  .sa-faq-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 60px;
-    padding: 44px 0;
-    border-top: 1px solid var(--cseed-ink);
+  .sat-process {
+    padding: 80px 24px 60px;
   }
-  /* Same yellow marker as the nav's "join". */
-  .sa-highlight {
-    color: var(--cseed-ink);
-    padding: 0 6px;
-    margin: 0 -2px;
-    background: linear-gradient(transparent 42%, var(--cseed-sun) 42%, var(--cseed-sun) 92%, transparent 92%);
-    transition: opacity var(--dur-hover) var(--ease-soft);
+  .sat-col {
+    flex: 1;
   }
-  .sa-highlight:hover {
-    color: var(--cseed-ink);
-    opacity: 0.62;
+  .sat-h2 {
+    margin: 0;
+    font:
+      400 72px/1.02 'Playfair Display',
+      Georgia,
+      serif;
+    letter-spacing: -0.05em;
   }
-  .sa-faq-q {
-    font: 400 40px/1.2 var(--font-display);
-    letter-spacing: -0.02em;
+  .sat-h2--process {
+    font-size: 64px;
+    line-height: 1.1;
+    white-space: nowrap;
+  }
+  .sat-p {
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.8;
+  }
+  .sat-eyebrow {
+    font-size: 14px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--sat-muted);
+  }
+  .sat-sprinkle {
+    position: absolute;
+    pointer-events: none;
+    z-index: 1;
   }
 
-  /* ---------- Mobile canvas (780px, phones and tablets) ---------- */
+  .sat-btn {
+    display: inline-block;
+    text-decoration: none;
+    font:
+      400 20px 'Anonymous Pro',
+      monospace;
+    padding: 16px 28px;
+    transition:
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  .sat-btn:hover {
+    transform: translate(-2px, -2px);
+  }
+  .sat .sat-btn--hero {
+    margin-top: 22px;
+    background: #f5d140;
+    color: #000;
+    border: 2px solid #000;
+    box-shadow: 5px 5px 0 #000;
+    padding: 14px 26px;
+    font-size: 22px;
+  }
+  :global(html[data-sat-time='night']) .sat .sat-btn--hero {
+    box-shadow:
+      5px 5px 0 #000,
+      0 0 40px rgba(245, 209, 64, 0.35);
+  }
+  .sat .sat-btn--primary {
+    background: #000;
+    color: #fff;
+    box-shadow: 5px 5px 0 #f5d140;
+  }
+  .sat .sat-btn--ghost {
+    border: 2px solid #000;
+    background: #fff;
+    padding: 14px 28px;
+  }
+  :global(html[data-sat-time='night']) .sat .sat-btn--primary {
+    background: #f5d140;
+    color: #000;
+    box-shadow: 5px 5px 0 #000;
+  }
+  :global(html[data-sat-time='night']) .sat .sat-btn--ghost {
+    border-color: #f1ecd9;
+    background: transparent;
+  }
+
+  .sat-polaroid {
+    position: relative;
+    margin: 0;
+    padding: 12px;
+    background: var(--sat-photo-paper);
+    color: var(--sat-photo-ink);
+    box-shadow: var(--sat-photo-shadow);
+    transform: rotate(var(--tilt, 0deg));
+  }
+  .sat-polaroid::before,
+  .sat-pillar::before {
+    content: '';
+    position: absolute;
+    top: -14px;
+    left: 36%;
+    width: 28%;
+    height: 30px;
+    background: var(--sat-tape);
+    transform: rotate(var(--tape, 0deg));
+  }
+  .sat-polaroid img {
+    width: 100%;
+    height: auto;
+    filter: var(--sat-photo-filter);
+  }
+  .sat-polaroid figcaption {
+    font:
+      400 26px 'Shadows Into Light Two',
+      cursive;
+    text-align: center;
+    padding-top: 8px;
+  }
+
+  /* ---------- painted scenes ---------- */
+  .sat-scene {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: max(100%, 1280px);
+    aspect-ratio: 1280 / 1080;
+    transform: translateX(-50%);
+  }
+  .sat-scene--hero {
+    aspect-ratio: 1280 / 900;
+  }
+  .sat-ly,
+  .sat-art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+  }
+  .sat-art {
+    overflow: visible;
+  }
+
+  /* ---------- hero ---------- */
+  .sat-hero {
+    position: relative;
+    height: 940px;
+    color: #fff;
+    text-align: center;
+    background: var(--sat-hero-bg);
+  }
+  .sat-hero-art {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+  .sat-hero-copy {
+    position: relative;
+    z-index: 2;
+    padding: 128px 24px 0;
+  }
+  .sat-word {
+    margin: 0;
+    display: flex;
+    justify-content: center;
+    height: 250px;
+    font:
+      400 200px/250px 'Playfair Display',
+      Georgia,
+      serif;
+    letter-spacing: -0.06em;
+    color: #f5d140;
+  }
+  .sat-ch {
+    position: relative;
+    display: block;
+    cursor: pointer;
+    outline: none;
+  }
+  .sat-ch-t {
+    display: block;
+    padding: 0 0.03em;
+    text-shadow: var(--sat-letter-shadow);
+    transition: opacity 0.2s;
+  }
+  .sat-ch-g {
+    position: absolute;
+    left: 50%;
+    bottom: 36px;
+    transform: translateX(-50%);
+    opacity: 0;
+    pointer-events: none;
+    line-height: 0;
+    transition: opacity 0.2s;
+  }
+  .sat-ch-g.is-low {
+    bottom: 0;
+  }
+  .sat-ch-g img,
+  .sat-ch-g svg {
+    display: block;
+    height: var(--h);
+    width: auto;
+    max-width: none;
+    filter: drop-shadow(2px 0 0 #1b1040) drop-shadow(-2px 0 0 #1b1040) drop-shadow(0 2px 0 #1b1040)
+      drop-shadow(0 -2px 0 #1b1040);
+  }
+  .sat-ch:hover,
+  .sat-ch:focus-visible {
+    z-index: 2;
+  }
+  .sat-ch:hover .sat-ch-t,
+  .sat-ch:focus-visible .sat-ch-t {
+    opacity: 0;
+  }
+  .sat-ch:hover .sat-ch-g,
+  .sat-ch:focus-visible .sat-ch-g {
+    opacity: 1;
+  }
+  .sat-hero-sub {
+    margin: 0;
+    font:
+      400 34px 'Shadows Into Light Two',
+      cursive;
+    text-shadow:
+      0 1px 2px var(--sat-hero-halo),
+      0 2px 14px var(--sat-hero-halo);
+  }
+  .sat-polaroid--hero {
+    position: absolute;
+    left: 50%;
+    bottom: -70px;
+    width: 520px;
+    margin-left: -260px;
+    z-index: 3;
+  }
+
+  /* ---------- marquee ---------- */
+  .sat-marquee {
+    overflow: hidden;
+    background: var(--sat-marq-bg);
+    color: var(--sat-marq-ink);
+    border-block: 2px solid var(--sat-marq-rule);
+    padding: 96px 0 14px;
+    font:
+      400 34px 'Playfair Display',
+      Georgia,
+      serif;
+    white-space: nowrap;
+  }
+  .sat-marq {
+    display: flex;
+    width: max-content;
+    animation: sat-marq 30s linear infinite;
+  }
+  .sat-marq span {
+    padding: 0 18px;
+  }
+
+  /* ---------- quote + pillars ---------- */
+  .sat-quote {
+    margin: 0 0 56px;
+    text-align: center;
+  }
+  .sat-quote-hand {
+    width: 100%;
+    max-width: 940px;
+    height: auto;
+    margin: 0 auto 10px;
+  }
+  .sat-quote blockquote {
+    margin: 0;
+    font:
+      300 20px/1.5 Poppins,
+      sans-serif;
+    color: var(--sat-muted);
+  }
+  .sat-sig {
+    width: 300px;
+    height: auto;
+    margin: 14px 9% 0 auto;
+  }
+  .sat-pillars {
+    display: flex;
+    gap: 34px;
+    align-items: stretch;
+  }
+  .sat-pillar {
+    flex: 1 1 290px;
+    position: relative;
+    padding: 44px 30px 30px;
+    border: 1px solid var(--sat-card-border);
+    background: var(--sat-card) var(--sat-card-tex) center / cover;
+    background-blend-mode: multiply;
+    box-shadow: var(--sat-card-shadow);
+    transform: rotate(var(--tilt));
+  }
+  .sat-pillar--1 {
+    --sat-card: var(--sat-card-1);
+  }
+  .sat-pillar--2 {
+    --sat-card: var(--sat-card-2);
+  }
+  .sat-pillar--3 {
+    --sat-card: var(--sat-card-3);
+  }
+  .sat-pillar-mark {
+    font-size: 52px;
+    line-height: 1;
+    color: var(--sat-card-mark);
+  }
+  .sat-pillar h3 {
+    margin: 14px 0;
+    font:
+      400 42px/1 'Playfair Display',
+      Georgia,
+      serif;
+    letter-spacing: -0.04em;
+  }
+  .sat-pillar p {
+    margin: 0;
+    font-size: 17px;
+    line-height: 1.75;
+  }
+
+  /* ---------- schedule ---------- */
+  .sat-schedule {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px dashed var(--sat-rule);
+    font-size: 18px;
+  }
+  .sat-schedule li {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+    padding: 14px 0;
+    border-bottom: 1px dashed var(--sat-rule);
+  }
+  .sat-dot {
+    width: 18px;
+    height: 18px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--dot);
+    border: 1.5px solid var(--sat-dot-ring);
+    box-shadow: 0 0 var(--sat-dot-glow) var(--dot);
+  }
+  .sat-time {
+    width: 150px;
+    flex: none;
+    white-space: nowrap;
+    font:
+      400 34px 'Playfair Display',
+      Georgia,
+      serif;
+  }
+
+  /* ---------- signposts ---------- */
+  .sat-projects {
+    position: relative;
+    min-height: 1080px;
+    overflow: hidden;
+    color: #fff;
+    text-align: center;
+    background: var(--sat-trail-bg);
+  }
+  .sat-projects-copy {
+    position: relative;
+    z-index: 3;
+    padding: 60px 24px 0;
+    pointer-events: none;
+  }
+  .sat-projects-copy .sat-h2 {
+    margin: 0 auto;
+    max-width: 860px;
+    color: #f5d140;
+    text-shadow:
+      0 3px 0 var(--sat-trail-halo),
+      0 6px 26px var(--sat-trail-halo);
+  }
+  .sat-projects-copy p {
+    margin: 16px 0 0;
+    font:
+      400 28px 'Shadows Into Light Two',
+      cursive;
+    text-shadow:
+      0 1px 2px var(--sat-trail-halo),
+      0 2px 12px var(--sat-trail-halo);
+  }
+  .sat-signs {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 1280px;
+    height: 1080px;
+    margin-left: -640px;
+  }
+  .sat-signs-flies {
+    pointer-events: none;
+  }
+  .sat-scene--front {
+    pointer-events: none;
+  }
+  .sat-sign {
+    position: absolute;
+    border: 0;
+    padding: 0;
+    background: none;
+    cursor: pointer;
+    color: #2b1710;
+    outline: none;
+  }
+  .sat-who {
+    position: absolute;
+    left: 50%;
+    top: 0;
+    transform-origin: 50% 100%;
+    transition: transform 0.3s cubic-bezier(0.3, 1.5, 0.5, 1);
+    filter: drop-shadow(0 5px 6px rgba(4, 30, 24, 0.45));
+  }
+  .sat-who img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: contain;
+    object-position: bottom;
+    filter: var(--sat-sign-filter);
+  }
+  .sat-who .b,
+  .sat-sign:hover .a,
+  .sat-sign:focus-visible .a,
+  .sat-sign.is-on .a {
+    opacity: 0;
+  }
+  .sat-sign:hover .b,
+  .sat-sign:focus-visible .b,
+  .sat-sign.is-on .b {
+    opacity: 1;
+  }
+  .sat-sign:hover .sat-who,
+  .sat-sign:focus-visible .sat-who,
+  .sat-sign.is-on .sat-who {
+    transform: scale(1.07);
+  }
+  .sat-plank {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    transform: rotate(var(--t));
+    transition:
+      transform 0.25s,
+      filter 0.25s;
+    filter: drop-shadow(0 7px 6px rgba(4, 30, 24, 0.5));
+  }
+  .sat-plank img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    filter: var(--sat-plank-filter);
+  }
+  .sat-plank-txt {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Shadows Into Light Two', cursive;
+    white-space: nowrap;
+    text-shadow: 0 1px 0 rgba(255, 240, 205, 0.7);
+  }
+  .sat-sign:hover .sat-plank,
+  .sat-sign:focus-visible .sat-plank,
+  .sat-sign.is-on .sat-plank {
+    transform: rotate(calc(var(--t) * -1)) scale(1.05);
+    filter: brightness(1.12) drop-shadow(0 9px 8px rgba(4, 30, 24, 0.55));
+  }
+  .sat-sign:focus-visible .sat-plank {
+    outline: 3px solid #f5d140;
+    outline-offset: 4px;
+    border-radius: 8px;
+  }
+
+  /* ---------- join ---------- */
+  .sat-join {
+    position: relative;
+    padding: 60px 24px 0;
+  }
+  .sat-join-ctas {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 24px;
+    margin-top: 40px;
+  }
+  .sat-footer-meadow {
+    width: calc(100% + 48px);
+    max-width: none;
+    height: auto;
+    margin: 20px -24px 0;
+  }
+  .sat-footer-night {
+    position: relative;
+    height: 610px;
+    margin: 0 -24px;
+    overflow: hidden;
+  }
+
+  /* ---------- motion ---------- */
+  .sat-spin {
+    animation: sat-spin 24s linear infinite;
+  }
+  .sat-float {
+    animation: sat-bob 6s ease-in-out infinite;
+  }
+  .sat-drift {
+    animation: sat-drift 46s ease-in-out infinite alternate;
+  }
+  .sat-drift--slow {
+    animation-duration: 60s;
+  }
+  .sat-step {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: sat-step 0.9s ease-in-out infinite alternate;
+  }
+  .sat-stroll {
+    animation: sat-stroll 26s ease-in-out infinite alternate;
+  }
+  .sat-bird {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: sat-flap 1.1s ease-in-out infinite alternate;
+  }
+  .sat-sway {
+    transform-origin: 50% 100%;
+    scale: 1.03;
+    animation: sat-sway 9s ease-in-out infinite alternate;
+  }
+  .sat-fly {
+    animation: sat-fly 7s ease-in-out infinite;
+  }
+  .sat-fly--glow {
+    filter: drop-shadow(0 0 4px #ffe066);
+  }
+  .sat-rise {
+    animation: sat-rise 9s ease-in-out infinite alternate;
+  }
+  .sat-glow {
+    animation: sat-glow 2.2s ease-in-out infinite alternate;
+  }
+  .sat-twinkle {
+    animation: sat-twinkle 4s ease-in-out infinite alternate;
+  }
+  @keyframes sat-spin {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @keyframes sat-bob {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -14px;
+    }
+  }
+  @keyframes sat-marq {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes sat-drift {
+    from {
+      transform: scale(1.05) translateX(-1.6%);
+    }
+    to {
+      transform: scale(1.05) translateX(1.6%);
+    }
+  }
+  @keyframes sat-step {
+    from {
+      transform: rotate(-5deg);
+    }
+    to {
+      transform: rotate(5deg);
+    }
+  }
+  @keyframes sat-stroll {
+    from {
+      transform: translate(-6px, 4px);
+    }
+    to {
+      transform: translate(60px, -22px);
+    }
+  }
+  @keyframes sat-flap {
+    from {
+      transform: scaleY(1);
+    }
+    to {
+      transform: scaleY(0.35);
+    }
+  }
+  @keyframes sat-sway {
+    from {
+      transform: skewX(-0.5deg);
+    }
+    to {
+      transform: skewX(0.5deg);
+    }
+  }
+  @keyframes sat-fly {
+    0%,
+    100% {
+      transform: translate(0, 0);
+      opacity: 0.95;
+    }
+    30% {
+      opacity: 0.35;
+    }
+    50% {
+      transform: translate(14px, -26px);
+      opacity: 1;
+    }
+    75% {
+      opacity: 0.3;
+    }
+  }
+  @keyframes sat-rise {
+    from {
+      transform: translate(-5px, 12px) rotate(-3deg);
+    }
+    to {
+      transform: translate(6px, -14px) rotate(3deg);
+    }
+  }
+  @keyframes sat-glow {
+    from {
+      opacity: 0.7;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes sat-twinkle {
+    from {
+      opacity: 0.25;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sat-spin,
+    .sat-float,
+    .sat-marq,
+    .sat-drift,
+    .sat-step,
+    .sat-stroll,
+    .sat-bird,
+    .sat-sway,
+    .sat-fly,
+    .sat-rise,
+    .sat-glow,
+    .sat-twinkle {
+      animation: none;
+    }
+    .sat-who,
+    .sat-plank {
+      transition: none;
+    }
+  }
+
+  /* ---------- phones and portrait tablets (780px canvas) ----------
+     The board narrows to 390px and doubles, so one design px is one phone px. */
   @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    .sa-header {
-      padding: 190px 40px 0;
-      display: flex;
+    .sat {
+      width: 390px;
+      zoom: 2;
+    }
+    .sat-row {
       flex-direction: column;
-      align-items: flex-start;
-      gap: 36px;
+      align-items: stretch;
+      gap: 44px;
+      padding: 72px 20px;
     }
-    .sa-next {
-      margin: 110px 40px 0;
-      padding: 70px 36px 80px;
+    .sat-process {
+      flex-direction: column-reverse;
+      padding: 40px 20px 40px;
     }
-    :global(html[data-responsive]) .sa-next-title {
-      margin-top: 44px;
-      font-size: 84px;
+    .sat-col--photo {
+      align-self: center;
+      width: 86%;
     }
-    .sa-btn {
-      margin-top: 56px;
-      padding: 34px 44px;
+    .sat-wrap {
+      padding: 0 20px 24px;
     }
-    /* Follows the button instead of floating over the eyebrow. */
-    .sa-hand {
-      position: static;
-      margin-top: 56px;
-      text-align: right;
+    .sat-h2 {
+      font-size: 42px;
     }
-    .sa-faq {
-      grid-template-columns: minmax(0, 1fr);
-      row-gap: 40px;
-      padding: 140px 40px 0;
+    .sat-h2--process {
+      font-size: 42px;
     }
-    .sa-faq-row {
-      grid-template-columns: minmax(0, 1fr);
+    .sat-p {
+      font-size: 17px;
+    }
+    .sat-eyebrow {
+      font-size: 12px;
+      letter-spacing: 0.16em;
+    }
+    .sat-hero {
+      height: 700px;
+    }
+    .sat-hero-copy {
+      padding: 104px 16px 0;
+    }
+    .sat-word {
+      height: 110px;
+      font-size: 74px;
+      line-height: 110px;
+    }
+    .sat-ch-g {
+      bottom: 14px;
+      zoom: 0.37;
+    }
+    .sat-hero-sub {
+      font-size: 21px;
+    }
+    .sat .sat-btn--hero {
+      font-size: 18px;
+    }
+    .sat-btn {
+      font-size: 17px;
+    }
+    .sat-polaroid--hero {
+      width: 300px;
+      margin-left: -150px;
+      bottom: -60px;
+    }
+    .sat-polaroid figcaption {
+      font-size: 22px;
+    }
+    .sat-marquee {
+      padding: 80px 0 12px;
+      font-size: 26px;
+    }
+    .sat-sig {
+      width: 200px;
+    }
+    .sat-pillars {
+      flex-direction: column;
+      gap: 40px;
+    }
+    .sat-pillar h3 {
+      font-size: 36px;
+    }
+    .sat-schedule {
+      font-size: 15px;
+    }
+    .sat-schedule li {
       gap: 14px;
-      padding: 34px 0;
+    }
+    .sat-time {
+      width: 92px;
+      font-size: 22px;
+    }
+
+    /* Signposts stack two to a row; the foreground foliage would cover them. */
+    .sat-projects {
+      min-height: 0;
+      padding-bottom: 260px;
+    }
+    .sat-projects-copy .sat-h2 {
+      font-size: 40px;
+    }
+    .sat-projects-copy p {
+      font-size: 22px;
+    }
+    .sat-signs {
+      position: relative;
+      left: auto;
+      width: auto;
+      height: auto;
+      margin: 28px 0 0;
+      display: grid;
+      grid-template-columns: repeat(2, max-content);
+      justify-content: center;
+      gap: 18px 10px;
+      z-index: 2;
+    }
+    .sat-signs-flies,
+    .sat-scene--front {
+      display: none;
+    }
+    .sat-sign {
+      position: relative;
+      left: auto !important;
+      top: auto !important;
+      zoom: 0.6;
+    }
+    .sat-footer-night {
+      height: 320px;
+    }
+    .sat-join .sat-sprinkle {
+      display: none;
     }
   }
 
-  /* Compact landscape tablet composition; desktop and portrait styles stay separate. */
+  /* Landscape tablets (1440px canvas): the stacked layout on a 720px board. */
   @media (hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape) {
-    :global(html[data-responsive]) .sa-faq-row {
-      grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-      gap: 64px;
+    :global(html[data-responsive]) .sat {
+      width: 720px;
+      zoom: 2;
     }
   }
 </style>
