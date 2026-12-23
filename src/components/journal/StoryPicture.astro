@@ -1,0 +1,33 @@
+---
+import type { JournalImage } from '../../data/journal/markdown';
+
+/* Every picture in the journal is 3:2, and all the pictures on a page are one size. */
+interface Props {
+  image: JournalImage;
+  sizes: string;
+  eager?: boolean;
+}
+const { image, sizes, eager = false } = Astro.props;
+---
+
+{/* Decorative: the entry's title is always beside it. */}
+<img
+  class="story-picture"
+  src={image.src}
+  srcset={image.srcset}
+  sizes={image.srcset && sizes}
+  width={image.width}
+  height={image.height}
+  alt=""
+  loading={eager ? 'eager' : 'lazy'}
+  decoding="async"
+/>
+
+<style>
+  .story-picture {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+</style>

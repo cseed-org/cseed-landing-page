@@ -2,7 +2,8 @@
 // browser engines -- WebKit (every iOS browser), Chromium (Android Chrome, Samsung Internet,
 // in-app browsers), and Firefox -- and checks the phone, portrait tablet, landscape tablet,
 // and desktop layouts: scaled before the first paint, with no clipped or overlapping text
-// and no sideways scrolling.
+// and no sideways scrolling. Pages on the fluid layout (html[data-layout="fluid"]) have no
+// canvas; they must use no zoom at all and keep text at 14px or more.
 //
 //   npm run check:mobile [-- <origin>] [--quick | --tablet | --desktop] [--only <text>] [--shots] [--concurrency <n>]
 //
@@ -32,11 +33,11 @@ const routes = readdirSync(new URL('../src/pages/', import.meta.url))
   // 404.astro is the not-found page, served with a 404 status rather than a 200.
   .filter((file) => file.endsWith('.astro') && file !== '404.astro')
   .map((file) => (file === 'index.astro' ? '/' : `/${file.replace('.astro', '')}/`));
-// The journal list and its two newest entries. Entries come from Notion (samples in
+// The journal list and its three newest entries. Entries come from Notion (samples in
 // development), so the sitemap is the only list of them.
 const sitemap = await (await fetch(`${origin}/sitemap.xml`)).text();
 const journal = [...sitemap.matchAll(/<loc>https:\/\/cseed\.co(\/journal\/[^<]*)<\/loc>/g)];
-routes.push(...journal.slice(0, 3).map((match) => match[1]));
+routes.push(...journal.slice(0, 4).map((match) => match[1]));
 
 // CSS viewport sizes of real devices, with separate portrait and landscape tablet layouts.
 const device = (name, width, height, kind = 'phone') => ({ name, width, height, kind });
@@ -193,7 +194,10 @@ function beforePageScripts() {
   /** @type {any} */ (window).__frames = frames;
   const tick = () => {
     frames.painted++;
-    if (!document.documentElement.style.getPropertyValue('--page-zoom')) frames.unscaled++;
+    const root = document.documentElement;
+    // Fluid pages are never scaled, so no frame of theirs can be unscaled.
+    if (root.dataset.layout !== 'fluid' && !root.style.getPropertyValue('--page-zoom'))
+      frames.unscaled++;
     if (document.readyState !== 'complete') requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -235,6 +239,7 @@ function measure() {
   const width = root.clientWidth;
   const style = getComputedStyle(root);
   const canvas = document.querySelector('.canvas')?.getBoundingClientRect();
+  const layout = root.dataset.layout;
   scrollTo(5000, 0);
   const panned = scrollX;
   scrollTo(0, 0);
@@ -317,6 +322,19 @@ function measure() {
   return {
     width,
     height: innerHeight,
+    layout,
+    zoomed:
+      layout === 'fluid'
+        ? [root, ...document.querySelectorAll('body, body *')]
+            .filter((el) => ![undefined, '', '1', 'normal'].includes(getComputedStyle(el).zoom))
+            .map((el) => `<${el.localName} class="${el.className}">`)
+        : [],
+    smallText:
+      layout === 'fluid'
+        ? lines
+            .filter((line) => parseFloat(getComputedStyle(line.el).fontSize) < 13.99)
+            .map((line) => `"${line.text}" ${getComputedStyle(line.el).fontSize}`)
+        : [],
     pondHeight: document.querySelector('.pond-hero')?.getBoundingClientRect().height,
     wrappedStats: [...document.querySelectorAll('.ab-stat-value')].filter((el) => {
       const range = document.createRange();
@@ -379,7 +397,15 @@ function expectations({ device: d, variant }, m) {
     if (m.largestBuildherCard > m.width * 0.34)
       failures.push('photos: landscape buildher cards should fit in three columns');
   }
-  if (m.canvasWidth !== expectedCanvas)
+  if (m.layout === 'fluid') {
+    if (m.canvasRendered !== undefined) failures.push('fluid: the page still has a scaled canvas');
+    if (m.zoomed.length) failures.push(`fluid: zoom is still used on ${m.zoomed.join(', ')}`);
+    if (m.smallText.length)
+      failures.push(`small text: ${m.smallText.slice(0, 6).join('; ')} (minimum 14px)`);
+  } else if (m.canvasRendered === undefined) {
+    failures.push('canvas: the page has neither a canvas nor the fluid layout');
+  }
+  if (m.layout !== 'fluid' && m.canvasWidth !== expectedCanvas)
     failures.push(`canvas: ${d.kind} expected ${expectedCanvas}px, got ${m.canvasWidth}px`);
   const expectedPosition = expectedCanvas === 2083 ? 'absolute' : 'relative';
   if (m.programCopyPosition && m.programCopyPosition !== expectedPosition)

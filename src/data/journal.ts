@@ -5,7 +5,7 @@ import {
   type EntryDraft,
   type JournalEntry,
 } from './journal/entries.ts';
-import { FACE_WIDTHS, imageStore } from './journal/images.ts';
+import { COVER_WIDTHS, FACE_WIDTHS, imageStore } from './journal/images.ts';
 import { renderMarkdown, type JournalImage } from './journal/markdown.ts';
 import { notionClient, type NotionOptions } from './journal/notion.ts';
 import { SAMPLE_ENTRIES, SAMPLE_IMAGES } from './journal/samples.ts';
@@ -20,6 +20,8 @@ export interface Journal {
   entries: JournalEntry[];
   /** The entry to feature; also in `entries`. */
   featured?: JournalEntry;
+  /** True when these are the bundled samples rather than real entries. */
+  samples?: boolean;
   /** Local images by file name, for src/pages/images/journal/[file].webp.ts. */
   files: Map<string, Uint8Array>;
 }
@@ -51,7 +53,7 @@ async function finish(
     },
   });
   const [cover, uploadedFace, ...inline] = await Promise.all([
-    coverUrl ? add(coverUrl, about('the cover')) : undefined,
+    coverUrl ? add(coverUrl, about('the cover'), COVER_WIDTHS) : undefined,
     author && authorPhotoUrl && !teamPhoto(author.name)
       ? add(authorPhotoUrl, about('the author photo'), FACE_WIDTHS)
       : undefined,
@@ -88,7 +90,7 @@ export async function loadJournal({
         finish(draft, markdown, async (url) => SAMPLE_IMAGES[url], warn),
       ),
     );
-    return { entries, featured: featuredEntry(entries), files: new Map() };
+    return { entries, featured: featuredEntry(entries), files: new Map(), samples: true };
   }
   if (!token || !dataSourceId) {
     throw new Error('Configure both NOTION_TOKEN and NOTION_JOURNAL_DATA_SOURCE_ID, or neither.');

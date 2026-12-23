@@ -154,16 +154,15 @@ export function renderMarkdown(source: string, { image, warn = () => {} }: Rende
   function figure(url: string, caption: string): string {
     const local = image(url);
     if (!local) return '';
-    const polaroid = /^\s*polaroid:\s*/i;
-    const isPolaroid = polaroid.test(caption);
-    const html = inline(caption.replace(polaroid, '').trim());
+    // An early draft of the journal had a "polaroid:" style. Captions may still start with it.
+    const html = inline(caption.replace(/^\s*polaroid:\s*/i, '').trim());
     const size =
       local.width && local.height ? ` width="${local.width}" height="${local.height}"` : '';
     const srcset = local.srcset
-      ? ` srcset="${escapeHtml(local.srcset)}" sizes="(max-width: 48em) 100vw, 62rem"`
+      ? ` srcset="${escapeHtml(local.srcset)}" sizes="(max-width: 46em) 100vw, 43rem"`
       : '';
     return (
-      `<figure class="${isPolaroid ? 'journal-polaroid' : 'journal-photo'}">` +
+      `<figure class="journal-photo">` +
       `<img src="${escapeHtml(local.src)}"${srcset} alt="${escapeHtml(plainText(html))}"${size} loading="lazy" decoding="async">` +
       `${html ? `<figcaption>${html}</figcaption>` : ''}</figure>\n`
     );
@@ -359,10 +358,12 @@ export function renderMarkdown(source: string, { image, warn = () => {} }: Rende
           .map((column) => blocks(column.content, depth).trim())
           .filter(Boolean);
         if (columns.length < 2) return columns.join('');
-        const photos = columns.every((html) =>
-          /^(?:<figure\b(?:(?!<\/figure>)[\s\S])*<\/figure>\s*)+$/.test(html),
-        );
-        return `<div class="${photos ? 'journal-pair' : 'journal-columns'}">\n${columns
+        // Two photos share one frame and fade (EntryBody.astro); without scripts they stack.
+        const photo = /^<figure\b(?:(?!<\/figure>)[\s\S])*<\/figure>$/;
+        if (columns.length === 2 && columns.every((html) => photo.test(html))) {
+          return `<div class="journal-fade">\n${columns.join('\n')}\n</div>\n`;
+        }
+        return `<div class="journal-columns">\n${columns
           .map((html) => `<div>${html}</div>`)
           .join('\n')}\n</div>\n`;
       }

@@ -19,7 +19,14 @@ interface PageSEO {
   images?: string[];
   type?: 'AboutPage' | 'WebPage';
   /** Journal entries only. */
-  article?: { headline: string; date: string; author?: string; image?: string };
+  article?: {
+    headline: string;
+    date: string;
+    author?: string;
+    /** Written by cseed itself. */
+    statement?: boolean;
+    image?: string;
+  };
 }
 
 export const SEO_PAGES: Record<string, PageSEO> = {
@@ -112,7 +119,7 @@ export async function publicPages(): Promise<Record<string, PageSEO>> {
     '/journal/': {
       title: 'cseed | journal',
       description:
-        'Read the cseed journal: opinions from our community of student builders in Seattle, and notes from the founders, engineers, and designers who come to speak.',
+        'Read the cseed journal: opinions from student builders in Seattle, notes from the founders and engineers who come to speak, and statements from cseed.',
       label: 'Journal',
     },
     ...Object.fromEntries(
@@ -120,10 +127,16 @@ export async function publicPages(): Promise<Record<string, PageSEO>> {
         `/journal/${slug}/`,
         {
           title: `cseed | ${title}`,
-          description: summary || `${title}: ${type} in the cseed journal.`,
+          description: summary || `${title}: ${type.toLowerCase()} in the cseed journal.`,
           label: title,
           images: cover && [cover.src],
-          article: { headline: title, date, author: author?.name, image: cover?.src },
+          article: {
+            headline: title,
+            date,
+            author: author?.name,
+            statement: type === 'Statement',
+            image: cover?.src,
+          },
         },
       ]),
     ),

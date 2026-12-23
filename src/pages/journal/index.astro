@@ -1,0 +1,9 @@
+---
+import PageLayout from '../../layouts/PageLayout.astro';
+import FrontPage from '../../components/journal/FrontPage.astro';
+import { getJournal } from '../../data/journal';
+---
+
+<PageLayout title="cseed | journal" layout="fluid">
+  <FrontPage journal={await getJournal()} />
+</PageLayout>

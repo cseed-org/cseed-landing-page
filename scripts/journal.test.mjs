@@ -5,6 +5,13 @@ import { test } from 'node:test';
 import sharp from 'sharp';
 import { loadJournal } from '../src/data/journal.ts';
 import { TEAM } from '../src/data/community.ts';
+import {
+  arrange,
+  longDate,
+  shortDate,
+  topicsInUse,
+  topicText,
+} from '../src/data/journal/front-page.ts';
 import { renderMarkdown, safeHref } from '../src/data/journal/markdown.ts';
 
 const SOURCE = '11111111-2222-3333-4444-555555555555';
@@ -154,7 +161,7 @@ test('Notion text styles, lists and headings render', () => {
   );
 });
 
-test('images, captions, polaroids and side by side photos render', () => {
+test('images, captions and side by side photos render', () => {
   const photo = render('before\n\n![a <b>big</b> day](https://files.example/a.png)\n\nafter');
   assert.match(
     photo,
@@ -170,17 +177,27 @@ test('images, captions, polaroids and side by side photos render', () => {
     '![Polaroid:week two](https://files.example/a.png)',
     '<image source="https://files.example/a.png" color="gray">polaroid: week two</image>',
   ]) {
-    const polaroid = render(source);
-    assert.match(polaroid, /^<figure class="journal-polaroid">.*alt="week two"/);
-    assert.match(polaroid, /<figcaption>week two<\/figcaption>/);
+    // An early draft's style: the prefix goes, the photo is like any other.
+    const old = render(source);
+    assert.match(old, /^<figure class="journal-photo">.*alt="week two"/);
+    assert.match(old, /<figcaption>week two<\/figcaption>/);
   }
   assert.doesNotMatch(render('![](https://files.example/a.png)'), /figcaption/);
 
   const column = (text) => `<column ratio="50">\n${text}\n</column>\n`;
   const image = '![one](https://files.example/a.png)';
   const pair = render(`<columns>\n${column(image)}${column(image)}</columns>`);
-  assert.match(pair, /^<div class="journal-pair">\n<div><figure/);
+  assert.match(pair, /^<div class="journal-fade">\n<figure/);
   assert.equal(pair.match(/<figure/g).length, 2);
+  assert.equal(pair.match(/<figcaption>one<\/figcaption>/g).length, 2);
+  // Only exactly two lone photos fade.
+  for (const columns of [
+    column(image).repeat(3),
+    column(`${image}\n\n${image}`) + column(image),
+    column(`${image}\n\nwords\n\n${image}`) + column(image),
+  ]) {
+    assert.match(render(`<columns>\n${columns}</columns>`), /^<div class="journal-columns">/);
+  }
   assert.match(
     render(`<columns>\n${column(image)}${column('words')}</columns>`),
     /^<div class="journal-columns">/,
@@ -238,6 +255,8 @@ function page(slug, changes = {}, extra = {}) {
       Speaker: rich(''),
       Event: rich(''),
       'Event date': { type: 'date', date: null },
+      Quote: rich(''),
+      'Signed by': rich(''),
       ...changes,
     },
     ...extra,
@@ -318,7 +337,7 @@ test('drafts never appear, even if Notion returns them', async (t) => {
   assert.equal(requests.filter(({ url }) => url.pathname.endsWith('/markdown')).length, 1);
 });
 
-test('bad and duplicate slugs, missing titles and missing dates are skipped with a warning', async (t) => {
+test('bad and duplicate slugs, unknown types, missing titles and dates are skipped with a warning', async (t) => {
   const bad = ['Upper-Case', 'has space', '-start', 'end-', 'a--b', '../up', 'a/b', 'é', ''];
   const { slugs, warnings } = await load(t, [
     page('first', on('2026-01-01')),
@@ -326,11 +345,13 @@ test('bad and duplicate slugs, missing titles and missing dates are skipped with
     ...bad.map((slug) => page(slug)),
     page('untitled', { Name: { type: 'title', title: [] } }),
     page('undated', on(null)),
+    page('unknown-type', { Type: { type: 'select', select: { name: 'Announcement' } } }),
+    page('no-type', { Type: { type: 'select', select: null } }),
     page('impossible', on('2026-02-31')),
     page('last', on('2026-02-01T09:00:00.000-08:00')),
   ]);
   assert.deepEqual(slugs, ['last', 'first']);
-  assert.equal(warnings.length, 1 + bad.length + 3);
+  assert.equal(warnings.length, 1 + bad.length + 5);
   assert.ok(warnings.every((line) => /https:\/\/www\.notion\.so\/[0-9a-f]{32}$/.test(line)));
 });
 
@@ -365,6 +386,7 @@ test('talk details show only on talk notes', async (t) => {
   const details = {
     Speaker: rich('Ada'),
     Event: rich('demo day'),
+    Quote: rich('Start small.'),
     'Event date': { type: 'date', date: { start: '2026-11-30' } },
   };
   const { entries } = await load(t, [
@@ -375,10 +397,72 @@ test('talk details show only on talk notes', async (t) => {
     }),
     page('opinion', details),
   ]);
-  assert.deepEqual(entries[0].talk, { speaker: 'Ada', event: 'demo day', date: '2026-11-30' });
+  assert.deepEqual(entries[0].talk, {
+    speaker: 'Ada',
+    event: 'demo day',
+    date: '2026-11-30',
+    quote: 'Start small.',
+  });
   assert.equal(entries[1].talk, undefined);
-  assert.deepEqual([entries[0].type, entries[1].type], ['talk notes', 'opinion']);
-  assert.deepEqual(entries[0].topics, ['building']);
+  assert.deepEqual([entries[0].type, entries[1].type], ['Talk notes', 'Opinion']);
+  assert.deepEqual(entries[0].topics, ['Building']);
+});
+
+test('statements come from cseed, not from an officer', async (t) => {
+  const type = { Type: { type: 'select', select: { name: 'Statement' } } };
+  const { entries, warnings } = await load(t, [
+    page('signed', { ...type, 'Signed by': rich('The 2026 officers'), ...on('2026-12-09') }),
+    page('bare', {
+      ...type,
+      Author: rich(''),
+      'Author role': rich(''),
+      Topics: { type: 'multi_select', multi_select: [] },
+      ...on('2026-12-08'),
+    }),
+    page('opinion', { 'Signed by': rich('Someone'), ...on('2026-12-07') }),
+  ]);
+  assert.deepEqual(
+    entries.map((entry) => entry.signedBy),
+    ['The 2026 officers', 'The cseed officer team', undefined],
+  );
+  assert.deepEqual([entries[0].type, entries[0].author], ['Statement', undefined]);
+  assert.deepEqual([entries[1].author, entries[1].topics], [undefined, []]);
+  assert.equal(entries[2].author.name, 'Someone Unlisted');
+  assert.deepEqual(warnings, []);
+});
+
+test('the front page uses every entry once and has no part-filled row', () => {
+  for (let count = 0; count <= 14; count++) {
+    const entries = Array.from({ length: count }, (_, index) => index);
+    // The lead can be anywhere in the list, since an older entry can be featured.
+    for (const lead of count ? [entries[0], entries.at(-1)] : [undefined]) {
+      const { beside, row, briefs, earlier } = arrange(entries, lead);
+      const used = [lead, beside, ...row, ...briefs, ...earlier].filter((x) => x !== undefined);
+      assert.deepEqual(
+        used.toSorted((a, b) => a - b),
+        entries,
+        `${count}`,
+      );
+      assert.ok(row.length === 0 || row.length === 3, `${count}`);
+      assert.ok(earlier.length === 0 || (row.length === 3 && briefs.length === 2), `${count}`);
+      assert.equal(beside === undefined, count < 2);
+    }
+  }
+});
+
+test('topics and dates read as on the front page', () => {
+  const entry = (...topics) => ({ type: 'Opinion', topics });
+  assert.deepEqual(topicsInUse([entry('startups', 'AI'), entry('Startups'), entry('Design')]), [
+    { value: 'ai', label: 'AI' },
+    { value: 'design', label: 'Design' },
+    { value: 'startups', label: 'Startups' },
+  ]);
+  assert.equal(topicText(['Building', 'AI', 'buildHER']), 'building, AI, buildHER');
+  const now = new Date('2026-12-23T12:00:00Z');
+  assert.equal(shortDate('2026-12-18', { now }), 'Dec 18');
+  assert.equal(longDate('2026-12-14'), 'December 14, 2026');
+  assert.equal(shortDate('2025-12-18', { now }), 'Dec 18, 2025');
+  assert.equal(shortDate('2026-12-18', { now, always: true }), 'Dec 18, 2026');
 });
 
 test('author photo: the team headshot, else the Notion photo, else none', async (t) => {
@@ -409,7 +493,7 @@ test('images are resized into local files without metadata, and their links neve
   const [{ cover, html }] = entries;
   assert.deepEqual([cover.width, cover.height], [1500, 1000]);
   assert.match(cover.srcset, /-640\.webp 640w, .*-1280\.webp 1280w, .*-1500\.webp 1500w$/);
-  assert.match(html, /^<figure class="journal-polaroid"><img src="\/images\/journal\//);
+  assert.match(html, /^<figure class="journal-photo"><img src="\/images\/journal\//);
   assert.doesNotMatch(html, /files\.example|signature/);
   assert.deepEqual(
     [...made.keys()].map((name) => name.replace(/^\w+-/, '')),
@@ -462,9 +546,9 @@ test('unusable images are dropped with a warning and the entry still publishes',
     });
     assert.equal(entries[0].cover, undefined, name);
     assert.equal(entries[0].html, '<p>before</p>\n<p>after</p>', name);
-    assert.equal(warnings.length, 1, name);
-    assert.match(warnings[0], /^left out the cover in "entry": /, name);
-    assert.doesNotMatch(warnings[0], /private|files\.example/, name);
+    assert.equal(warnings.length, 2, name);
+    assert.match(warnings.toSorted()[1], /^left out the cover in "entry": /, name);
+    assert.doesNotMatch(warnings.join(), /private|files\.example/, name);
     assert.equal(made.size, 0, name);
     assert.ok(
       requests.every(
@@ -481,14 +565,17 @@ test('missing, partial and malformed credentials', async (t) => {
   const warn = (message) => warnings.push(message);
   const samples = await loadJournal({ development: true, warn });
   assert.ok(samples.entries.length > 2);
+  assert.equal(samples.samples, true);
+  assert.deepEqual(new Set(samples.entries.map((entry) => entry.type)).size, 3);
   assert.deepEqual(warnings, []);
   for (const entry of samples.entries) {
     assert.match(entry.slug, /^sample-/);
-    assert.match(entry.title, /^sample: /);
-    assert.match(entry.summary, /^Sample entry\./);
+    assert.equal(entry.author?.name, entry.type === 'Statement' ? undefined : 'Sample Officer');
+    assert.match(entry.html, /This is sample writing/);
   }
   const production = await loadJournal({ warn });
   assert.deepEqual([production.entries, production.files.size], [[], 0]);
+  assert.equal(production.samples, undefined);
   assert.match(warnings[0], /NOT PUBLISHED.*NOTION_TOKEN and NOTION_JOURNAL_DATA_SOURCE_ID/);
   for (const development of [true, false]) {
     for (const config of [
@@ -540,6 +627,9 @@ test('a failing Notion fails the build without leaking the response', async (t) 
   }
   const { Slug: _, ...schema } = page('schema').properties;
   await assert.rejects(load(t, [], { schema }), /has no Slug property/);
+  // Without it every entry would be skipped, and the journal would empty itself.
+  const { Type: __, ...typeless } = page('schema').properties;
+  await assert.rejects(load(t, [], { schema: typeless }), /has no Type property/);
 });
 
 test('rate limits wait for Retry-After, then carry on', async (t) => {

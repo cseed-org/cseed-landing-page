@@ -1,0 +1,31 @@
+---
+import type { JournalEntry } from '../../data/journal';
+import StoryRow from './StoryRow.astro';
+
+/* "Earlier" on the front page, and "More from the journal" under an entry. */
+interface Props {
+  heading: string;
+  entries: JournalEntry[];
+}
+const { heading, entries } = Astro.props;
+---
+
+{
+  entries.length > 0 && (
+    <section class="story-list">
+      <h2>{heading}</h2>
+      {entries.map((entry) => (
+        <StoryRow entry={entry} />
+      ))}
+    </section>
+  )
+}
+
+<style>
+  h2 {
+    margin: 0;
+    padding-top: 0.6rem;
+    border-top: 3px solid var(--rule-ink);
+    font: 600 1.0625rem/1.3 var(--font-body);
+  }
+</style>

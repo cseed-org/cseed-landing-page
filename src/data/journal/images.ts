@@ -13,6 +13,8 @@ const MAX_REDIRECTS = 3;
 const PARALLEL = 4;
 
 export const PHOTO_WIDTHS = [640, 1280, 2000];
+/** Covers also fill the whole screen behind an entry's title. */
+export const COVER_WIDTHS = [...PHOTO_WIDTHS, 3200];
 export const FACE_WIDTHS = [256];
 
 /** Raster formats, by their first bytes. The server's Content-Type proves nothing. */

@@ -1,0 +1,23 @@
+---
+import type { JournalEntry } from '../../data/journal';
+import { topicText } from '../../data/journal/front-page';
+
+interface Props {
+  entry: JournalEntry;
+}
+const { type, topics } = Astro.props.entry;
+---
+
+<p class="story-label"><b>{type}</b>{topics.length > 0 && `, ${topicText(topics)}`}</p>
+
+<style>
+  .story-label {
+    margin: 0;
+    font: 400 0.9375rem/1.4 var(--font-body);
+    color: var(--text-muted);
+  }
+  b {
+    font-weight: 600;
+    color: var(--text-body);
+  }
+</style>

@@ -1,0 +1,244 @@
+---
+/* The entry's own text and pictures: HTML made, and escaped, by src/data/journal/markdown.ts.
+   Its elements carry no scope attribute, hence the :global() selectors. */
+interface Props {
+  html: string;
+  /** Set the first paragraph a little larger. */
+  largeStart?: boolean;
+}
+const { html, largeStart } = Astro.props;
+---
+
+<div class:list={['entry-body', { 'large-start': largeStart }]} set:html={html} />
+
+<script>
+  /* Two photos in one frame. Without this they are simply stacked, each with its caption. */
+  const SECONDS = 5;
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  document.querySelectorAll<HTMLElement>('.journal-fade').forEach((frame) => {
+    const photos = [...frame.querySelectorAll<HTMLElement>('figure')];
+    const dots = document.createElement('div');
+    dots.className = 'journal-fade-dots';
+    const buttons = photos.map((_, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.setAttribute('aria-label', `Show photo ${index + 1} of ${photos.length}`);
+      dots.append(button);
+      return button;
+    });
+    frame.append(dots);
+
+    let current = 0;
+    const show = (index: number) => {
+      current = index;
+      photos.forEach((photo, i) => photo.classList.toggle('is-shown', i === index));
+      buttons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    };
+    show(0);
+    frame.classList.add('is-ready');
+
+    const timer = window.setInterval(() => {
+      // Checked every time, so changing the system setting takes effect at once.
+      if (still.matches || document.hidden || frame.matches(':hover, :focus-within')) return;
+      show((current + 1) % photos.length);
+    }, SECONDS * 1000);
+    buttons.forEach((button, index) =>
+      button.addEventListener('click', () => {
+        window.clearInterval(timer);
+        show(index);
+      }),
+    );
+  });
+</script>
+
+<style>
+  .entry-body {
+    padding-top: 2rem;
+    font: 400 1.0625rem/1.7 var(--font-body);
+  }
+  @media (min-width: 62.01em) {
+    .entry-body {
+      font-size: 1.125rem;
+    }
+  }
+  .large-start {
+    padding-top: clamp(2.25rem, 4vw, 4rem);
+  }
+  .large-start > :global(p:first-child) {
+    font-size: 1.3125rem;
+    line-height: 1.5;
+  }
+  .entry-body :global(p) {
+    margin: 0 0 1.25em;
+  }
+  .entry-body :global(a) {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+  /* The site's Poppins italic is a hairline weight; Playfair has a real one. */
+  .entry-body :global(em) {
+    font-family: var(--font-display);
+  }
+  .entry-body :global(:is(h2, h3, h4)) {
+    margin: 2.25rem 0 0.8rem;
+    font: 500 1.75rem/1.15 var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .entry-body :global(:is(h3, h4)) {
+    font-size: 1.4rem;
+  }
+  .entry-body :global(blockquote) {
+    margin: 2.25rem 0;
+    padding: 1.25rem 0;
+    border-block: 1px solid var(--rule-ink);
+    font: 500 1.75rem/1.22 var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .entry-body :global(:is(ul, ol)) {
+    margin: 0 0 1.25em;
+    padding-left: 1.4em;
+  }
+  .entry-body :global(li + li) {
+    margin-top: 0.4em;
+  }
+  .entry-body :global(:is(blockquote, .journal-callout, li, details) > :last-child),
+  .entry-body :global(.journal-callout > div > :last-child) {
+    margin-bottom: 0;
+  }
+  .entry-body :global(.journal-callout) {
+    display: flex;
+    gap: 0.8rem;
+    margin: 2.25rem 0;
+    padding: 1.1rem 1.25rem;
+    background: var(--cseed-mist);
+  }
+  .entry-body :global(.journal-callout > div) {
+    min-width: 0;
+  }
+  .entry-body :global(details) {
+    margin: 0 0 1.25em;
+  }
+  .entry-body :global(summary) {
+    padding: 0.5rem 0;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .entry-body :global(:is(pre, .journal-table)) {
+    margin: 2.25rem 0;
+    overflow-x: auto;
+  }
+  .entry-body :global(pre) {
+    padding: 1.1rem 1.25rem;
+    background: var(--cseed-mist);
+  }
+  .entry-body :global(code) {
+    font-family: var(--font-mono);
+  }
+  .entry-body :global(table) {
+    border-collapse: collapse;
+  }
+  .entry-body :global(:is(th, td)) {
+    padding: 0.5rem 1.25rem 0.5rem 0;
+    border-bottom: 1px solid var(--journal-line);
+    text-align: left;
+    vertical-align: top;
+  }
+  .entry-body :global(th) {
+    font-weight: 600;
+  }
+  .entry-body :global(hr) {
+    margin: 2.25rem 0;
+    border: 0;
+    border-top: 1px solid var(--rule-ink);
+  }
+  .entry-body :global(figure) {
+    margin: 2.25rem 0;
+  }
+  .entry-body :global(figure img) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 3 / 2;
+    object-fit: cover;
+  }
+  .entry-body :global(figcaption) {
+    padding-top: 0.55rem;
+    font-size: 0.9375rem;
+    line-height: 1.4;
+    color: var(--text-muted);
+  }
+  @media (min-width: 48em) {
+    .entry-body :global(.journal-columns) {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, 1fr);
+      gap: 0 2rem;
+    }
+  }
+
+  /* Both photos sit in one grid cell, so the taller caption sets the height for both. */
+  .entry-body :global(.journal-fade.is-ready) {
+    position: relative;
+    display: grid;
+    margin: 2.25rem 0;
+  }
+  .entry-body :global(.journal-fade.is-ready figure) {
+    grid-area: 1 / 1;
+    min-width: 0;
+    margin: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 1.4s ease,
+      visibility 0s 1.4s;
+  }
+  .entry-body :global(.journal-fade.is-ready figure.is-shown) {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 1.4s ease;
+  }
+  .entry-body :global(.journal-fade.is-ready figcaption) {
+    padding-right: 6rem;
+  }
+  /* Captions cross at once: two half-faded lines of text over each other can't be read. */
+  .entry-body :global(.journal-fade.is-ready figure:not(.is-shown) figcaption) {
+    visibility: hidden;
+  }
+  .entry-body :global(.journal-fade-dots) {
+    grid-area: 1 / 1;
+    align-self: start;
+    justify-self: end;
+    display: flex;
+    /* Just under the photo, whatever the captions' height. */
+    width: 100%;
+    padding-top: calc(100% * 2 / 3);
+    justify-content: flex-end;
+    pointer-events: none;
+  }
+  .entry-body :global(.journal-fade-dots button) {
+    width: 2.75rem;
+    height: 2rem;
+    padding: 0 0.15rem;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .entry-body :global(.journal-fade-dots button)::before {
+    content: '';
+    display: block;
+    height: 3px;
+    background: rgba(0, 0, 0, 0.25);
+  }
+  .entry-body :global(.journal-fade-dots button[aria-pressed='true'])::before {
+    background: var(--cseed-ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .entry-body :global(.journal-fade.is-ready figure) {
+      transition: none;
+    }
+  }
+</style>

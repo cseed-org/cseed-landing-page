@@ -1,0 +1,102 @@
+---
+import type { JournalEntry } from '../../data/journal';
+import { shortDate } from '../../data/journal/front-page';
+
+/* Who wrote it and when. Talk notes add the talk. */
+interface Props {
+  entry: JournalEntry;
+}
+const { author, date, talk } = Astro.props.entry;
+const fullDate = (day: string) => shortDate(day, { always: true });
+// The year only when it isn't the one beside it.
+const eventDate = talk?.date && shortDate(talk.date, { now: new Date(date) });
+const facts = [
+  ['Speaker', talk?.speaker],
+  [talk?.event ? 'Event' : 'Event date', [talk?.event, eventDate].filter(Boolean).join(', ')],
+].filter(([, value]) => value);
+---
+
+<div class:list={['byline', { 'has-talk': talk && facts.length > 0 }]}>
+  {
+    author && (
+      <div class="author">
+        {author.photo && <img src={author.photo.src} alt="" width="48" height="48" />}
+        <p>
+          <b>{author.name}</b>
+          {author.role && <span>{author.role}</span>}
+        </p>
+      </div>
+    )
+  }
+  <dl>
+    {
+      facts.map(([name, value]) => (
+        <div>
+          <dt>{name}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))
+    }
+    <div>
+      <dt>Published</dt>
+      <dd><time datetime={date}>{fullDate(date)}</time></dd>
+    </div>
+  </dl>
+</div>
+
+<style>
+  .byline,
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem 2.25rem;
+  }
+  .byline {
+    margin-top: 1.5rem;
+    padding: 0.9rem 0;
+    border-block: 1px solid var(--journal-line);
+    font: 400 1rem/1.35 var(--font-body);
+  }
+  dl {
+    margin: 0;
+  }
+  /* The talk's facts take a line of their own, spread across it. */
+  .has-talk {
+    display: grid;
+  }
+  .has-talk dl {
+    display: grid;
+    grid-auto-flow: column;
+    align-items: start;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .has-talk dl > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .author {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+  }
+  img {
+    flex: none;
+    width: 3rem;
+    height: 3rem;
+    object-fit: cover;
+  }
+  p,
+  dd {
+    margin: 0;
+  }
+  b {
+    display: block;
+    font-weight: 600;
+  }
+  span,
+  dt {
+    color: var(--text-muted);
+  }
+</style>

@@ -1,0 +1,241 @@
+---
+import { TYPES } from '../../data/journal/entries';
+import SearchIcon from './SearchIcon.astro';
+
+/* The topic bar and the search field that takes its place. The script swaps the front page
+   ([data-journal-front]) for the grid of every entry ([data-journal-results]) and hides the
+   entries that don't match. Without scripts nothing here is shown. */
+interface Props {
+  topics: { value: string; label: string }[];
+}
+const { topics } = Astro.props;
+const choices = [
+  { kind: '', value: '', label: 'All' },
+  ...TYPES.map((type) => ({
+    kind: 'type',
+    value: type as string,
+    label: type === 'Statement' ? 'Statements' : type,
+  })),
+  ...topics.map((topic) => ({ kind: 'topic', ...topic })),
+];
+---
+
+<div class="controls" data-journal-controls>
+  <div class="topics" role="group" aria-label="Filter entries" data-topic-bar>
+    {
+      choices.map(({ kind, value, label }) => (
+        <button
+          type="button"
+          data-kind={kind}
+          data-value={value}
+          aria-pressed={kind ? 'false' : 'true'}
+        >
+          <span>{label}</span>
+        </button>
+      ))
+    }
+  </div>
+  <div class="search" id="journal-search" role="search" data-search hidden>
+    <SearchIcon />
+    <input
+      type="search"
+      aria-label="Search the journal"
+      placeholder="Search by title or topic"
+      autocomplete="off"
+    />
+    <button type="button" data-search-close>Close</button>
+  </div>
+  <p class="count" role="status" data-count></p>
+</div>
+
+<script>
+  const controls = document.querySelector<HTMLElement>('[data-journal-controls]');
+  const front = document.querySelector<HTMLElement>('[data-journal-front]');
+  const results = document.querySelector<HTMLElement>('[data-journal-results]');
+  const opener = document.querySelector<HTMLButtonElement>('[data-search-open]');
+  if (controls && front && results && opener) {
+    const bar = controls.querySelector<HTMLElement>('[data-topic-bar]')!;
+    const search = controls.querySelector<HTMLElement>('[data-search]')!;
+    const input = search.querySelector('input')!;
+    const count = controls.querySelector<HTMLElement>('[data-count]')!;
+    const none = results.querySelector<HTMLElement>('[data-none]')!;
+    const buttons = [...bar.querySelectorAll('button')];
+    const entries = [...results.querySelectorAll<HTMLElement>('[data-text]')].map((element) => ({
+      element,
+      type: element.dataset.type,
+      topics: JSON.parse(element.dataset.topics!) as string[],
+      text: element.dataset.text!,
+    }));
+    let kind = '';
+    let value = '';
+
+    const update = () => {
+      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      const active = kind !== '' || words.length > 0;
+      let found = 0;
+      for (const entry of entries) {
+        const match =
+          (kind !== 'type' || entry.type === value) &&
+          (kind !== 'topic' || entry.topics.includes(value)) &&
+          words.every((word) => entry.text.includes(word));
+        entry.element.hidden = !match;
+        if (match) found++;
+      }
+      front.hidden = active;
+      results.hidden = !active;
+      none.hidden = found > 0;
+      count.textContent = active ? `${found} ${found === 1 ? 'entry' : 'entries'}` : '';
+    };
+
+    const pick = (button: HTMLButtonElement) => {
+      kind = button.dataset.kind!;
+      value = button.dataset.value!;
+      buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+      update();
+    };
+    buttons.forEach((button) => button.addEventListener('click', () => pick(button)));
+
+    // Wide screens: one line spread edge to edge while it fits, then even columns. Phones: three
+    // columns, or two when three long words don't fit beside each other.
+    const fit = () => {
+      bar.classList.remove('is-columns', 'is-narrow');
+      bar.classList.toggle('is-columns', buttons.at(-1)!.offsetTop > buttons[0].offsetTop);
+      bar.classList.toggle('is-narrow', bar.scrollWidth > bar.clientWidth);
+    };
+
+    // Opening and closing both start again from the whole front page.
+    const setOpen = (open: boolean) => {
+      search.hidden = !open;
+      bar.hidden = open;
+      opener.setAttribute('aria-expanded', String(open));
+      input.value = '';
+      pick(buttons[0]);
+      fit(); // The window may have changed while the bar was hidden.
+      if (open) input.focus();
+      else opener.focus();
+    };
+    opener.addEventListener('click', () => setOpen(search.hidden !== false));
+    controls.querySelector('[data-search-close]')!.addEventListener('click', () => setOpen(false));
+    input.addEventListener('input', update);
+    search.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    });
+
+    fit();
+    window.addEventListener('resize', fit);
+    document.fonts?.ready.then(fit);
+  }
+</script>
+
+<style>
+  .controls {
+    padding: 0.2rem 0;
+    border-bottom: 1px solid var(--rule-ink);
+  }
+  .controls:has(input:focus) {
+    margin-bottom: -1px;
+    border-bottom-width: 2px;
+  }
+  /* Phones: three columns, each as wide as its longest topic needs. */
+  .topics {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 0 0.75rem;
+  }
+  .topics.is-narrow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  button {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: 400 1rem/1.3 var(--font-body);
+    text-align: left;
+    overflow-wrap: break-word;
+    cursor: pointer;
+  }
+  .topics button:hover {
+    color: var(--text-body);
+  }
+  .topics button[aria-pressed='true'] {
+    color: var(--text-body);
+    font-weight: 600;
+  }
+  .topics button span {
+    display: inline-block;
+  }
+  .topics button[aria-pressed='true'] span {
+    box-shadow: 0 3px 0 var(--cseed-sun);
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: 400 1.0625rem/1.5 var(--font-body);
+    appearance: none;
+  }
+  /* The line under the field thickens instead. */
+  input:focus {
+    outline: 0;
+  }
+  input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+  input::-webkit-search-cancel-button {
+    display: none;
+  }
+  [data-search-close]:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .count {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @media (min-width: 48em) {
+    .topics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 0.6rem;
+    }
+    .topics.is-columns {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+      column-gap: 1.25rem;
+    }
+    button {
+      font-size: 0.9375rem;
+    }
+  }
+  @media (min-width: 62.01em) {
+    .topics {
+      column-gap: 1rem;
+    }
+    button {
+      font-size: 1.0625rem;
+    }
+  }
+  @media (scripting: none) {
+    .controls {
+      display: none;
+    }
+  }
+</style>

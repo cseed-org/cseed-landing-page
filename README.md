@@ -30,7 +30,7 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | `/buildher/`        | Pond-themed program page, community, and mentorship          |
 | `/saturdays/`       | Weekly build sessions, schedule, and event calendar link      |
 | `/join/`            | Membership application and member wall                       |
-| `/journal/`         | Opinions and talk notes, written in Notion                   |
+| `/journal/`         | Opinions, talk notes and statements, written in Notion       |
 | `/code-of-conduct/` | Community expectations, also shown in the application        |
 | `/mit-license/`     | The MIT license for the template code                        |
 | `/content-notice/`  | Content and brand rights (all rights reserved)               |

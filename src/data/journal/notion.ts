@@ -24,8 +24,10 @@ export const PROPERTIES = [
   'Speaker',
   'Event',
   'Event date',
+  'Quote',
+  'Signed by',
 ] as const;
-const REQUIRED = ['Slug', 'Status', 'Published date'];
+const REQUIRED = ['Slug', 'Status', 'Published date', 'Type'];
 
 export type PropertyName = (typeof PROPERTIES)[number];
 /** Notion's own shapes, read defensively in entries.ts. */

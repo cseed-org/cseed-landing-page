@@ -92,7 +92,11 @@ const structuredData = {
             inLanguage: 'en-US',
             mainEntityOfPage: { '@id': `${canonical}#webpage` },
             publisher: { '@id': orgId },
-            ...(article.author ? { author: { '@type': 'Person', name: article.author } } : {}),
+            ...(article.statement
+              ? { author: { '@id': orgId } }
+              : article.author
+                ? { author: { '@type': 'Person', name: article.author } }
+                : {}),
           },
         ]
       : []),

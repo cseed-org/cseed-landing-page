@@ -222,14 +222,15 @@ footer link, and say so in the build log.
    | ------------------------------------------------------ | --------------------------------------------------- |
    | Title                                                  | Title (any name works)                              |
    | Status                                                 | Status or Select: `Draft`, `In review`, `Published` |
-   | Type                                                   | Select: `Opinion`, `Talk notes`                     |
+   | Type                                                   | Select: `Opinion`, `Talk notes`, `Statement`        |
    | Topics                                                 | Multi-select                                        |
    | Slug, Summary, Author, Author role, Speaker, Event     | Text                                                |
+   | Quote, Signed by                                       | Text                                                |
    | Published date, Event date                             | Date                                                |
    | Author photo, Cover                                    | Files & media                                       |
    | Featured                                               | Checkbox                                            |
 
-   Slug, Status and Published date must exist or the build fails. The others can be missing;
+   Slug, Status, Type and Published date must exist or the build fails. The others can be missing;
    the build log lists them.
 
 2. **Connection.** In the [Notion developer portal](https://app.notion.com/developers/connections)

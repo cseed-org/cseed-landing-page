@@ -5,14 +5,14 @@ import type { JournalImage } from './markdown.ts';
 /* Checks each Notion page and turns its properties into an entry. One bad entry is skipped
    with a warning; it never stops the build. */
 
-export const TYPES = ['opinion', 'talk notes'] as const;
+export const TYPES = ['Opinion', 'Talk notes', 'Statement'] as const;
 export type EntryType = (typeof TYPES)[number];
 
 export interface JournalEntry {
   slug: string;
   title: string;
   type: EntryType;
-  /** Lowercase. */
+  /** As typed in Notion. Often empty on statements. */
   topics: string[];
   summary: string;
   /** YYYY-MM-DD. */
@@ -21,7 +21,9 @@ export interface JournalEntry {
   author?: { name: string; role?: string; photo?: JournalImage };
   cover?: JournalImage;
   /** Talk notes only. */
-  talk?: { speaker?: string; event?: string; date?: string };
+  talk?: { speaker?: string; event?: string; date?: string; quote?: string };
+  /** Statements only. They come from cseed, so they have no author. */
+  signedBy?: string;
   /** Safe HTML from markdown.ts. */
   html: string;
 }
@@ -58,6 +60,15 @@ function day(property?: Property): string | undefined {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value) ? value : undefined;
 }
 
+function topics(property?: Property): string[] {
+  const byKey = new Map<string, string>();
+  for (const option of (property?.multi_select ?? []) as { name?: string }[]) {
+    const name = tidy(option?.name ?? '');
+    if (name && !byKey.has(name.toLowerCase())) byKey.set(name.toLowerCase(), name);
+  }
+  return [...byKey.values()];
+}
+
 function fileUrl(property?: Property): string | undefined {
   const file = property?.files?.[0];
   return file?.file?.url ?? file?.external?.url;
@@ -79,13 +90,14 @@ export function readEntries(pages: NotionPage[], warn: (message: string) => void
     const title = text(Object.values(p).find((property) => property?.type === 'title'));
     const slug = text(p.Slug);
     const date = day(p['Published date']);
+    const type = TYPES.find((name) => name.toLowerCase() === text(p.Type).toLowerCase());
     if (!title) skip('no title');
     else if (!slug) skip('no slug');
     else if (slug.length > 100 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
       skip('a slug that is not lowercase words joined by hyphens');
     } else if (!date) skip('no published date');
+    else if (!type) skip(`a type that is not ${TYPES.join(', ')}`);
     else {
-      const type = text(p.Type).toLowerCase() === 'talk notes' ? 'talk notes' : 'opinion';
       const name = text(p.Author);
       const talk = { speaker: text(p.Speaker), event: text(p.Event), date: day(p['Event date']) };
       drafts.push({
@@ -96,26 +108,26 @@ export function readEntries(pages: NotionPage[], warn: (message: string) => void
           title,
           type,
           date,
-          topics: [
-            ...new Set(
-              ((p.Topics?.multi_select ?? []) as { name?: string }[])
-                .map((topic) => tidy(topic?.name ?? '').toLowerCase())
-                .filter(Boolean),
-            ),
-          ],
+          topics: topics(p.Topics),
           summary: text(p.Summary),
           featured: p.Featured?.checkbox === true,
-          author: name ? { name, role: text(p['Author role']) || undefined } : undefined,
+          author:
+            name && type !== 'Statement'
+              ? { name, role: text(p['Author role']) || undefined }
+              : undefined,
           authorPhotoUrl: fileUrl(p['Author photo']),
           coverUrl: fileUrl(p.Cover),
           talk:
-            type === 'talk notes'
+            type === 'Talk notes'
               ? {
                   speaker: talk.speaker || undefined,
                   event: talk.event || undefined,
                   date: talk.date,
+                  quote: text(p.Quote) || undefined,
                 }
               : undefined,
+          signedBy:
+            type === 'Statement' ? text(p['Signed by']) || 'The cseed officer team' : undefined,
         },
       });
     }

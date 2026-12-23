@@ -1,0 +1,14 @@
+---
+import type { JournalEntry } from '../../data/journal';
+import StoryList from './StoryList.astro';
+
+/* Under an entry: the three newest others, or nothing when there are none. */
+interface Props {
+  entries: JournalEntry[];
+  current: JournalEntry;
+}
+const { entries, current } = Astro.props;
+const others = entries.filter((entry) => entry.slug !== current.slug).slice(0, 3);
+---
+
+<StoryList heading="More from the journal" entries={others} />

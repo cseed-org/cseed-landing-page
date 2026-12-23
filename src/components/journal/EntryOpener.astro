@@ -1,0 +1,171 @@
+---
+import type { JournalEntry } from '../../data/journal';
+import { longDate } from '../../data/journal/front-page';
+import EntryBar from './EntryBar.astro';
+import StoryLabel from './StoryLabel.astro';
+
+/* The top of an entry, under the see-through nav: the darkened cover, or black without one.
+   It carries the speaker's quote when there is one, else the headline and summary.
+   Statements are always black, with their date; their cover shows on the front page only. */
+interface Props {
+  entry: JournalEntry;
+}
+const { entry } = Astro.props;
+const { talk } = entry;
+const statement = entry.type === 'Statement';
+const cover = statement ? undefined : entry.cover;
+const quote = talk?.quote;
+const source = [talk?.speaker, talk?.event && `at ${talk.event}`].filter(Boolean).join(', ');
+---
+
+<header class:list={['opener', { statement }]} data-nav-dark-hero>
+  {/* 45rem: on phones the height decides, and a 3:2 photo that tall is wider than the screen. */}
+  {
+    cover && (
+      <img
+        class="opener-photo"
+        src={cover.src}
+        srcset={cover.srcset}
+        sizes={cover.srcset && 'max(100vw, 45rem)'}
+        width={cover.width}
+        height={cover.height}
+        alt=""
+        fetchpriority="high"
+      />
+    )
+  }
+  <EntryBar />
+  <div class="opener-text">
+    {
+      quote ? (
+        <figure>
+          <blockquote class:list={{ long: quote.length > 90, longer: quote.length > 200 }}>
+            {quote}
+          </blockquote>
+          {source && <figcaption>{source}</figcaption>}
+        </figure>
+      ) : statement ? (
+        <>
+          <p class="opener-from">Statement from cseed</p>
+          <h1>{entry.title}</h1>
+          <p class="opener-date">
+            <time datetime={entry.date}>{longDate(entry.date)}</time>
+          </p>
+        </>
+      ) : (
+        <>
+          <StoryLabel entry={entry} />
+          <h1>{entry.title}</h1>
+          {entry.summary && <p class="opener-summary">{entry.summary}</p>}
+        </>
+      )
+    }
+  </div>
+</header>
+
+<style>
+  .opener {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: clamp(28rem, 17rem + 26vw, 44rem);
+    padding: calc(var(--nav-height) + 0.75rem) var(--page-inset) clamp(1.75rem, 3vw, 3rem);
+    background: #121110;
+    color: var(--cseed-white);
+    overflow: hidden;
+  }
+  .opener-photo {
+    position: absolute;
+    inset: 0;
+    z-index: -2;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* Dark enough behind the nav and the bar for white text on a white photo. */
+  .opener:has(.opener-photo)::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      rgba(0, 0, 0, 0.66) calc(var(--nav-height) + 3.5rem),
+      rgba(0, 0, 0, 0.3) max(45%, calc(var(--nav-height) + 7rem)),
+      rgba(0, 0, 0, 0.7)
+    );
+  }
+  .opener-text {
+    position: relative;
+    margin-top: 3rem;
+  }
+  /* The same behind the words, however far up the photo they reach. */
+  .opener:has(.opener-photo) .opener-text::before {
+    content: '';
+    position: absolute;
+    inset: -7rem -100vw -4rem;
+    z-index: -1;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.45) 7rem);
+  }
+  .opener-text > :global(*) {
+    max-width: 62rem;
+  }
+  .opener :global(.story-label),
+  .opener :global(.story-label b) {
+    color: inherit;
+  }
+  h1 {
+    margin: 0.6rem 0 0;
+    font: 500 clamp(2.8rem, 1rem + 5.4vw, 7rem) / 0.98 var(--font-display);
+    letter-spacing: -0.04em;
+    color: var(--cseed-sun);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .opener-summary {
+    margin: 1.1rem 0 0;
+    font: 400 1.25rem/1.5 var(--font-body);
+    text-wrap: pretty;
+  }
+  .statement {
+    min-height: clamp(25rem, 15rem + 20vw, 36rem);
+  }
+  .statement h1 {
+    max-width: 16ch;
+    color: inherit;
+  }
+  .opener-from,
+  .opener-date {
+    margin: 0;
+    font: 600 0.9375rem/1.4 var(--font-body);
+    color: var(--cseed-sun);
+  }
+  .opener-date {
+    margin-top: 1.1rem;
+    font: 400 1.0625rem/1.5 var(--font-body);
+    color: inherit;
+  }
+  figure,
+  blockquote {
+    margin: 0;
+  }
+  blockquote {
+    font: 400 clamp(2.4rem, 1.3rem + 4.2vw, 5.5rem) / 1.12 var(--font-hand);
+    letter-spacing: -0.01em;
+    color: var(--cseed-sun);
+    text-wrap: balance;
+    overflow-wrap: break-word;
+  }
+  .long {
+    font-size: clamp(2rem, 1.3rem + 2.6vw, 3.75rem);
+  }
+  .longer {
+    font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.5rem);
+    line-height: 1.25;
+  }
+  figcaption {
+    margin-top: 1.2rem;
+    font: 400 1.0625rem/1.5 var(--font-body);
+  }
+</style>
