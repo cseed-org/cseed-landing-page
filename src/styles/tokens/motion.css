@@ -7,9 +7,7 @@
   --dur-hover: 320ms;
   --dur-reveal: 900ms;
   --dur-hero: 1400ms;
-  --stagger: 120ms;
   --rise: 24px; /* fade-up travel */
-  --drift: 1.03;
 }
 
 @keyframes cseed-fade-up {

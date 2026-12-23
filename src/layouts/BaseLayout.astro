@@ -1,28 +1,35 @@
 ---
 import '../styles/global.css';
+import playfair from '../assets/fonts/playfair-display-latin.woff2?url';
+import poppins from '../assets/fonts/poppins-300-latin.woff2?url';
 import SEO from '../components/core/SEO.astro';
 
 interface Props {
   title?: string;
   description?: string;
-  /** Scale to fill any screen width, with a stacked mobile canvas on narrow screens. */
+  /** "fluid" renders normal responsive CSS: no scaled canvas and no script to fit it. */
+  layout?: 'canvas' | 'fluid';
+  /** Canvas pages only. Scale to fill any screen width, with a stacked mobile canvas on narrow screens. */
   responsive?: boolean;
 }
 
 const {
+  layout = 'canvas',
   responsive = false,
   title = 'cseed',
   description = 'cseed runs community programs for people who want to build something: buildspace, buildher, and saturdays.',
 } = Astro.props;
+const canvas = layout === 'canvas';
 ---
 
 <!doctype html>
-<html lang="en" data-responsive={responsive ? true : undefined}>
+<html lang="en" data-layout={layout} data-responsive={canvas && responsive ? true : undefined}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <!-- The site has no dark theme; stop browsers (Samsung Internet, Chrome) recoloring it. -->
     <meta name="color-scheme" content="only light" />
+    {canvas && (
     <script is:inline>
       /* The whole page is authored on a fixed-width canvas and scaled as one unit.
          This runs inline in the head so the scale is set before the first paint;
@@ -62,14 +69,10 @@ const {
         }).observe(root);
       })();
     </script>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <!-- Poppins is used at weight 275 in the source design; it has no 275 master, so
-         ExtraLight (200) is the shipped weight. -->
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Poppins:ital,wght@0,200;0,300;0,400;1,200&family=Ubuntu:wght@400;500;700&family=Anonymous+Pro:ital,wght@0,400;0,700;1,400&family=Shadows+Into+Light+Two&display=swap"
-    />
+    )}
+    <!-- The headline and lede faces; everything else loads when used. -->
+    <link rel="preload" href={playfair} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={poppins} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
@@ -80,7 +83,7 @@ const {
     <noscript>
       <style is:global>
         [data-reveal] { opacity: 1 !important; transform: none !important; }
-        [data-navbar-wrap] { opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
+        [data-navbar-wrap] { opacity: 1 !important; transform: none !important; visibility: visible !important; }
       </style>
     </noscript>
   </head>
@@ -88,7 +91,6 @@ const {
     <slot />
     <script>
       const CANVAS_WIDTH = 2083;
-      const NAV_HEIGHT = 100;
 
       function zoom(): number {
         const z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--page-zoom'));
@@ -103,6 +105,7 @@ const {
       let heroFit = '';
 
       function fitHero() {
+        if (document.documentElement.dataset.layout === 'fluid') return;
         const hero = document.querySelector<HTMLElement>('[data-hero]');
         if (!hero) return;
         const w = document.documentElement.clientWidth;
@@ -167,11 +170,6 @@ const {
         window.addEventListener('resize', check);
       }
 
-      function scrollToEl(el: Element, behavior: ScrollBehavior) {
-        const r = el.getBoundingClientRect();
-        window.scrollTo({ top: Math.max(0, window.scrollY + r.top - NAV_HEIGHT * zoom() - 24), behavior });
-      }
-
       function initAnchorScroll() {
         document.addEventListener('click', (e) => {
           const a = (e.target as HTMLElement)?.closest?.('a') as HTMLAnchorElement | null;
@@ -180,12 +178,13 @@ const {
           if (!el) return;
           e.preventDefault();
           history.replaceState(null, '', a.hash);
-          scrollToEl(el, 'smooth');
+          // scroll-padding-top (global.css) keeps the target clear of the fixed nav.
+          el.scrollIntoView({ behavior: 'smooth' });
         });
         window.addEventListener('load', () => {
           if (!location.hash) return;
           const el = document.getElementById(location.hash.slice(1));
-          if (el) scrollToEl(el, 'auto');
+          el?.scrollIntoView();
         });
       }
 

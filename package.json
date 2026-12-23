@@ -12,6 +12,8 @@
     "check:mobile": "node scripts/check-mobile.mjs",
     "check:tablet": "node scripts/check-mobile.mjs --tablet",
     "check:desktop": "node scripts/check-mobile.mjs --desktop",
+    "check:heroes": "node scripts/check-heroes.mjs",
+    "test:navigation": "node --test scripts/navigation.test.mjs",
     "lint": "prettier --check .",
     "format": "prettier --write .",
     "astro": "astro"
