@@ -232,13 +232,15 @@ test('the first build publishes every good entry and nothing else', async () => 
 });
 
 test('each type shows its own details, and does without the ones it lacks', () => {
-  const text = (slug) =>
-    /<main[\s\S]*<\/main>/
-      .exec(entryPage(slug))[0]
-      .split('More from the journal')[0]
-      .replace(/<(script|style)[\s\S]*?<\/\1>/g, '')
-      .replace(/<[^>]+>/g, ' ')
+  /** The words in an entry's page, without its scripts, styles and "More from the journal". */
+  const text = (slug) => {
+    const main = /<main[\s\S]*<\/main>/.exec(entryPage(slug))[0].split('More from the journal')[0];
+    return [...main.matchAll(/<(\/?\w+)[^>]*>([^<]*)/g)]
+      .filter(([, tag]) => tag !== 'script' && tag !== 'style')
+      .map(([, , words]) => words)
+      .join(' ')
       .replace(/\s+/g, ' ');
+  };
   const opinion = text('full-opinion');
   for (const part of ['Opinion , design', 'A summary for', 'Guest Writer', 'visiting engineer']) {
     assert.ok(opinion.includes(part), part);
