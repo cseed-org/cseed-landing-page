@@ -1,6 +1,6 @@
 // The cseed team shown on /about-us/. Headshots live in public/images/team/<filename>.
 export const TEAM: { name: string; photo: string }[] = [
-  ['Leonard Paya', 'leonard.jpg'],
+  ['Leonard Paya', 'leonard'],
   ['Angela Wu', 'angela-wu'],
   ['Shiloh Dhasan', 'shiloh-dhasan'],
   ['Talal Kheiry', 'talal-kheiry'],
@@ -19,5 +19,5 @@ export const TEAM: { name: string; photo: string }[] = [
   ['Victoria Tchervenski', 'victoria-tchervenski'],
 ].map(([name, slug]) => ({
   name,
-  photo: `/images/team/${slug.includes('.') ? slug : `${slug}.webp`}`,
+  photo: `/images/team/${slug}.webp`,
 }));

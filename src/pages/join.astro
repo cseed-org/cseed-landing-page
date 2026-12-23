@@ -80,28 +80,28 @@ const welcomeSocials = (['linkedin', 'instagram', 'discord'] as const).flatMap((
 );
 
 // Event photos for the hero's scrolling band, shown in black and white behind the title.
-// The join-band/ shots are pre-cropped to the tile shape.
+// Each is cropped to the tile shape at about twice its displayed size.
 const bandPhotos = [
-  'buildspace.webp',
+  'join-band/buildspace.webp',
   'join-band/img-5004.webp',
   'join-band/img-0710.webp',
-  'saturdays.webp',
+  'join-band/saturdays.webp',
   'join-band/img-5082.webp',
   'join-band/img-0802.webp',
-  'buildher-wide.webp',
+  'join-band/buildher-wide.webp',
   'join-band/img-5058.webp',
   'join-band/img-0797.webp',
-  'community-wide.webp',
+  'join-band/community-wide.webp',
   'join-band/img-5190.webp',
   'join-band/img-0696.webp',
-  'buildspace/intro-cohort3.webp',
+  'join-band/intro-cohort3.webp',
   'join-band/img-5140.webp',
   'join-band/img-0752.webp',
-  'buildspace/intro-demo-day.webp',
+  'join-band/intro-demo-day.webp',
   'join-band/img-0731.webp',
   'buildher/matcha1.webp',
   'join-band/img-0747.webp',
-  'hero.webp',
+  'join-band/hero.webp',
   'buildher/launchpad.webp',
 ].map((f) => `/images/${f}`);
 
@@ -123,15 +123,31 @@ let last = '';
 <PageLayout title="cseed | join" compactFooter responsive>
   <div class="jn-shrink" data-join>
     <header class="jn-header">
-      <div class="jn-band" aria-hidden="true">
+      <div class="jn-band" aria-hidden="true" data-jn-band>
         <div class="jn-band-track">
           {
-            [...bandPhotos, ...bandPhotos].map((src) => (
-              <img class="jn-band-photo" src={src} alt="" loading="lazy" />
+            [...bandPhotos, ...bandPhotos].map((src, i) => (
+              <img
+                class="jn-band-photo"
+                src={src}
+                alt=""
+                width="640"
+                height="470"
+                loading={i < 4 ? 'eager' : 'lazy'}
+                decoding="async"
+              />
             ))
           }
         </div>
       </div>
+      <!-- Outside the band, which is hidden from assistive technology. -->
+      <button type="button" class="jn-band-toggle" data-jn-band-toggle>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path class="jn-band-pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"></path>
+          <path class="jn-band-play" d="M3 1.5 14 8 3 14.5z"></path>
+        </svg>
+        <span data-jn-band-label>pause photos</span>
+      </button>
       <div class="jn-header-top">
         <div class="jn-header-left">
           <Reveal><div class="t-eyebrow">cseed membership</div></Reveal>
@@ -149,7 +165,12 @@ let last = '';
         <div class="jn-cta">
           <Reveal delay={240}>
             <div class="jn-signup">
-              <button type="button" class="jn-step-btn" data-jn-start aria-describedby="jn-membership-note">
+              <button
+                type="button"
+                class="jn-step-btn"
+                data-jn-start
+                aria-describedby="jn-membership-note"
+              >
                 <span>become a member now!</span><span class="jn-step-arrow">→</span>
               </button>
               <p class="jn-membership-note" id="jn-membership-note">
@@ -193,17 +214,42 @@ let last = '';
         <div class="jn-track" data-jn-track>
           <div class="jn-panel" data-jn-panel>
             <FormBlock title="about you">
-              <Field label="First Name" required>
-                <input class="jn-input" name="first_name" autocomplete="given-name" required />
+              <Field id="jn-first-name" label="First Name" required>
+                <input
+                  class="jn-input"
+                  id="jn-first-name"
+                  aria-describedby="jn-first-name-error"
+                  name="first_name"
+                  autocomplete="given-name"
+                  required
+                />
               </Field>
-              <Field label="Last Name" required>
-                <input class="jn-input" name="last_name" autocomplete="family-name" required />
+              <Field id="jn-last-name" label="Last Name" required>
+                <input
+                  class="jn-input"
+                  id="jn-last-name"
+                  aria-describedby="jn-last-name-error"
+                  name="last_name"
+                  autocomplete="family-name"
+                  required
+                />
               </Field>
-              <Field label="Preferred Name">
-                <input class="jn-input" name="pref" placeholder="What should we call you?" />
+              <Field id="jn-pref" label="Preferred Name">
+                <input
+                  class="jn-input"
+                  id="jn-pref"
+                  aria-describedby="jn-pref-error"
+                  name="pref"
+                  placeholder="What should we call you?"
+                />
               </Field>
-              <Field label="Pronouns">
-                <input class="jn-input" name="pronouns" />
+              <Field id="jn-pronouns" label="Pronouns">
+                <input
+                  class="jn-input"
+                  id="jn-pronouns"
+                  aria-describedby="jn-pronouns-error"
+                  name="pronouns"
+                />
               </Field>
               <SelectField
                 name="campus"
@@ -226,8 +272,17 @@ let last = '';
               />
               <SelectField name="demo" label="Demographics" options={options.demographics} />
               <div data-jn-email="uw" style="grid-column: span 2">
-                <Field label="School Email" required>
-                  <input class="jn-input" type="email" name="uw" placeholder="netid@uw.edu" />
+                <Field id="jn-uw" label="School Email" required>
+                  <input
+                    class="jn-input"
+                    id="jn-uw"
+                    aria-describedby="jn-uw-error"
+                    type="email"
+                    name="uw"
+                    autocomplete="email"
+                    placeholder="netid@uw.edu"
+                    required
+                  />
                 </Field>
               </div>
             </FormBlock>
@@ -236,19 +291,32 @@ let last = '';
           <div class="jn-panel" data-jn-panel>
             <FormBlock title="why cseed">
               <Field
+                id="jn-why"
                 label="Tell us in a sentence why you want to be a part of CSEED!"
                 span={2}
                 required
               >
-                <input class="jn-input" name="why" placeholder="One sentence is plenty." required />
+                <input
+                  class="jn-input"
+                  id="jn-why"
+                  aria-describedby="jn-why-error"
+                  name="why"
+                  placeholder="One sentence is plenty."
+                  required
+                />
               </Field>
-              <div class="jn-heard">
-                <span class="jn-heard-label">How did you hear about us?</span>
-                <span class="jn-heard-help">Select all that apply</span>
-                <div class="jn-chips">
+              <div class="jn-heard" data-jn-field>
+                <span class="jn-heard-label" id="jn-heard-label">How did you hear about us?</span>
+                <span class="jn-heard-help" id="jn-heard-help">Select all that apply</span>
+                <div
+                  class="jn-chips"
+                  role="group"
+                  aria-labelledby="jn-heard-label"
+                  aria-describedby="jn-heard-help"
+                >
                   {
                     heard.map((c) => (
-                      <button type="button" class="jn-chip" data-chip={c}>
+                      <button type="button" class="jn-chip" data-chip={c} aria-pressed="false">
                         {c}
                       </button>
                     ))
@@ -257,18 +325,24 @@ let last = '';
                 <input
                   class="jn-input"
                   data-jn-heard-other
+                  aria-label="Where did you hear about us?"
+                  aria-describedby="jn-heard-error"
                   placeholder="where?"
                   style="margin-top:30px; width:700px"
                   hidden
                 />
+                <p class="jn-error" id="jn-heard-error" data-jn-error hidden></p>
               </div>
               <div class="jn-more">
                 <Field
+                  id="jn-more"
                   label="Anything you want us to know?"
                   help="Fun fact, accommodations, thoughts, something funny, projects you are working on..."
                 >
                   <textarea
                     class="jn-input"
+                    id="jn-more"
+                    aria-describedby="jn-more-help jn-more-error"
                     name="more"
                     rows="2"
                     placeholder="Type away."
@@ -284,23 +358,38 @@ let last = '';
                 Your preferred name (or first name) and last name will appear on our public member
                 list. Your other form answers stay private.
               </p>
-              <div class="jn-coc" data-jn-coc>
+              <div
+                class="jn-coc"
+                role="region"
+                aria-label="Member code of conduct"
+                aria-describedby="jn-coc-hint"
+                tabindex="0"
+                data-jn-coc
+              >
                 <article class="jn-coc-doc" set:html={cocHtml} />
               </div>
-              <label
-                class="jn-consent is-locked"
-                data-jn-required
-                data-jn-coc-consent
-                style="grid-column: span 2"
-              >
-                <input type="checkbox" class="jn-checkbox" name="coc" disabled />
-                <span>
-                  I have read the cseed member code of conduct and agree to hold myself to it. By
-                  agreeing, I also agree to the photo release: photos and video of me taken at cseed
-                  events may be used publicly.
-                  <span class="jn-req">*</span>
-                </span>
-              </label>
+              <div class="jn-agree" data-jn-field data-jn-required>
+                <p class="jn-coc-hint" id="jn-coc-hint" role="status" data-jn-coc-hint>
+                  Scroll to the end of the code of conduct to unlock this checkbox.
+                </p>
+                <label class="jn-consent is-locked" data-jn-coc-consent>
+                  <input
+                    type="checkbox"
+                    class="jn-checkbox"
+                    name="coc"
+                    aria-disabled="true"
+                    aria-required="true"
+                    aria-describedby="jn-coc-hint jn-coc-error"
+                  />
+                  <span>
+                    I have read the cseed member code of conduct and agree to hold myself to it. By
+                    agreeing, I also agree to the photo release: photos and video of me taken at
+                    cseed events may be used publicly.
+                    <span class="jn-req" aria-hidden="true">*</span>
+                  </span>
+                </label>
+                <p class="jn-error" id="jn-coc-error" data-jn-error hidden></p>
+              </div>
             </FormBlock>
           </div>
 
@@ -404,15 +493,49 @@ let last = '';
   const cocBox = root.querySelector<HTMLElement>('[data-jn-coc]')!;
   const cocConsent = root.querySelector<HTMLElement>('[data-jn-coc-consent]')!;
   const cocCheck = cocConsent.querySelector<HTMLInputElement>('input')!;
+  const cocHint = root.querySelector<HTMLElement>('[data-jn-coc-hint]')!;
+  // aria-disabled, not disabled: the box stays focusable, so it can say why it's locked.
+  const cocLocked = () => cocCheck.getAttribute('aria-disabled') === 'true';
   // The agreement can only be ticked after scrolling to the end of the code of conduct.
   function checkCocRead() {
-    if (!cocCheck.disabled || !cocBox.clientHeight) return;
-    if (cocBox.scrollTop + cocBox.clientHeight >= cocBox.scrollHeight - 4) {
-      cocCheck.disabled = false;
+    if (!cocLocked() || !cocBox.clientHeight) return;
+    // Each of these is rounded to a screen pixel, which on the scaled canvas is up to 3px, so
+    // an exact match may never come. 24px is less than the padding under the last line.
+    if (cocBox.scrollTop + cocBox.clientHeight >= cocBox.scrollHeight - 24) {
+      cocCheck.removeAttribute('aria-disabled');
       cocConsent.classList.remove('is-locked');
+      cocHint.textContent = 'Thanks for reading. You can tick the box now.';
+      setError(cocConsent.closest<HTMLElement>('[data-jn-field]')!, '');
     }
   }
   cocBox.addEventListener('scroll', checkCocRead, { passive: true });
+  // A taller box (rotation, bigger window) can bring the end into view without a scroll.
+  window.addEventListener('resize', checkCocRead);
+  cocCheck.addEventListener('click', (e) => {
+    if (!cocLocked()) return;
+    e.preventDefault();
+    setError(cocConsent.closest<HTMLElement>('[data-jn-field]')!, COC_LOCKED);
+  });
+
+  const COC_LOCKED = 'Scroll to the end of the code of conduct above first, then tick this box.';
+  const missing: Record<string, string> = {
+    first_name: 'Enter your first name.',
+    last_name: 'Enter your last name.',
+    grad: 'Choose your graduation date.',
+    major: 'Choose your major or intended major.',
+    why: 'Tell us in a sentence why you want to join.',
+  };
+
+  function setError(field: HTMLElement, message: string) {
+    field.classList.toggle('is-invalid', !!message);
+    const error = field.querySelector<HTMLElement>('[data-jn-error]')!;
+    error.textContent = message;
+    error.hidden = !message;
+    field.querySelectorAll('input, textarea, [role="combobox"]').forEach((control) => {
+      if (message) control.setAttribute('aria-invalid', 'true');
+      else control.removeAttribute('aria-invalid');
+    });
+  }
   const baseNames = [...members.querySelectorAll('.jn-member')].map((el) => el.textContent!.trim());
 
   let stage: 'intro' | 'form' | 'done' = 'intro';
@@ -533,62 +656,58 @@ let last = '';
     bringFormIntoView();
   });
 
-  // A required field is "ok" if it's not currently hidden and
-  // has a value -- either a plain input/textarea, or a custom select's tracked `values` entry.
-  function fieldOk(label: HTMLElement): boolean {
-    if (label.closest('[hidden]')) return true;
-    const selectWrap = label.closest<HTMLElement>('[data-jn-select]');
-    if (selectWrap) return !!values[selectWrap.dataset.jnSelect!]?.trim();
-    // The code-of-conduct agreement on the last step is a checkbox, not a value.
-    const box = label.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    if (box) return box.checked;
-    const input = label.querySelector<HTMLInputElement | HTMLTextAreaElement>('input, textarea');
-    if (input?.name === 'uw') return /^[^@\s]+@uw\.edu$/i.test(input.value);
-    return !!input?.value.trim();
-  }
+  type TextControl = HTMLInputElement | HTMLTextAreaElement;
 
-  function validateStep(i: number): boolean {
-    let textOk = true;
-    for (const input of panels[i].querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-      'input:not([type="checkbox"]), textarea',
-    )) {
-      if (input.closest('[hidden]')) continue;
-      const invalid =
+  // Cleans up what was typed and returns what is wrong with a field, or ''.
+  function problemWith(field: HTMLElement): string {
+    if (field.closest('[hidden]')) return '';
+    const box = field.querySelector<HTMLInputElement>('input[type="checkbox"]');
+    if (box) {
+      if (box.checked) return '';
+      return cocLocked() ? COC_LOCKED : 'Tick this box to agree before sending.';
+    }
+    const select = field.closest<HTMLElement>('[data-jn-select]')?.dataset.jnSelect;
+    const input = field.querySelector<TextControl>('input:not([hidden]), textarea');
+    if (input) {
+      const unsafe =
         /[<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2066-\u2069\ufeff]/u.test(
           input.value,
         );
       input.value = input.value.normalize('NFC').replace(/\r\n?/g, '\n').trim();
       if (input.name !== 'more') input.value = input.value.replace(/\s+/gu, ' ');
       if (input.name === 'uw') input.value = input.value.toLowerCase();
-      const tooLong = input.maxLength >= 0 && input.value.length > input.maxLength;
-      input.setCustomValidity(
-        invalid
-          ? 'Use plain text without markup or control characters.'
-          : tooLong
-            ? `Use at most ${input.maxLength} characters.`
-            : '',
-      );
-      input.setAttribute('aria-invalid', String(invalid || tooLong));
-      const select = input.closest<HTMLElement>('[data-jn-select]');
-      if (select && !input.hidden) values[select.dataset.jnSelect!] = input.value;
-      if (invalid || tooLong) {
-        if (textOk) input.reportValidity();
-        textOk = false;
-      }
+      if (select) values[select] = input.value;
+      if (unsafe) return 'Use plain text without markup or control characters.';
+      if (input.maxLength >= 0 && input.value.length > input.maxLength)
+        return `Use at most ${input.maxLength} characters.`;
     }
-    const required = [...panels[i].querySelectorAll<HTMLElement>('[data-jn-required]')];
-    let ok = textOk;
-    required.forEach((label) => {
-      const valid = fieldOk(label);
-      label.classList.toggle('is-invalid', !valid);
-      if (!valid) ok = false;
-    });
-    if (!ok) {
-      required
-        .find((label) => label.classList.contains('is-invalid'))
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (input === heardOther && !input.value) return 'Tell us how you heard about us.';
+    if (field.dataset.jnRequired === undefined) return '';
+    if (input?.name === 'uw')
+      return /^[^@\s]+@uw\.edu$/i.test(input.value)
+        ? ''
+        : 'Enter your UW email address, like netid@uw.edu.';
+    const value = select ? values[select] : input?.value;
+    return value?.trim() ? '' : missing[select ?? input!.name];
+  }
+
+  function validateStep(i: number): boolean {
+    let ok = true;
+    for (const field of panels[i].querySelectorAll<HTMLElement>('[data-jn-field]')) {
+      const problem = problemWith(field);
+      setError(field, problem);
+      if (problem) ok = false;
     }
     return ok;
+  }
+
+  function focusFirstInvalid(i: number) {
+    const control = [...panels[i].querySelectorAll<HTMLElement>('[aria-invalid="true"]')].find(
+      (el) => !el.hidden,
+    );
+    // Centered, so neither the fixed nav nor a phone keyboard covers it.
+    control?.focus({ preventScroll: true });
+    control?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   const submitButton = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
@@ -700,7 +819,10 @@ let last = '';
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (submitting) return;
-    if (!validateStep(step)) return;
+    if (!validateStep(step)) {
+      focusFirstInvalid(step);
+      return;
+    }
     if (step < 2) {
       goTo(step + 1);
       return;
@@ -710,16 +832,10 @@ let last = '';
         if (!validateStep(i)) {
           step = i;
           render(stage);
+          // The page has to be showing before anything on it can take focus.
+          setTimeout(() => focusFirstInvalid(i), 50);
           return;
         }
-      }
-      if (!heardOther.hidden && !heardOther.value.trim()) {
-        step = 1;
-        render(stage);
-        heardOther.focus();
-        submitStatus.hidden = false;
-        submitStatus.textContent = 'Tell us how you heard about us.';
-        return;
       }
     }
     const endpoint = import.meta.env.DEV
@@ -827,17 +943,12 @@ let last = '';
     }
   });
 
-  // Clear the invalid flag on a required field as soon as it's fixed.
+  // Clear a field's error as soon as it's dealt with.
   root.addEventListener('input', (e) => {
-    const label = (e.target as HTMLElement).closest?.('.jn-field[data-jn-required]');
-    const val = (e.target as HTMLInputElement).value;
-    if (label && val.trim()) label.classList.remove('is-invalid');
-  });
-  root.addEventListener('change', (e) => {
     const target = e.target as HTMLInputElement;
-    if (target.type !== 'checkbox') return;
-    const label = target.closest('[data-jn-required]');
-    if (label && target.checked) label.classList.remove('is-invalid');
+    const field = target.closest<HTMLElement>('[data-jn-field].is-invalid');
+    const fixed = target.type === 'checkbox' ? target.checked : target.value.trim();
+    if (field && fixed) setError(field, '');
   });
 
   // Anything that changes a step's height -- an "other..."
@@ -869,38 +980,111 @@ let last = '';
 
   selects.forEach((sel) => {
     const name = sel.dataset.jnSelect!;
+    const field = sel.querySelector<HTMLElement>('[data-jn-field]')!;
     const btn = sel.querySelector<HTMLElement>('[data-jn-select-btn]')!;
     const label = sel.querySelector<HTMLElement>('[data-jn-select-value]')!;
     const other = sel.querySelector<HTMLInputElement>('[data-jn-select-other]')!;
-    const opts = [...sel.querySelectorAll<HTMLElement>('[data-value]')];
+    const list = sel.querySelector<HTMLElement>('[data-jn-select-list]')!;
+    const opts = [...list.querySelectorAll<HTMLElement>('[role="option"]')];
+    let active = -1;
+    let typed = '';
+    let typedAt = 0;
 
-    btn.addEventListener('click', () => sel.classList.toggle('is-open'));
-    opts.forEach((o) =>
-      o.addEventListener('click', () => {
-        values[name] = o.dataset.value!;
-        label.textContent = values[name];
-        sel.classList.add('has-value');
-        opts.forEach((x) => x.classList.toggle('is-active', x === o));
-        sel.classList.remove('is-open');
-        sel.querySelector('.jn-field')?.classList.remove('is-invalid');
-      }),
-    );
-    sel.querySelector('[data-other]')?.addEventListener('click', () => {
-      values[name] = '';
-      btn.hidden = true;
-      other.hidden = false;
-      sel.classList.remove('is-open');
-      other.focus();
+    const isOpen = () => sel.classList.contains('is-open');
+
+    function setActive(i: number) {
+      active = i;
+      opts.forEach((o, j) => o.classList.toggle('is-active', j === i));
+      if (i < 0) {
+        btn.removeAttribute('aria-activedescendant');
+        return;
+      }
+      const o = opts[i];
+      btn.setAttribute('aria-activedescendant', o.id);
+      // Scroll only the list; scrollIntoView would also move the panel and the page.
+      const top = o.offsetTop - list.offsetTop;
+      if (top < list.scrollTop) list.scrollTop = top;
+      else if (top + o.offsetHeight > list.scrollTop + list.clientHeight)
+        list.scrollTop = top + o.offsetHeight - list.clientHeight;
+    }
+
+    function setOpen(open: boolean) {
+      sel.classList.toggle('is-open', open);
+      btn.setAttribute('aria-expanded', String(open));
+      const chosen = opts.findIndex((o) => o.getAttribute('aria-selected') === 'true');
+      setActive(open ? Math.max(0, chosen) : -1);
+    }
+
+    function choose(o: HTMLElement) {
+      setOpen(false);
+      if (o.dataset.other !== undefined) {
+        values[name] = '';
+        btn.hidden = true;
+        other.hidden = false;
+        other.focus();
+        return;
+      }
+      values[name] = o.dataset.value!;
+      label.textContent = values[name];
+      sel.classList.add('has-value');
+      opts.forEach((x) => x.setAttribute('aria-selected', String(x === o)));
+      setError(field, '');
+      btn.focus();
+    }
+
+    btn.addEventListener('click', () => {
+      // Safari doesn't focus a clicked button, and the keys below need it focused.
+      btn.focus();
+      setOpen(!isOpen());
+    });
+    // pointerdown, not mousedown: iOS sends no mouse events for taps on non-clickable areas.
+    document.addEventListener('pointerdown', (e) => {
+      if (isOpen() && !sel.contains(e.target as Node)) setOpen(false);
+    });
+    // Pressing on the list must not take focus from the button.
+    list.addEventListener('mousedown', (e) => e.preventDefault());
+    opts.forEach((o) => o.addEventListener('click', () => choose(o)));
+
+    btn.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const open = isOpen();
+      const end = opts.length - 1;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        const by = e.key === 'ArrowDown' ? 1 : -1;
+        if (open) setActive(Math.min(end, Math.max(0, active + by)));
+        else setOpen(true);
+      } else if (e.key === 'Home' || e.key === 'End') {
+        if (!open) setOpen(true);
+        setActive(e.key === 'Home' ? 0 : end);
+      } else if (e.key === 'Enter' || (e.key === ' ' && Date.now() - typedAt > 700)) {
+        if (open) choose(opts[active]);
+        else setOpen(true);
+      } else if (e.key === 'Escape' && open) {
+        setOpen(false);
+      } else if (e.key === 'Tab') {
+        // Leaves without choosing, so tabbing past never answers for someone.
+        setOpen(false);
+        return;
+      } else if (e.key.length === 1) {
+        // Type to jump, as in a native select.
+        typed = Date.now() - typedAt > 700 ? e.key : typed + e.key;
+        typedAt = Date.now();
+        const hit = opts.findIndex((o) =>
+          o.textContent!.trim().toLowerCase().startsWith(typed.toLowerCase()),
+        );
+        if (!open) setOpen(true);
+        if (hit >= 0) setActive(hit);
+      } else {
+        return;
+      }
+      e.preventDefault();
+    });
+    // Firefox clicks a button when Space is released, even if the press was handled.
+    btn.addEventListener('keyup', (e) => {
+      if (e.key === ' ') e.preventDefault();
     });
     other.addEventListener('input', () => {
       values[name] = other.value;
-    });
-  });
-
-  // pointerdown, not mousedown: iOS sends no mouse events for taps on non-clickable areas.
-  document.addEventListener('pointerdown', (e) => {
-    selects.forEach((sel) => {
-      if (!sel.contains(e.target as Node)) sel.classList.remove('is-open');
     });
   });
 
@@ -909,11 +1093,35 @@ let last = '';
   root.querySelectorAll<HTMLElement>('[data-chip]').forEach((chip) => {
     chip.addEventListener('click', () => {
       const on = chip.classList.toggle('is-on');
+      chip.setAttribute('aria-pressed', String(on));
       if (chip.dataset.chip === 'other...') {
         heardOther.hidden = !on;
+        if (!on) setError(chip.closest<HTMLElement>('[data-jn-field]')!, '');
         if (on) heardOther.focus();
       }
     });
+  });
+
+  // The photo band. Native lazy loading only starts once a tile is inside the band's clipped
+  // box, so it slides in blank. Load each one while it's still a band's width away instead.
+  const band = root.querySelector<HTMLElement>('[data-jn-band]')!;
+  const approaching = new IntersectionObserver(
+    (entries) =>
+      entries.forEach((e) => {
+        if (!e.isIntersecting) return;
+        (e.target as HTMLImageElement).loading = 'eager';
+        approaching.unobserve(e.target);
+      }),
+    { root: band, rootMargin: '0px 100% 0px 0px' },
+  );
+  band.querySelectorAll('img[loading="lazy"]').forEach((img) => approaching.observe(img));
+
+  const bandToggle = root.querySelector<HTMLElement>('[data-jn-band-toggle]')!;
+  bandToggle.addEventListener('click', () => {
+    const paused = root.toggleAttribute('data-band-paused');
+    bandToggle.querySelector('[data-jn-band-label]')!.textContent = paused
+      ? 'play photos'
+      : 'pause photos';
   });
 
   render(stage);
@@ -937,6 +1145,11 @@ let last = '';
     color: var(--cseed-ink-soft);
     opacity: 0.7;
   }
+  .jn-error {
+    margin: 6px 0 0;
+    font: 400 24px/1.4 var(--font-body);
+    color: #b3261e;
+  }
   .jn-me {
     display: inline-block;
     background: var(--cseed-sun);
@@ -958,6 +1171,9 @@ let last = '';
   @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
     .jn-input {
       font-size: max(32px, calc(16px / var(--page-zoom, 1)));
+    }
+    .jn-error {
+      font-size: 28px;
     }
   }
 </style>
@@ -1036,9 +1252,48 @@ let last = '';
       transform: translateX(calc(-50% - 12px));
     }
   }
+  .jn-shrink[data-band-paused] .jn-band-track {
+    animation-play-state: paused;
+  }
+  /* Sits on the band's bottom right corner. Sized in screen pixels, whatever the canvas scale. */
+  .jn-band-toggle {
+    --px: calc(1px / (var(--page-zoom, 1) * 0.85));
+    position: absolute;
+    z-index: 1;
+    right: 100px;
+    top: 700px;
+    transform: translateY(-100%);
+    display: inline-flex;
+    align-items: center;
+    gap: calc(8 * var(--px));
+    min-height: calc(32 * var(--px));
+    padding: 0 calc(12 * var(--px));
+    border: 0;
+    background: var(--surface-page);
+    color: var(--cseed-ink);
+    font: 400 calc(14 * var(--px)) / 1 var(--font-body);
+    cursor: pointer;
+  }
+  .jn-band-toggle svg {
+    width: calc(12 * var(--px));
+    height: calc(12 * var(--px));
+    fill: currentColor;
+  }
+  .jn-shrink:not([data-band-paused]) .jn-band-play,
+  .jn-shrink[data-band-paused] .jn-band-pause {
+    display: none;
+  }
+  @media (pointer: coarse) {
+    .jn-band-toggle {
+      min-height: calc(44 * var(--px));
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     .jn-band-track {
       animation: none;
+    }
+    .jn-band-toggle {
+      display: none;
     }
   }
   .jn-header-top {
@@ -1460,6 +1715,14 @@ let last = '';
     color: var(--cseed-ink-soft);
   }
 
+  .jn-agree {
+    grid-column: span 2;
+  }
+  .jn-coc-hint {
+    margin: 0 0 20px;
+    font: 400 22px/1.5 var(--font-body);
+    color: var(--cseed-ink);
+  }
   .jn-consent {
     display: flex;
     align-items: flex-start;
@@ -1468,10 +1731,13 @@ let last = '';
     margin-top: 8px;
   }
   /* Flagged by the step validation when the agreement is left unticked. */
-  .jn-consent.is-invalid .jn-checkbox {
+  .jn-agree.is-invalid .jn-consent {
+    opacity: 1;
+  }
+  .jn-agree.is-invalid .jn-checkbox {
     border-color: #b3261e;
   }
-  .jn-consent.is-invalid span {
+  .jn-agree.is-invalid .jn-consent span {
     color: #b3261e;
   }
   .jn-checkbox {
@@ -1619,6 +1885,11 @@ let last = '';
     .jn-band-photo {
       width: 400px;
     }
+    .jn-band-toggle {
+      --px: calc(1px / var(--page-zoom, 1));
+      right: 40px;
+      top: 450px;
+    }
     .jn-stage {
       margin-top: 110px;
     }
@@ -1698,6 +1969,7 @@ let last = '';
       font-size: 28px;
     }
     .jn-coc-more,
+    .jn-coc-hint,
     .jn-consent span {
       font-size: 28px;
     }
