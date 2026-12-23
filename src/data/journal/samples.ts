@@ -14,12 +14,12 @@ const photo = (name: string, width: number, height: number): JournalImage => ({
 /** Sample image addresses, and the site images they stand for. */
 export const SAMPLE_IMAGES: Record<string, JournalImage> = {
   'sample:builders': photo('giving-week/builders', 1600, 1066),
-  'sample:cohort': photo('buildspace/intro-cohort3', 1400, 933),
+  'sample:cohort': photo('buildspace/endless', 1800, 1200),
   'sample:community': photo('community-wide', 2106, 1009),
   'sample:event': photo('giving-week/event', 1600, 1066),
   'sample:hardware': photo('giving-week/hardware', 1600, 1066),
   'sample:hero': photo('hero', 1541, 1021),
-  'sample:passion': photo('buildspace/what-passion', 1200, 800),
+  'sample:launchpad': photo('buildher/launchpad', 1100, 850),
   'sample:showcase': photo('buildspace/what-showcase', 1200, 800),
   'sample:workshop': photo('buildspace/what-community', 1200, 800),
 };
@@ -38,7 +38,7 @@ const BODIES = {
 
 Try it the other way around. Build the riskiest piece <i>badly</i>, this week, and put it in front of one person.
 
-![A photo between two paragraphs, with its caption.](sample:hardware)
+![A photo between two paragraphs, with its caption.](sample:launchpad)
 
 ## Show it before you like it
 
@@ -96,7 +96,7 @@ const SAMPLES: Sample[] = [
     'Opinion',
     'Building',
     '2026-12-18',
-    'passion',
+    'hardware',
     'A rough thing that works will teach you more than a polished plan.',
     'opinion',
   ],
@@ -168,7 +168,7 @@ const SAMPLES: Sample[] = [
     'Talk notes',
     'Hardware',
     '2026-10-16',
-    'hardware',
+    'launchpad',
     'What one engineer learned from parts that shipped late.',
     'talk',
   ],

@@ -2,6 +2,7 @@
 /* Dev server only (see astro.config.mjs): the opener of a journal entry in its harder cases. */
 import PageLayout from '../layouts/PageLayout.astro';
 import EntryPage from '../components/journal/EntryPage.astro';
+import MoreEntries from '../components/journal/MoreEntries.astro';
 import { getJournal } from '../data/journal';
 
 export async function getStaticPaths() {
@@ -22,18 +23,30 @@ export async function getStaticPaths() {
     'longest-quote': quoted(`${QUOTE} ${QUOTE} ${QUOTE}`),
     'long-statement': { ...statement, title: TITLE },
     'quote-no-cover': { ...talk, cover: undefined },
-  }).map(([variant, entry]) => ({ params: { variant }, props: { entry } }));
+  }).map(([variant, entry], index, all) => ({
+    params: { variant },
+    // One, two or three others, so that short lists and long headlines are covered too.
+    props: {
+      entry,
+      others: all.map(([slug, other]) => ({ ...other, slug })).slice(0, (index % 3) + 1),
+    },
+  }));
 }
-const { entry } = Astro.props;
+const { entry, others } = Astro.props;
 ---
 
 <PageLayout title={`journal fixture: ${Astro.params.variant}`} layout="fluid">
-  <div class="journal"><EntryPage entry={entry} /></div>
+  <div class="journal">
+    <EntryPage entry={entry} />
+    <div class="more"><MoreEntries entries={others} current={entry} /></div>
+  </div>
 </PageLayout>
 
 <style>
   .journal {
     --journal-line: rgba(0, 0, 0, 0.28);
-    padding-bottom: 4rem;
+  }
+  .more {
+    padding: 4rem var(--page-inset);
   }
 </style>

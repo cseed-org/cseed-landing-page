@@ -42,6 +42,7 @@ jobs:
       - run: node --test backend/test/site-worker.test.js
       - run: npm run test:navigation
       - run: npm run test:journal
+      - run: npm run test:journal-site
       # The membership API deploys on merge; run its tests on pull requests too.
       - run: node --test backend/test/membership.test.js backend/test/notion-webhook.test.js
       - run: npx playwright install --with-deps chromium

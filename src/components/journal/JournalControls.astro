@@ -66,10 +66,10 @@ const choices = [
       topics: JSON.parse(element.dataset.topics!) as string[],
       text: element.dataset.text!,
     }));
-    let kind = '';
-    let value = '';
+    let chosen = buttons[0];
 
     const update = () => {
+      const { kind, value } = chosen.dataset as { kind: string; value: string };
       const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
       const active = kind !== '' || words.length > 0;
       let found = 0;
@@ -87,13 +87,10 @@ const choices = [
       count.textContent = active ? `${found} ${found === 1 ? 'entry' : 'entries'}` : '';
     };
 
-    const pick = (button: HTMLButtonElement) => {
-      kind = button.dataset.kind!;
-      value = button.dataset.value!;
+    const choose = (button: HTMLButtonElement) => {
+      chosen = button;
       buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
-      update();
     };
-    buttons.forEach((button) => button.addEventListener('click', () => pick(button)));
 
     // Wide screens: one line spread edge to edge while it fits, then even columns. Phones: three
     // columns, or two when three long words don't fit beside each other.
@@ -103,25 +100,68 @@ const choices = [
       bar.classList.toggle('is-narrow', bar.scrollWidth > bar.clientWidth);
     };
 
-    // Opening and closing both start again from the whole front page.
-    const setOpen = (open: boolean) => {
+    const showSearch = (open: boolean) => {
       search.hidden = !open;
       bar.hidden = open;
       opener.setAttribute('aria-expanded', String(open));
-      input.value = '';
-      pick(buttons[0]);
       fit(); // The window may have changed while the bar was hidden.
+    };
+
+    // The choice is kept in the address (?type=, ?topic= or ?q=), so Back, reloading and shared
+    // links bring it back. Typing changes the address in place: Back leaves the whole search.
+    const save = () => {
+      const url = new URL(location.href);
+      const typing = url.searchParams.has('q');
+      for (const name of ['type', 'topic', 'q']) url.searchParams.delete(name);
+      const query = input.value.trim();
+      if (query) url.searchParams.set('q', query);
+      else if (chosen.dataset.kind) {
+        url.searchParams.set(chosen.dataset.kind, chosen.dataset.value!);
+      }
+      if (url.href === location.href) return;
+      if (typing && query) history.replaceState(null, '', url);
+      else history.pushState(null, '', url);
+    };
+    const restore = () => {
+      const params = new URLSearchParams(location.search);
+      input.value = params.get('q') ?? '';
+      const wanted = buttons.find(
+        ({ dataset }) => dataset.kind && params.get(dataset.kind) === dataset.value,
+      );
+      choose((!input.value && wanted) || buttons[0]);
+      showSearch(input.value !== '');
+      update();
+    };
+
+    buttons.forEach((button) =>
+      button.addEventListener('click', () => {
+        choose(button);
+        update();
+        save();
+      }),
+    );
+    // Opening and closing the search both start again from the whole front page.
+    const setOpen = (open: boolean) => {
+      input.value = '';
+      choose(buttons[0]);
+      showSearch(open);
+      update();
+      save();
       if (open) input.focus();
       else opener.focus();
     };
     opener.addEventListener('click', () => setOpen(search.hidden !== false));
     controls.querySelector('[data-search-close]')!.addEventListener('click', () => setOpen(false));
-    input.addEventListener('input', update);
+    input.addEventListener('input', () => {
+      update();
+      save();
+    });
     search.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') setOpen(false);
     });
+    window.addEventListener('popstate', restore);
+    restore();
 
-    fit();
     window.addEventListener('resize', fit);
     document.fonts?.ready.then(fit);
   }

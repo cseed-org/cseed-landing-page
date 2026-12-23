@@ -209,7 +209,8 @@ everyone else after next daily build. Code pushes to `main` also rebuild → inc
 Journal entries are pages in a Notion database. The site build reads the published ones
 (`src/data/journal.ts`), and `POST /internal/notion-webhook` rebuilds the site when one changes.
 Without the webhook, changes still go live with the daily 7 a.m. rebuild. The guide for the
-officers who write entries is [docs/journal.md](../docs/journal.md).
+officers who write entries is [docs/journal.md](../docs/journal.md); its "Set up Notion" section has
+steps 1 to 5 below click by click.
 
 ### Set up
 
@@ -234,8 +235,9 @@ footer link, and say so in the build log.
    the build log lists them.
 
 2. **Connection.** In the [Notion developer portal](https://app.notion.com/developers/connections)
-   create an internal connection for the workspace with only the **Read content** capability.
-   Give it access to the journal database and nothing else. Copy its token.
+   a workspace owner creates a connection with the **API token** method. On **Configuration**, leave
+   only the **Read content** capability on and copy the token. On **Content access**, give it the
+   journal database and nothing else.
 3. **Data source ID.** In the database's settings choose **Manage data sources** → **⋯** →
    **Copy data source ID**. It is not the ID in the database's own URL.
 4. **Site build.** In Cloudflare, `cseed-site` → Settings → Build → **Variables and secrets**, add
@@ -253,7 +255,7 @@ footer link, and say so in the build log.
    npx wrangler secret put NOTION_JOURNAL_DATA_SOURCE_ID  # step 3
    ```
 
-6. **Webhook.** In the connection's **Webhooks** tab choose **Create a subscription**:
+6. **Webhook.** In the connection's **Webhooks** tab click **+ Create a subscription**:
    - URL: `https://cseed-membership-api.<SUBDOMAIN>.workers.dev/internal/notion-webhook`
    - API version: `2026-12-01`
    - Events: `page.properties_updated`, `page.content_updated`, `page.deleted`, `page.undeleted`
@@ -264,7 +266,7 @@ footer link, and say so in the build log.
    npx wrangler d1 execute DB --remote --command "DELETE FROM Notion_webhook_setup RETURNING verification_token"
    ```
 
-   Paste it in Notion under **Verify**. Only once Notion accepts it, store it:
+   Paste it in Notion under **Verify** and click **Verify subscription**. Only once Notion accepts it, store it:
 
    ```bash
    npx wrangler secret put NOTION_WEBHOOK_TOKEN
@@ -274,7 +276,7 @@ footer link, and say so in the build log.
    token gets no further than Notion refusing it. If there is no row, or Notion refuses the token,
    use **Resend token** and read it again.
 
-8. **Test.** Change a property of any entry. Within a few minutes the Worker logs
+8. **Test.** Change the Summary of a `Published` entry. Within a few minutes the Worker logs
    `journal_build_accepted` and `cseed-site` starts a build.
 
 To replace the webhook, run `npx wrangler secret delete NOTION_WEBHOOK_TOKEN`, delete the
@@ -285,10 +287,9 @@ To replace a leaked `NOTION_TOKEN`, refresh it in Notion and update it in both p
 
 | Event                                               | Rebuilds                          |
 | --------------------------------------------------- | --------------------------------- |
-| A property changes, on any entry                    | Yes. It may publish or unpublish  |
-| An entry is deleted or restored                     | Yes                               |
-| The content of a `Published` entry changes          | Yes                               |
-| The content of any other entry changes              | No                                |
+| Status changes, on any entry                        | Yes. It may publish or unpublish  |
+| A `Published` entry is edited, deleted or restored  | Yes                               |
+| A draft is edited, deleted or restored              | No                                |
 | An entry is moved out of the database               | No. The next rebuild takes it off |
 | Anything outside the journal data source            | No                                |
 

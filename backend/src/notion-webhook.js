@@ -6,8 +6,12 @@ import { readBody } from './request-body.js';
 
 const MAX_BYTES = 256 * 1024;
 const NOTION_VERSION = '2026-12-01';
-// These can publish, change or remove an entry, so they always rebuild.
-const REBUILD_EVENTS = new Set(['page.properties_updated', 'page.deleted', 'page.undeleted']);
+const EVENTS = new Set([
+  'page.properties_updated',
+  'page.content_updated',
+  'page.deleted',
+  'page.undeleted',
+]);
 const TOKEN_FORMAT = /^[\w-]{20,200}$/;
 
 const plainId = (id) => (typeof id === 'string' ? id.replaceAll('-', '').toLowerCase() : '');
@@ -31,9 +35,33 @@ async function hasValidSignature(bytes, header, token) {
   return crypto.subtle.verify('HMAC', key, hexToBytes(hex), bytes);
 }
 
-/** Is this page a Published entry of the journal right now? */
-async function isPublishedEntry(pageId, env) {
-  if (!/^[0-9a-f]{32}$/.test(plainId(pageId))) return false;
+/** Property ids are URL-encoded, and not always the same way. */
+function sameProperty(a, b) {
+  try {
+    return decodeURIComponent(a) === decodeURIComponent(b);
+  } catch {
+    return a === b;
+  }
+}
+
+/** Could this event change what the site shows? Edits to drafts can't. */
+async function affectsSite(event, env) {
+  const page = await journalPage(event.entity.id, env);
+  // Moved, or no longer shared: it may have been published until now.
+  if (!page) return event.type !== 'page.content_updated';
+  const status = page.properties?.Status;
+  // A deleted page keeps its properties, so this also covers page.deleted.
+  if ((status?.status ?? status?.select)?.name === 'Published') return true;
+  if (event.type !== 'page.properties_updated') return false;
+  // Not published now. Only a change of Status can have just taken it down.
+  const changed = event.data.updated_properties;
+  if (!Array.isArray(changed) || !status?.id) return true;
+  return changed.some((id) => sameProperty(id, status.id));
+}
+
+/** The page with its Status, or null when it is not in the journal any more. */
+async function journalPage(pageId, env) {
+  if (!/^[0-9a-f]{32}$/.test(plainId(pageId))) return null;
   let response;
   try {
     response = await fetch(
@@ -50,8 +78,7 @@ async function isPublishedEntry(pageId, env) {
   } catch {
     throw new Error('Journal: the Notion status check failed or timed out.');
   }
-  // The page is gone or no longer shared with the connection.
-  if (response.status === 404) return false;
+  if (response.status === 404) return null;
   if (!response.ok) {
     throw new Error(`Journal: the Notion status check returned HTTP ${response.status}.`);
   }
@@ -61,12 +88,9 @@ async function isPublishedEntry(pageId, env) {
   } catch {
     throw new Error('Journal: the Notion status check returned an invalid response.');
   }
-  const status = page?.properties?.Status;
-  return (
-    plainId(page?.parent?.data_source_id) === plainId(env.NOTION_JOURNAL_DATA_SOURCE_ID) &&
-    !page.in_trash &&
-    (status?.status ?? status?.select)?.name === 'Published'
-  );
+  return plainId(page?.parent?.data_source_id) === plainId(env.NOTION_JOURNAL_DATA_SOURCE_ID)
+    ? page
+    : null;
 }
 
 /**
@@ -129,15 +153,13 @@ export async function handleNotionWebhook(request, env) {
 
     const ignored = () => reply(200, { ok: true, rebuild: false });
     if (
-      event?.entity?.type !== 'page' ||
+      !EVENTS.has(event?.type) ||
+      event.entity?.type !== 'page' ||
       plainId(event.data?.parent?.data_source_id) !== plainId(env.NOTION_JOURNAL_DATA_SOURCE_ID)
     ) {
       return ignored();
     }
-    const rebuild =
-      REBUILD_EVENTS.has(event.type) ||
-      (event.type === 'page.content_updated' && (await isPublishedEntry(event.entity.id, env)));
-    if (!rebuild) return ignored();
+    if (!(await affectsSite(event, env))) return ignored();
 
     await requestSiteBuild(env, 'Journal');
     console.info('journal_build_accepted: check cseed-site build history for deployment status');

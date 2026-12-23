@@ -48,7 +48,7 @@ function setup(t, { status = 'Published', page = {}, notionStatus = 200, hookSta
     return Response.json({
       parent: { type: 'data_source_id', data_source_id: DATA_SOURCE },
       in_trash: false,
-      properties: { Status: { type: 'status', status: { name: status } } },
+      properties: { Status: { id: 'XGe%40', type: 'status', status: { name: status } } },
       ...page,
     });
   });
@@ -81,12 +81,47 @@ function setup(t, { status = 'Published', page = {}, notionStatus = 200, hookSta
   return { env, send, calls, logs, stored };
 }
 
-test('property changes, deletes and restores rebuild without asking Notion', async (t) => {
-  const { send, calls } = setup(t);
-  for (const type of ['page.properties_updated', 'page.deleted', 'page.undeleted']) {
-    assert.deepEqual(await send(event(type)), { status: 200, body: { ok: true, rebuild: true } });
+const edited = (...ids) => {
+  const payload = event('page.properties_updated');
+  payload.data.updated_properties = ids;
+  return payload;
+};
+
+test('publishing, editing, unpublishing and deleting each start one build', async (t) => {
+  for (const [name, payload, options] of [
+    ['publish', edited('XGe%40'), {}],
+    ['edit a property of a published entry', edited('title'), {}],
+    ['unpublish', edited('title', 'XGe%40'), { status: 'Draft' }],
+    ['unpublish, id encoded differently', edited('XGe@'), { status: 'Draft' }],
+    ['delete a published entry', event('page.deleted'), { page: { in_trash: true } }],
+    ['restore a published entry', event('page.undeleted'), {}],
+    ['move an entry away', edited('title'), { page: { parent: { data_source_id: PAGE } } }],
+    ['delete for good', event('page.deleted'), { notionStatus: 404 }],
+    ['no list of changes', event('page.properties_updated'), { status: 'Draft' }],
+  ]) {
+    await t.test(name, async (t) => {
+      const { send, calls } = setup(t, options);
+      assert.deepEqual(await send(payload), { status: 200, body: { ok: true, rebuild: true } });
+      assert.deepEqual(calls, { builds: 1, lookups: 1 });
+    });
   }
-  assert.deepEqual(calls, { builds: 3, lookups: 0 });
+});
+
+test('changes to drafts start no build', async (t) => {
+  for (const status of ['Draft', 'In review']) {
+    for (const payload of [
+      edited('title', 'bDf%5B'),
+      edited('%E0%A4%A'),
+      event('page.content_updated'),
+      event('page.deleted'),
+      event('page.undeleted'),
+    ]) {
+      const { send, calls } = setup(t, { status });
+      assert.deepEqual(await send(payload), { status: 200, body: { ok: true, rebuild: false } });
+      assert.equal(calls.builds, 0);
+      t.mock.restoreAll();
+    }
+  }
 });
 
 test('content edits rebuild only for published entries', async (t) => {
@@ -106,7 +141,6 @@ test('content edits rebuild only for published entries', async (t) => {
     });
   }
   for (const [name, options] of [
-    ['in the trash', { page: { in_trash: true } }],
     ['moved to another data source', { page: { parent: { data_source_id: PAGE } } }],
     ['no longer shared', { notionStatus: 404 }],
   ]) {

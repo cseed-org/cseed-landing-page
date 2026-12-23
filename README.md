@@ -76,6 +76,7 @@ Run frontend commands from the repository root:
 | `npm run build`        | Generate the static site in `dist/`                   |
 | `npm run preview`      | Preview the completed production build                |
 | `npm run test:journal` | Test the Notion journal source (Node.js 22.18 or newer) |
+| `npm run test:journal-site` | Build the site from a fake Notion, then publish, edit and unpublish |
 | `npm run check:seo`    | Verify the running site at `http://localhost:4321`    |
 | `npm run check:mobile` | Check the running site's layout on phones and tablets |
 | `npm run check:tablet` | Check iPads in Safari/WebKit and Chromium, including rotation |

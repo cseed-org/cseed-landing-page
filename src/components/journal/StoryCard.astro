@@ -1,6 +1,6 @@
 ---
 import type { JournalEntry } from '../../data/journal';
-import { shortDate } from '../../data/journal/front-page';
+import { byline, shortDate } from '../../data/journal/front-page';
 import StoryLabel from './StoryLabel.astro';
 import StoryPicture from './StoryPicture.astro';
 
@@ -15,7 +15,7 @@ interface Props {
 }
 const { entry, kind = 'story', filterable = false, eager } = Astro.props;
 const { slug, title, summary, author, date, cover, type, topics, talk } = entry;
-const byline = type === 'Statement' ? 'cseed' : author?.name;
+const name = byline(entry);
 const picture = kind !== 'brief' && cover;
 const filter = filterable && {
   'data-type': type,
@@ -44,7 +44,7 @@ const filter = filterable && {
     {
       kind !== 'brief' && (
         <p class="story-meta">
-          {byline && `${byline}, `}
+          {name && `${name}, `}
           <time datetime={date}>{shortDate(date)}</time>
         </p>
       )

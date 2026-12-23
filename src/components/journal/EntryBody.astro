@@ -69,6 +69,11 @@ const { html, largeStart } = Astro.props;
     font-size: 1.3125rem;
     line-height: 1.5;
   }
+  @media (min-width: 62.01em) {
+    .large-start > :global(p:first-child) {
+      font-size: 1.4375rem;
+    }
+  }
   .entry-body :global(p) {
     margin: 0 0 1.25em;
   }

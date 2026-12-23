@@ -17,6 +17,10 @@ export function arrange<T>(entries: T[], lead: T | undefined) {
 
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
+/** Whose name is on it. Statements are cseed's own. */
+export const byline = ({ type, author }: Pick<JournalEntry, 'type' | 'author'>) =>
+  type === 'Statement' ? 'cseed' : author?.name;
+
 /** Every topic in use, A to Z, once each whatever its capitals. */
 export function topicsInUse(entries: Labelled[]) {
   const found = new Map<string, string>();
