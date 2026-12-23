@@ -69,16 +69,21 @@ export async function requestConfirmation(env, ctx, payload) {
     ).bind(email, tokenHash, JSON.stringify(payload), iso(now), iso(now + DAY), sendId, email),
     env.DB.prepare(
       `SELECT EXISTS (SELECT 1 FROM Signup_emails WHERE send_id = ?) AS send,
-        EXISTS (SELECT 1 FROM Member_identities WHERE email = ?) AS member`,
+        i.email IS NOT NULL AS member, p.preferred_name, p.first_name
+      FROM (SELECT 1)
+      LEFT JOIN Member_identities AS i ON i.email = ?
+      LEFT JOIN People AS p ON p.person_id = i.person_id`,
     ).bind(sendId, email),
   ]);
   if (results.some((result) => !result.success)) throw new Error('Write failed');
-  const { send, member } = results[2].results[0];
-  if (send) ctx.waitUntil(deliver(env, email, member ? null : token, sendId));
+  const { send, member, ...stored } = results[2].results[0];
+  // A member is greeted by their own record, never by the name just submitted.
+  if (send)
+    ctx.waitUntil(deliver(env, email, member ? null : token, member ? stored : payload, sendId));
 }
 
-async function deliver(env, email, token, sendId) {
-  if ((await sendSignupEmail(env, email, token)) !== 'rejected') return;
+async function deliver(env, email, token, person, sendId) {
+  if ((await sendSignupEmail(env, email, token, person)) !== 'rejected') return;
   // An email that never left doesn't count towards the address's daily limit.
   try {
     await env.DB.prepare('DELETE FROM Signup_emails WHERE send_id = ?').bind(sendId).run();
