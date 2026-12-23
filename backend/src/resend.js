@@ -1,9 +1,12 @@
+import { greeting } from './greeting.js';
+
 // Sends one sign-up email. The Worker never tells the browser how this went, and logs
 // fixed messages only: Resend's replies can repeat the address.
 const CONFIRM_URL = 'https://cseed.co/join/confirm/#';
 const EVENTS_URL = 'https://luma.com/uwcseed';
 const QUESTIONS = "Questions? Write to us at questions@cseed.co. We're happy to help.";
 
+const escapeHtml = (text) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 const p = (html, style = 'font-size:16px;line-height:24px;color:#000000') =>
   `<p style="margin:0 0 16px;font-family:Arial,sans-serif;${style}">${html}</p>`;
 const small = (html) => p(html, 'font-size:14px;line-height:21px;color:#3d3d3d');
@@ -11,7 +14,16 @@ const small = (html) => p(html, 'font-size:14px;line-height:21px;color:#3d3d3d')
 // Tables and inline styles because Outlook ignores most other layout; the [if mso] table
 // is there because it also ignores max-width. The button is yellow on black, not black on
 // yellow: dark modes that recolour text turn that into white on yellow.
-const frame = ({ subject, preheader, heading, intro, button, url, outro }) => `<!doctype html>
+const frame = ({
+  subject,
+  preheader,
+  heading,
+  hello,
+  intro,
+  button,
+  url,
+  outro,
+}) => `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -28,7 +40,7 @@ const frame = ({ subject, preheader, heading, intro, button, url, outro }) => `<
 <tr><td align="left" style="padding:0 24px 16px;font-family:Arial,sans-serif;font-size:24px;line-height:32px;font-weight:bold;color:#000000">cseed</td></tr>
 <tr><td align="left" bgcolor="#ffffff" style="padding:32px 24px 16px;border-radius:12px">
 <h1 style="margin:0 0 24px;font-family:Arial,sans-serif;font-size:28px;line-height:34px;color:#000000">${heading}</h1>
-${['Hi there,', ...intro].map((line) => p(line)).join('\n')}
+${[escapeHtml(hello), ...intro].map((line) => p(line)).join('\n')}
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px">
 <tr><td bgcolor="#000000" style="border:2px solid #f5d140;border-radius:8px;mso-padding-alt:14px 28px"><a href="${url}" style="display:inline-block;padding:14px 28px;font-family:Arial,sans-serif;font-size:16px;line-height:24px;font-weight:bold;color:#f5d140;text-decoration:none">${button}</a></td></tr>
 </table>
@@ -41,15 +53,15 @@ ${[...outro, p(QUESTIONS), p('See you soon,<br>the cseed team')].join('\n')}
 </body>
 </html>`;
 
-const plain = ({ heading, intro, button, url, outro }) =>
+const plain = ({ heading, hello, intro, button, url, outro }) =>
   [
-    ...['cseed', heading, 'Hi there,', ...intro, `${button}:\n${url}`, ...outro],
+    ...['cseed', heading, hello, ...intro, `${button}:\n${url}`, ...outro],
     ...[QUESTIONS, 'See you soon,\nthe cseed team'],
   ].join('\n\n');
 
-// Nothing the submitter typed goes in either email, not even a first name: they may have
-// entered someone else's address.
-function confirmEmail(token) {
+// The only submitted text in either email is the new person's name, in the greeting: the submitter
+// may have entered someone else's address. Members are greeted by the name on their own record.
+function confirmEmail(token, hello) {
   const thanks = "Thank you for signing up for cseed. We're so happy you want to build with us.";
   const expiry =
     'The link works once and lasts 24 hours. If you asked for more than one email, use the newest.';
@@ -62,6 +74,7 @@ function confirmEmail(token) {
     heading: "you're almost in!",
     button: 'confirm my membership',
     url: CONFIRM_URL + token,
+    hello,
   };
   const paste = `Button not working? Paste this link into your browser:<br><span style="word-break:break-all">${email.url}</span>`;
   return {
@@ -75,7 +88,7 @@ function confirmEmail(token) {
   };
 }
 
-function alreadyMemberEmail() {
+function alreadyMemberEmail(hello) {
   const ignore = "Wasn't you? No worries, nothing about your membership has changed.";
   const email = {
     subject: '[cseed] Membership already active',
@@ -87,6 +100,7 @@ function alreadyMemberEmail() {
     ],
     button: "see what's coming up",
     url: EVENTS_URL,
+    hello,
   };
   return {
     subject: email.subject,
@@ -96,7 +110,8 @@ function alreadyMemberEmail() {
 }
 
 // Resolves to 'rejected' only when Resend definitely sent nothing.
-export async function sendSignupEmail(env, to, token) {
+export async function sendSignupEmail(env, to, token, person) {
+  const hello = greeting(person);
   let response;
   try {
     response = await fetch('https://api.resend.com/emails', {
@@ -110,7 +125,7 @@ export async function sendSignupEmail(env, to, token) {
       body: JSON.stringify({
         from: env.EMAIL_FROM,
         to: [to],
-        ...(token ? confirmEmail(token) : alreadyMemberEmail()),
+        ...(token ? confirmEmail(token, hello) : alreadyMemberEmail(hello)),
       }),
       signal: AbortSignal.timeout(8000),
       redirect: 'manual',

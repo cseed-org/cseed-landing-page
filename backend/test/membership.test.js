@@ -4,6 +4,8 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import worker from '../src/index.js';
 import { validateMembership } from '../src/appropriateness.js';
+import blockedList from '../blocked-names.js';
+import { blockedNames, greeting, parseBlockedNames } from '../src/greeting.js';
 import { dispatchMemberWall } from '../src/member-wall.js';
 import { loadMemberNames } from '../../src/data/member-names.mjs';
 
@@ -1099,9 +1101,9 @@ test('bot checks, validation and limits still come before any email', async (t) 
   assert.equal(count('Pending_signups') + count('Signup_emails') + emails.length, 0);
 });
 
-test('emails carry nothing the submitter typed, no tracking and no remote content', async (t) => {
+test('emails carry nothing submitted but the name, no tracking and no remote content', async (t) => {
   const { submit, emails } = setupEmailCheck(t);
-  await submit({ first_name: '"&\' Mallory', preferred_name: 'evil.example', why: 'click me' });
+  await submit({ first_name: 'Mallory', preferred_name: 'evil.example', why: 'click me' });
   const [{ options, ...email }] = emails;
   assert.equal(options.method, 'POST');
   assert.equal(options.redirect, 'manual');
@@ -1119,6 +1121,115 @@ test('emails carry nothing the submitter typed, no tracking and no remote conten
   assert.deepEqual(html.match(/href="[^"]*"/g), [`href="${link}"`]);
   assert.match(text, /24 hours/);
   assert.match(text, /Didn't sign up\? No worries, you can ignore/);
+});
+
+test('a new person is greeted by preferred name, else first name, only in the greeting', async (t) => {
+  const { submit, emails } = setupEmailCheck(t);
+  await submit({ first_name: 'Firsty', preferred_name: "O'Preferred" });
+  await submit({ first_name: 'Firsty', preferred_name: null });
+  assert.match(emails[0].text, /\n\nHey O'Preferred,\n\n/);
+  assert.match(emails[0].html, />Hey O&#39;Preferred,</);
+  assert.doesNotMatch(emails[0].text + emails[0].html, /Firsty/);
+  assert.match(emails[1].text, /\n\nHey Firsty,\n\n/);
+  for (const { subject, text, html, from, to, options } of emails) {
+    assert.equal(subject, '[cseed] Membership confirmation');
+    for (const body of [text, html]) assert.equal(body.match(/Preferred|Firsty/g).length, 1);
+    assert.doesNotMatch(JSON.stringify([from, to, options.headers]), /Preferred|Firsty/);
+  }
+});
+
+test('a member is greeted by their own record, never by the submitted name', async (t) => {
+  const { db, submit, confirm, emails } = setupEmailCheck(t);
+  await submit({ first_name: 'Stored', preferred_name: 'Chosen' });
+  await confirm(tokenIn(emails[0]));
+  const again = async () => {
+    db.exec('DELETE FROM Signup_emails');
+    await submit({ first_name: 'Nasty', preferred_name: 'Nastier' });
+    const { subject, text, html } = emails.at(-1);
+    assert.equal(subject, '[cseed] Membership already active');
+    assert.doesNotMatch(text + html, /Nast/);
+    return /^Hey .*$/m.exec(text)[0];
+  };
+  assert.equal(await again(), 'Hey Chosen,');
+  db.exec('UPDATE People SET preferred_name = NULL');
+  assert.equal(await again(), 'Hey Stored,');
+  db.exec("UPDATE People SET first_name = 'evil.example'");
+  assert.equal(await again(), 'Hey there,');
+});
+
+test('only plain names are used in the greeting', () => {
+  const hey = (preferred_name) => greeting({ preferred_name, first_name: '' });
+  for (const name of [
+    ...['José', 'Nguyễn', "O'Brien", 'O’Brien', 'Anne-Marie', 'Mary Jane', '小明', 'अनिता'],
+    'a'.repeat(30),
+  ])
+    assert.equal(hey(name), `Hey ${name},`);
+  assert.equal(hey('  Jose\u0301 '), 'Hey José,');
+  for (const name of [
+    ...['https://evil.example', 'a.com', 'a@b', 'J.', 'Ann3', '٣', 'a'.repeat(31), 'Ann\nBob'],
+    ...['Ann\r\nBob', '<b>Ann</b>', 'Ann&Bob', 'Ann  Bob', 'Ann\u00a0Bob', 'Ann 🎉', "-'", ''],
+    // Bidi override, zero-width space and joiner, Hangul filler, variation selector, lone mark.
+    ...['Ann\u202eBob', 'Ann\u200bBob', 'Ann\u200dBob', '\u3164', 'Ann\ufe0f', '\u0301Ann'],
+  ])
+    assert.equal(hey(name), 'Hey there,', JSON.stringify(name));
+  assert.equal(greeting({ preferred_name: 'a.com', first_name: 'Ann' }), 'Hey there,');
+  assert.equal(greeting({ preferred_name: null, first_name: null }), 'Hey there,');
+});
+
+// Invented words, so the tests don't depend on what the list holds.
+function block(t, ...words) {
+  for (const word of words) blockedNames.add(word);
+  t.after(() => words.forEach((word) => blockedNames.delete(word)));
+}
+
+test('a blocked word is matched whole, whatever its case, accents or separators', (t) => {
+  block(t, 'zorbla');
+  const hey = (first_name) => greeting({ first_name });
+  for (const name of [
+    ...['zorbla', 'ZORBLA', 'Zórblä', 'Ann Zorbla', 'Zorbla-Ann', "O'Zorbla", 'O’Zorbla'],
+    ...['z-o-r-b-l-a', 'Zor bla', "zor'bla"],
+  ])
+    assert.equal(hey(name), 'Hey there,', name);
+  for (const name of ['Zorblason', 'Mazorbla', 'Zorbl', 'Ann Zorblason'])
+    assert.equal(hey(name), `Hey ${name},`);
+});
+
+test('a blocked name still signs up, is never logged, and stored names are checked too', async (t) => {
+  const { submit, confirm, emails, logs, members } = setupEmailCheck(t);
+  block(t, 'zorbla');
+  assert.equal((await submit({ first_name: 'Zorbla', preferred_name: null })).status, 202);
+  assert.equal((await confirm(tokenIn(emails[0]))).status, 201);
+  assert.deepEqual(members(), [1, 1, 1]);
+  await submit({ first_name: 'Ann', preferred_name: null });
+  assert.equal(emails[1].subject, '[cseed] Membership already active');
+  for (const { text, html } of emails) {
+    assert.match(text, /^Hey there,$/m);
+    assert.doesNotMatch(text + html, /zorbla/i);
+  }
+  assert.doesNotMatch(logs.join('\n'), /zorbla/i);
+});
+
+test('the blocked names list ignores blank lines and comments', () => {
+  const list = '\n# note\n\n  Zórbla \r\nplimf\n';
+  assert.deepEqual(
+    parseBlockedNames(list).map(({ word, line }) => [word, line]),
+    [
+      ['zorbla', 3],
+      ['plimf', 4],
+    ],
+  );
+});
+
+test('every line of backend/blocked-names.js is usable', () => {
+  const source = readFileSync(new URL('../blocked-names.js', import.meta.url), 'utf8');
+  const firstLine = source.slice(0, source.indexOf('`')).split('\n').length;
+  const seen = new Map();
+  for (const { text, word, line } of parseBlockedNames(blockedList)) {
+    const at = `backend/blocked-names.js line ${firstLine + line}`;
+    assert.match(text, /^(\p{L}\p{M}*)+$/u, `${at}: use one word per line, letters only`);
+    assert.ok(!seen.has(word), `${at}: already on line ${seen.get(word)}`);
+    seen.set(word, firstLine + line);
+  }
 });
 
 test('logs and replies never contain tokens, addresses, answers or Resend replies', async (t) => {
