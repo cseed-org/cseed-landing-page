@@ -1,5 +1,4 @@
 :root {
-  /* Fluid layout: the nav, the footer and every page with layout="fluid". */
   --gutter: clamp(1.25rem, 0.25rem + 4.5vw, 6.25rem);
   --content-max: 110rem;
   /* Use as padding-inline: the gutter, or more once the content reaches its maximum width. */
@@ -9,27 +8,5 @@
   /* Every program hero ends here (ProgramHero.astro; npm run check:heroes). */
   --hero-height: clamp(32rem, 100svh, 72rem);
 
-  /* Scaled canvas: pages not yet moved to the fluid layout are authored at this width. */
-  --canvas-width: 2083px;
-
   --rule-nav: 1px;
-}
-
-/* Responsive pages keep the original 900px narrow-screen breakpoint. Above it,
-   only touch-first devices without hover use the stacked canvas (including large
-   iPads in landscape). A mouse/trackpad desktop keeps the 2083px composition even
-   in a narrow window or when it also has a touchscreen. Keep this query identical
-   in component styles and BaseLayout's pre-paint sizing script. */
-@media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-  html[data-responsive] {
-    --canvas-width: 780px;
-  }
-}
-
-/* Landscape tablets get a wider, denser canvas instead of enlarging the phone layout.
-   Keep this query in sync with BaseLayout and the component landscape overrides. */
-@media (hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape) {
-  html[data-responsive] {
-    --canvas-width: 1440px;
-  }
 }

@@ -13,6 +13,7 @@
     "check:tablet": "node scripts/check-mobile.mjs --tablet",
     "check:desktop": "node scripts/check-mobile.mjs --desktop",
     "check:heroes": "node scripts/check-heroes.mjs",
+    "test:graduation": "node --test scripts/graduation.test.mjs",
     "test:journal": "node --test scripts/journal.test.mjs",
     "test:journal-site": "node --test scripts/journal-site.test.mjs",
     "test:navigation": "node --test scripts/navigation.test.mjs",

@@ -41,6 +41,7 @@ jobs:
       - run: npm run check
       - run: node --test backend/test/site-worker.test.js
       - run: npm run test:navigation
+      - run: npm run test:graduation
       - run: npm run test:journal
       - run: npm run test:journal-site
       # The membership API deploys on merge; run its tests on pull requests too.

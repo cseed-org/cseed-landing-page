@@ -1,10 +1,9 @@
 // Renders every page on phones (portrait and landscape), tablets, and desktops in all three
 // browser engines -- WebKit (every iOS browser), Chromium (Android Chrome, Samsung Internet,
 // in-app browsers), and Firefox -- and checks the phone, portrait tablet, landscape tablet,
-// and desktop layouts: scaled before the first paint, with no clipped or overlapping text
-// and no sideways scrolling. Pages on the fluid layout (html[data-layout="fluid"]) have no
-// canvas; they must use no zoom at all, keep text at 14px or more and buttons 44px tall, and
-// give the hero its full height.
+// and desktop layouts: no zoom, no clipped or overlapping text, no sideways scrolling, text at
+// 14px or more, buttons 44px tall, and heroes at their full height. Saturdays is the one scaled
+// page: its board must fill the screen exactly, from the first paint.
 //
 //   npm run check:mobile [-- <origin>] [--quick | --tablet | --desktop] [--only <text>] [--shots] [--concurrency <n>]
 //
@@ -31,8 +30,7 @@ const out = new URL(`../.mobile-check/run-${Date.now()}/`, import.meta.url);
 mkdirSync(new URL('shots/', out), { recursive: true });
 
 const routes = readdirSync(new URL('../src/pages/', import.meta.url))
-  // 404.astro is the not-found page, served with a 404 status rather than a 200.
-  .filter((file) => file.endsWith('.astro') && file !== '404.astro')
+  .filter((file) => file.endsWith('.astro'))
   .map((file) => (file === 'index.astro' ? '/' : `/${file.replace('.astro', '')}/`));
 // The journal list and its three newest entries. Entries come from Notion (samples in
 // development), so the sitemap is the only list of them.
@@ -188,17 +186,15 @@ try {
 }
 const sampler = await browsers.chromium.newPage();
 
-// Before any page script: count frames painted before the page scale was set, and hide the
-// Astro dev toolbar so it can't cover anything.
+// Before any page script: count frames that painted saturdays' board before its scale was set,
+// and hide the Astro dev toolbar so it can't cover anything.
 function beforePageScripts() {
   const frames = { painted: 0, unscaled: 0 };
   /** @type {any} */ (window).__frames = frames;
   const tick = () => {
     frames.painted++;
-    const root = document.documentElement;
-    // Fluid pages are never scaled, so no frame of theirs can be unscaled.
-    if (root.dataset.layout !== 'fluid' && !root.style.getPropertyValue('--page-zoom'))
-      frames.unscaled++;
+    const scaled = document.documentElement.style.getPropertyValue('--sat-zoom');
+    if (document.querySelector('.sat') && !scaled) frames.unscaled++;
     if (document.readyState !== 'complete') requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
@@ -207,6 +203,33 @@ function beforePageScripts() {
     style.textContent = 'astro-dev-toolbar { display: none !important; }';
     document.head.append(style);
   });
+}
+
+// In the page: a stand-in member wall, since development has no private member export. The names
+// are fictional: wrapping, very long, single-word and accented ones, typed in any case.
+function fillMemberWall() {
+  const wall = document.querySelector('[data-jn-members]');
+  wall.replaceChildren();
+  const add = (className, text) => {
+    const el = document.createElement('div');
+    el.className = className;
+    el.textContent = text;
+    wall.append(el);
+  };
+  for (const letter of 'ABCDEF') {
+    add('jn-letter', letter);
+    for (const name of [
+      'Alex Example',
+      'bailey sample',
+      'CASEY Long-Example-Surname',
+      'Mononym',
+      'Élodie Müller-Beispiel',
+      'Żaneta Łukasiewicz-Przykładowa',
+      'Ana Sofía de los Ángeles Fernández y Ejemplo',
+      'Frankie Wolfeschlegelsteinhausenbergerdorff',
+    ])
+      add('jn-member', name);
+  }
 }
 
 // In the page: every font a given factor larger.
@@ -234,13 +257,20 @@ async function scrollThrough() {
   scrollTo(0, 0);
 }
 
-// In the page: the canvas geometry, and where every line of visible text landed.
+// In the page: the layout's geometry, and where every line of visible text landed.
 function measure() {
   const root = document.documentElement;
   const width = root.clientWidth;
-  const style = getComputedStyle(root);
-  const canvas = document.querySelector('.canvas')?.getBoundingClientRect();
-  const layout = root.dataset.layout;
+  const board = document.querySelector('.sat');
+  // Firefox reports zoom as a number too, but only for the element that sets it.
+  const zoomOf = (el) => {
+    const own = parseFloat(getComputedStyle(el).zoom) || 1;
+    return el.parentElement ? own * zoomOf(el.parentElement) : own;
+  };
+  const fontSize = (el) => parseFloat(getComputedStyle(el).fontSize) * zoomOf(el);
+  // On a screen narrower than saturdays' board, its text shrinks with the board.
+  const boardWidth = parseFloat(getComputedStyle(root).getPropertyValue('--sat-board')) || 0;
+  const smallest = 14 * (boardWidth ? Math.min(1, width / boardWidth) : 1) - 0.01;
   const hero = document.querySelector('[data-program-hero]')?.getBoundingClientRect();
   const probe = document.createElement('div');
   probe.style.cssText = 'position:absolute;height:var(--hero-height)';
@@ -329,21 +359,15 @@ function measure() {
   return {
     width,
     height: innerHeight,
-    layout,
     heroHeight: hero?.height,
     heroToken,
-    zoomed:
-      layout === 'fluid'
-        ? [root, ...document.querySelectorAll('body, body *')]
-            .filter((el) => ![undefined, '', '1', 'normal'].includes(getComputedStyle(el).zoom))
-            .map((el) => `<${el.localName} class="${el.className}">`)
-        : [],
-    smallText:
-      layout === 'fluid'
-        ? lines
-            .filter((line) => parseFloat(getComputedStyle(line.el).fontSize) < 13.99)
-            .map((line) => `"${line.text}" ${getComputedStyle(line.el).fontSize}`)
-        : [],
+    zoomed: [root, ...document.querySelectorAll('body, body *')]
+      .filter((el) => !el.closest('.sat'))
+      .filter((el) => ![undefined, '', '1', 'normal'].includes(getComputedStyle(el).zoom))
+      .map((el) => `<${el.localName} class="${el.className}">`),
+    smallText: lines
+      .filter((line) => fontSize(line.el) < smallest)
+      .map((line) => `"${line.text}" ${fontSize(line.el).toFixed(1)}px`),
     shortButtons: [...document.querySelectorAll('.program-button, .program-hero-actions a')]
       .filter((el) => el.getBoundingClientRect().height < 43.9)
       .map((el) => `"${el.textContent.trim()}" ${el.getBoundingClientRect().height}px`),
@@ -353,9 +377,20 @@ function measure() {
       return range.getClientRects().length > 1;
     }).map((el) => el.textContent),
     memberFont: document.querySelector('.jn-member')
-      ? parseFloat(getComputedStyle(document.querySelector('.jn-member')).fontSize) *
-        parseFloat(style.getPropertyValue('--page-zoom'))
+      ? fontSize(document.querySelector('.jn-member'))
       : undefined,
+    splitNames: [...document.querySelectorAll('.jn-member')].flatMap((el) =>
+      [...el.textContent.matchAll(/[^\s-]+/g)]
+        .filter((word) => {
+          const range = document.createRange();
+          range.setStart(el.firstChild, word.index);
+          range.setEnd(el.firstChild, word.index + word[0].length);
+          const rects = [...range.getClientRects()];
+          const needed = rects.reduce((sum, r) => sum + r.width, 0);
+          return new Set(rects.map((r) => Math.round(r.top))).size > 1 && needed < el.clientWidth;
+        })
+        .map((word) => word[0]),
+    ),
     buildspaceCopy: document.querySelector('.bs-what-copy')?.textContent,
     largestProgramPhoto: Math.max(
       0,
@@ -367,8 +402,8 @@ function measure() {
       0,
       ...[...document.querySelectorAll('.bh-event')].map((el) => el.getBoundingClientRect().width),
     ),
-    canvasWidth: parseFloat(style.getPropertyValue('--canvas-width')),
-    canvasRendered: canvas?.width,
+    boardWidth,
+    boardRendered: board?.getBoundingClientRect().width,
     scrollWidth: document.scrollingElement.scrollWidth,
     panned,
     clipped,
@@ -385,16 +420,18 @@ function expectations({ device: d, variant }, m) {
   const failures = [];
   const landscapeTablet =
     d.kind === 'tablet' && m.width > 900 && m.width > m.height && m.height >= 600;
-  const expectedCanvas =
-    d.kind === 'desktop' && m.width > 900 ? 2083 : landscapeTablet ? 1440 : 780;
+  const expectedBoard =
+    d.kind === 'desktop' && m.width > 900 ? 1280 : landscapeTablet ? 720 : 390;
   if (d.kind === 'tablet') {
     if (variant !== 'text130' && m.heroHeight > m.height + 2)
       failures.push('hero: tablet hero extends beyond one screen');
     if (m.wrappedStats.length)
       failures.push(`about: statistic split across lines: ${m.wrappedStats.join(', ')}`);
-    if (m.memberFont > (variant === 'text130' ? 27 : 21))
-      failures.push(`join: member names are too large (${m.memberFont}px)`);
   }
+  if (m.memberFont > (variant === 'text130' ? 23 : 17.5))
+    failures.push(`join: member names are too large (${m.memberFont}px)`);
+  if (m.splitNames.length)
+    failures.push(`join: names split mid-word: ${[...new Set(m.splitNames)].join(', ')}`);
   if (m.buildspaceCopy && !/find\s+passion,\s+community,\s+and\s+accountability/.test(m.buildspaceCopy))
     failures.push('buildspace: missing spaces around highlighted words');
   if (landscapeTablet) {
@@ -406,19 +443,14 @@ function expectations({ device: d, variant }, m) {
   if (m.heroHeight !== undefined && m.heroHeight < m.heroToken - 1)
     failures.push(`hero: ${m.heroHeight}px tall, expected at least ${m.heroToken}px`);
   if (m.shortButtons.length) failures.push(`tap size: ${m.shortButtons.join('; ')}`);
-  if (m.layout === 'fluid') {
-    if (m.canvasRendered !== undefined) failures.push('fluid: the page still has a scaled canvas');
-    if (m.zoomed.length) failures.push(`fluid: zoom is still used on ${m.zoomed.join(', ')}`);
-    if (m.smallText.length)
-      failures.push(`small text: ${m.smallText.slice(0, 6).join('; ')} (minimum 14px)`);
-  } else if (m.canvasRendered === undefined) {
-    failures.push('canvas: the page has neither a canvas nor the fluid layout');
-  }
-  if (m.layout !== 'fluid' && m.canvasWidth !== expectedCanvas)
-    failures.push(`canvas: ${d.kind} expected ${expectedCanvas}px, got ${m.canvasWidth}px`);
-  if (m.canvasRendered !== undefined && Math.abs(m.canvasRendered - m.width) > 1)
+  if (m.zoomed.length) failures.push(`zoom: used on ${m.zoomed.join(', ')}`);
+  if (m.smallText.length)
+    failures.push(`small text: ${m.smallText.slice(0, 6).join('; ')} (minimum 14px)`);
+  if (m.boardWidth && m.boardWidth !== expectedBoard)
+    failures.push(`board: ${d.kind} expected ${expectedBoard}px, got ${m.boardWidth}px`);
+  if (m.boardWidth && Math.abs(m.boardRendered - m.width) > 1)
     failures.push(
-      `fit: the canvas renders ${Math.round(m.canvasRendered)}px wide on a ${m.width}px screen`,
+      `fit: the board renders ${Math.round(m.boardRendered)}px wide on a ${m.width}px screen`,
     );
   if (m.panned > 0 || m.scrollWidth > m.width + 1)
     failures.push(`sideways scroll: the page is ${m.scrollWidth}px wide on a ${m.width}px screen`);
@@ -495,28 +527,10 @@ async function check(run, screenshot) {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message.split('\n')[0]));
     const response = await page.goto(origin + route, { waitUntil: 'load', timeout: 90000 });
-    if (response?.status() !== 200) return [`status ${response?.status()}`];
+    if (response?.status() !== (route === '/404/' ? 404 : 200))
+      return [`status ${response?.status()}`];
     await page.evaluate(() => document.fonts.ready);
-    if (d.kind === 'tablet' && route === '/join/') {
-      // Development has no private member export. Exercise the directory with browser-only
-      // fictional names, including wrapping names, so an empty wall cannot mask regressions.
-      await page.evaluate(() => {
-        const wall = document.querySelector('[data-jn-members]');
-        wall.replaceChildren();
-        for (const letter of ['A', 'B', 'C', 'D', 'E', 'F']) {
-          const heading = document.createElement('div');
-          heading.className = 'jn-letter';
-          heading.textContent = letter;
-          wall.append(heading);
-          for (const name of ['Alex Example', 'Bailey Sample', 'Casey Long-Example-Surname', 'Devin Test', 'Emery Example', 'Frankie Sample']) {
-            const member = document.createElement('div');
-            member.className = 'jn-member';
-            member.textContent = name;
-            wall.append(member);
-          }
-        }
-      });
-    }
+    if (route === '/join/') await page.evaluate(fillMemberWall);
     if (variant === 'text130') await page.evaluate(enlargeText, 1.3);
     await page.evaluate(scrollThrough);
     await page.waitForTimeout(1400); // reveal transitions

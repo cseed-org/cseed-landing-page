@@ -7,6 +7,7 @@ import FormBlock from '../components/join/FormBlock.astro';
 import Rule from '../components/core/Rule.astro';
 import SocialIcon from '../components/core/SocialIcon.astro';
 import { SOCIALS, type SocialIconName } from '../data/socials';
+import { graduationTerms } from '../data/graduation.mjs';
 import { loadMemberNames } from '../data/member-names.mjs';
 const memberNames = await loadMemberNames({
   url: import.meta.env.MEMBER_NAMES_EXPORT_URL,
@@ -16,15 +17,8 @@ const memberNames = await loadMemberNames({
 import { renderDocument } from '../data/documents';
 import codeOfConduct from '../data/code-of-conduct.md?raw';
 
-// Graduation term/year list -- generated so it's never out of date, instead of hand-maintained.
-const gradTerms = ['Winter', 'Spring', 'Summer', 'Autumn'];
-const gradStartYear = new Date().getUTCFullYear();
-const graduationOptions = Array.from({ length: 6 }, (_, i) => gradStartYear + i).flatMap((y) =>
-  gradTerms.map((t) => `${t} ${y}`),
-);
-
 const options = {
-  graduation: graduationOptions,
+  graduation: graduationTerms(),
   demographics: [
     'American Indian or Alaska Native',
     'East Asian',
@@ -120,8 +114,8 @@ let last = '';
   });
 ---
 
-<PageLayout title="cseed | join" compactFooter responsive>
-  <div class="jn-shrink" data-join>
+<PageLayout title="cseed | join">
+  <div class="jn" data-join>
     <header class="jn-header">
       <div class="jn-band" aria-hidden="true" data-jn-band>
         <div class="jn-band-track">
@@ -133,28 +127,18 @@ let last = '';
                 alt=""
                 width="640"
                 height="470"
-                loading={i < 4 ? 'eager' : 'lazy'}
+                loading={i < 6 ? 'eager' : 'lazy'}
                 decoding="async"
               />
             ))
           }
         </div>
       </div>
-      <!-- Outside the band, which is hidden from assistive technology. -->
-      <button type="button" class="jn-band-toggle" data-jn-band-toggle>
-        <svg viewBox="0 0 16 16" aria-hidden="true">
-          <path class="jn-band-pause" d="M3 2h3.5v12H3zM9.5 2H13v12H9.5z"></path>
-          <path class="jn-band-play" d="M3 1.5 14 8 3 14.5z"></path>
-        </svg>
-        <span data-jn-band-label>pause photos</span>
-      </button>
-      <div class="jn-header-top">
-        <div class="jn-header-left">
-          <Reveal><div class="t-eyebrow">cseed membership</div></Reveal>
-          <Reveal delay={120}>
-            <h1 class="t-serif jn-heading">join cseed.</h1>
-          </Reveal>
-        </div>
+      <div class="jn-header-copy">
+        <Reveal><div class="t-eyebrow">cseed membership</div></Reveal>
+        <Reveal delay={120}>
+          <h1 class="t-serif jn-heading">join cseed.</h1>
+        </Reveal>
       </div>
     </header>
 
@@ -174,8 +158,9 @@ let last = '';
                 <span>become a member now!</span><span class="jn-step-arrow">→</span>
               </button>
               <p class="jn-membership-note" id="jn-membership-note">
-                This signs you up for cseed membership. Interested in buildspace?{' '}
-                <a href="/buildspace/">Apply separately to the program.</a>
+                This is club membership. <a href="/buildspace/"
+                  >buildspace has its own application.</a
+                >
               </p>
             </div>
           </Reveal>
@@ -323,12 +308,11 @@ let last = '';
                   }
                 </div>
                 <input
-                  class="jn-input"
+                  class="jn-input jn-heard-other"
                   data-jn-heard-other
                   aria-label="Where did you hear about us?"
                   aria-describedby="jn-heard-error"
                   placeholder="where?"
-                  style="margin-top:30px; width:700px"
                   hidden
                 />
                 <p class="jn-error" id="jn-heard-error" data-jn-error hidden></p>
@@ -424,7 +408,7 @@ let last = '';
                 welcomeSocials.map((s) => (
                   <a class="jn-social" href={s.href} target="_blank" rel="noopener">
                     <span class="jn-social-top">
-                      <SocialIcon icon={s.icon} size={44} />
+                      <SocialIcon icon={s.icon} size={32} />
                       <span class="jn-social-arrow" aria-hidden="true">
                         ↗
                       </span>
@@ -459,7 +443,7 @@ let last = '';
       </form>
     </div>
 
-    <div class="jn-bleed" data-jn-wall>
+    <div class="jn-wall-stage" data-jn-wall>
       <Rule width="100%" weight={1} animate />
       <section class="jn-wall">
         <div class="jn-wall-head">
@@ -487,7 +471,6 @@ let last = '';
             }
           </div>
         </Reveal>
-        <div style="height:260px"></div>
       </section>
     </div>
   </div>
@@ -524,9 +507,9 @@ let last = '';
   // The agreement can only be ticked after scrolling to the end of the code of conduct.
   function checkCocRead() {
     if (!cocLocked() || !cocBox.clientHeight) return;
-    // Each of these is rounded to a screen pixel, which on the scaled canvas is up to 3px, so
-    // an exact match may never come. 24px is less than the padding under the last line.
-    if (cocBox.scrollTop + cocBox.clientHeight >= cocBox.scrollHeight - 24) {
+    // These are rounded, so an exact match may never come. 8px is less than the padding under
+    // the last line.
+    if (cocBox.scrollTop + cocBox.clientHeight >= cocBox.scrollHeight - 8) {
       cocCheck.removeAttribute('aria-disabled');
       cocConsent.classList.remove('is-locked');
       cocHint.textContent = 'Thanks for reading. You can tick the box now.';
@@ -596,6 +579,7 @@ let last = '';
         last = l;
         const h = document.createElement('div');
         h.className = 'jn-letter';
+        h.dataset.letter = '';
         h.textContent = l;
         frag.append(h);
       }
@@ -658,7 +642,6 @@ let last = '';
     stepLabel.textContent = done ? 'all done!' : sent ? 'almost there' : `step ${step + 1} of 3`;
     verification.hidden = done || step !== 2;
     if (done) submitStatus.hidden = true;
-    fitVerification();
     if (stage === 'form' && step === 2) {
       void loadVerification();
       checkCocRead();
@@ -751,15 +734,6 @@ let last = '';
     reset: (id: string) => void;
   };
   const turnstileWindow = window as typeof window & { turnstile?: Turnstile };
-  // Cancel both canvas scaling and the desktop join section's additional 85% zoom.
-  // Cloudflare's iframe should retain its native readable size on every viewport.
-  function fitVerification() {
-    const root = document.documentElement;
-    const z = parseFloat(getComputedStyle(root).getPropertyValue('--page-zoom'));
-    const sectionZoom = parseFloat(getComputedStyle(root.querySelector('[data-join]')!).zoom) || 1;
-    verification.style.zoom = z > 0 ? String(1 / (z * sectionZoom)) : '';
-  }
-  window.addEventListener('resize', () => requestAnimationFrame(fitVerification));
   let token = '';
   let widget: string | undefined;
   let loadingVerification = false;
@@ -1175,14 +1149,6 @@ let last = '';
   );
   band.querySelectorAll('img[loading="lazy"]').forEach((img) => approaching.observe(img));
 
-  const bandToggle = root.querySelector<HTMLElement>('[data-jn-band-toggle]')!;
-  bandToggle.addEventListener('click', () => {
-    const paused = root.toggleAttribute('data-band-paused');
-    bandToggle.querySelector('[data-jn-band-label]')!.textContent = paused
-      ? 'play photos'
-      : 'pause photos';
-  });
-
   render(stage);
 </script>
 
@@ -1195,8 +1161,10 @@ let last = '';
     border: 0;
     border-bottom: 1px solid var(--cseed-ink);
     border-radius: 0;
-    padding: 8px 0 10px;
-    font: 300 26px/1.3 var(--font-body);
+    min-height: 2.75rem;
+    padding: 0.375rem 0 0.5rem;
+    /* Never under 16px, or iOS zooms in on focus. */
+    font: 300 var(--size-body) / 1.3 var(--font-body);
     color: var(--cseed-ink);
     outline: none;
   }
@@ -1205,16 +1173,16 @@ let last = '';
     opacity: 0.7;
   }
   .jn-error {
-    margin: 6px 0 0;
-    font: 400 24px/1.4 var(--font-body);
+    margin: 0.375rem 0 0;
+    font: 400 max(1rem, var(--size-small)) / 1.4 var(--font-body);
     color: #b3261e;
   }
   .jn-me {
     display: inline-block;
+    /* Not bolder: only the wall's own weight has the accented letters. */
     background: var(--cseed-sun);
-    font-weight: 500;
-    padding: 0 6px;
-    margin: 0 -6px;
+    padding: 0 0.25rem;
+    margin: 0 -0.25rem;
   }
   /* "find your name": a little bounce once the scroll has brought the name into view. */
   .jn-me.is-found {
@@ -1226,18 +1194,13 @@ let last = '';
       box-shadow: 0 0 0 10px rgba(245, 209, 64, 0.45);
     }
   }
-  /* Mobile canvas: never render an input under 16px on screen, or iOS zooms in on focus. */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    .jn-input {
-      font-size: max(32px, calc(16px / var(--page-zoom, 1)));
-    }
-    .jn-error {
-      font-size: 28px;
-    }
-  }
 </style>
 
 <style>
+  .jn {
+    --jn-title: clamp(2rem, 1.25rem + 1.9vw, 3.75rem);
+    padding-top: calc(var(--nav-height) + clamp(0.75rem, 6vw - 1rem, 7rem));
+  }
   .jn-trap {
     position: absolute;
     width: 1px;
@@ -1245,54 +1208,45 @@ let last = '';
     overflow: hidden;
     clip-path: inset(50%);
   }
-  [data-jn-verification][hidden] {
-    display: none !important;
-  }
   .jn-verification {
     width: min(320px, 100%);
-    margin: 24px auto 0;
+    margin: 1.5rem auto 0;
     text-align: center;
-    font: 400 14px/1.5 var(--font-body);
+    font: 400 0.875rem/1.5 var(--font-body);
   }
   .jn-verification-label {
-    margin: 0 0 8px;
+    margin: 0 0 0.5rem;
   }
   .jn-submit-status {
+    margin: 1.5rem var(--page-inset) 0;
     text-align: center;
-    font: 300 26px/1.4 var(--font-body);
-    margin: 30px 100px 0;
+    font: 300 var(--size-body) / 1.4 var(--font-body);
   }
   .jn-step-btn:disabled {
     opacity: 0.6;
     cursor: wait;
   }
-  /* The page renders at 85%, matching the landing page. */
-  .jn-shrink {
-    zoom: 0.85;
-    width: 2083px;
-    margin-inline: auto;
-  }
-  /* The hero follows the site's page-header pattern (see /saturdays/): eyebrow and
-     display title over the photo band, then the button and blurb beneath it. */
+
+  /* The eyebrow and title sit on the photo band; the button and blurb go beneath it. */
   .jn-header {
     position: relative;
-    padding: 330px 100px 0;
+    display: grid;
+    align-items: center;
+    min-height: clamp(9.5rem, 19.2vw, 26rem);
+    padding: 1.25rem var(--page-inset);
   }
   /* A slow loop of black-and-white event photos behind the title. Two copies of
      the set, moved exactly one copy's width per loop, so the wrap is seamless. */
   .jn-band {
+    --gap: clamp(0.625rem, 1vw, 1.25rem);
     position: absolute;
-    /* Bleeds past the 85% canvas to both edges of the window, like the members wall. */
-    left: calc((2083px - 2083px / 0.85) / 2);
-    right: calc((2083px - 2083px / 0.85) / 2);
-    top: 230px;
-    height: 470px;
+    inset: 0;
     overflow: hidden;
     pointer-events: none;
   }
   .jn-band-track {
     display: flex;
-    gap: 24px;
+    gap: var(--gap);
     width: max-content;
     height: 100%;
     /* ~10s per photo, so adding photos doesn't speed the band up. */
@@ -1300,80 +1254,47 @@ let last = '';
   }
   .jn-band-photo {
     flex: none;
-    width: 640px;
+    width: auto;
+    max-width: none;
     height: 100%;
+    aspect-ratio: 640 / 470;
     object-fit: cover;
     filter: grayscale(1) contrast(0.9) brightness(1.15);
     opacity: 0.32;
   }
   @keyframes jn-band {
     to {
-      transform: translateX(calc(-50% - 12px));
-    }
-  }
-  .jn-shrink[data-band-paused] .jn-band-track {
-    animation-play-state: paused;
-  }
-  /* Sits on the band's bottom right corner. Sized in screen pixels, whatever the canvas scale. */
-  .jn-band-toggle {
-    --px: calc(1px / (var(--page-zoom, 1) * 0.85));
-    position: absolute;
-    z-index: 1;
-    right: 100px;
-    top: 700px;
-    transform: translateY(-100%);
-    display: inline-flex;
-    align-items: center;
-    gap: calc(8 * var(--px));
-    min-height: calc(32 * var(--px));
-    padding: 0 calc(12 * var(--px));
-    border: 0;
-    background: var(--surface-page);
-    color: var(--cseed-ink);
-    font: 400 calc(14 * var(--px)) / 1 var(--font-body);
-    cursor: pointer;
-  }
-  .jn-band-toggle svg {
-    width: calc(12 * var(--px));
-    height: calc(12 * var(--px));
-    fill: currentColor;
-  }
-  .jn-shrink:not([data-band-paused]) .jn-band-play,
-  .jn-shrink[data-band-paused] .jn-band-pause {
-    display: none;
-  }
-  @media (pointer: coarse) {
-    .jn-band-toggle {
-      min-height: calc(44 * var(--px));
+      transform: translateX(calc(-50% - var(--gap) / 2));
     }
   }
   @media (prefers-reduced-motion: reduce) {
     .jn-band-track {
       animation: none;
     }
-    .jn-band-toggle {
-      display: none;
-    }
   }
-  .jn-header-top {
+  .jn-header-copy {
     position: relative;
+    display: grid;
+    gap: clamp(0.75rem, 0.4rem + 1.2vw, 1.875rem);
   }
+  .jn-heading {
+    font-size: var(--size-display);
+  }
+
   /* Under the hero, the CTA and the form stack in one grid cell. Clicking the CTA
      raises the (opaque) form over the button and blurb, which sink away beneath it. */
   .jn-stage {
     display: grid;
-    margin-top: 150px;
-    /* Clear of the fixed nav when a step change scrolls the form into view. */
-    scroll-margin-top: 160px;
+    margin-top: clamp(1.75rem, 0.75rem + 3vw, 4.5rem);
   }
   .jn-stage > * {
     grid-area: 1 / 1;
     min-width: 0;
   }
-  .jn-shrink:is([data-stage='form'], [data-stage='done']) .jn-lower {
+  .jn:is([data-stage='form'], [data-stage='done']) .jn-lower {
     animation: jn-sink 900ms var(--ease-soft) forwards;
   }
-  .jn-shrink[data-stage='form'] .jn-form {
+  .jn[data-stage='form'] .jn-form {
     animation: jn-rise 950ms var(--ease-soft) both;
   }
   /* The blurb stays put until the form has slid over most of it. */
@@ -1391,66 +1312,43 @@ let last = '';
   @keyframes jn-rise {
     from {
       opacity: 0;
-      transform: translateY(260px);
+      transform: translateY(200px);
     }
     15% {
       opacity: 1;
     }
   }
-  /* Under the photo band: button and facts on the left, the blurb on the right. */
+  /* Under the photo band: the button and facts, then the blurb (beside them when wide). */
   .jn-lower {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    column-gap: 140px;
-    align-items: start;
-    padding: 0 100px;
-  }
-  .jn-header-left {
-    display: flex;
-    flex-direction: column;
-    gap: 40px;
-  }
-  .jn-wall-head > :global([data-reveal]) {
-    width: 100%;
-  }
-  .jn-heading {
-    font-size: 240px;
+    align-content: start;
+    gap: 2rem clamp(3rem, 6vw, 7rem);
+    padding: 0 var(--page-inset);
   }
   .jn-sub {
     margin: 0;
-    max-width: 1000px;
-    font: 300 30px/1.5 var(--font-body);
+    max-width: 50rem;
+    font: 300 var(--size-body) / 1.5 var(--font-body);
     color: var(--cseed-ink);
-    white-space: pre-line;
     text-wrap: pretty;
   }
   /* The first sentence reads as a serif lede, its key phrase on the site's highlighter. */
   .jn-sub-lede {
     display: block;
-    font: 400 58px/1.15 var(--font-display);
+    font: 400 clamp(1.5rem, 1.1rem + 1.4vw, 2.875rem) / 1.15 var(--font-display);
     letter-spacing: -0.03em;
-    white-space: normal;
   }
   .jn-sub-rest {
     display: block;
-    margin-top: 30px;
-    max-width: 820px;
-    white-space: normal;
-  }
-  .jn-signup {
-    display: flex;
-    flex-direction: column;
-    width: max-content;
-    max-width: 100%;
+    margin-top: clamp(0.875rem, 0.6rem + 0.8vw, 1.5rem);
+    max-width: 34em;
   }
   .jn-membership-note {
-    /* Wrap to the button's width so their centers stay aligned. */
-    width: 0;
-    min-width: 100%;
-    text-align: center;
-    margin: 24px 0 0;
-    font: 300 20px/1.5 var(--font-body);
+    margin: 1rem 0 0;
+    font: 300 var(--size-small) / 1.5 var(--font-body);
     color: var(--cseed-ink-soft);
+    text-align: center;
+    text-wrap: pretty;
   }
   .jn-membership-note a {
     color: inherit;
@@ -1462,41 +1360,43 @@ let last = '';
   }
   /* The quick facts, stacked under the button with yellow dots. */
   .jn-facts {
-    margin: 40px 0 0;
+    display: grid;
+    gap: 0.625rem;
+    margin: 1.5rem 0 0;
     padding: 0;
     list-style: none;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-    font: 300 26px/1.3 var(--font-body);
+    font: 300 var(--size-body) / 1.3 var(--font-body);
     color: var(--cseed-ink);
   }
   .jn-facts li {
     display: flex;
     align-items: center;
-    gap: 16px;
+    gap: 0.75rem;
   }
   .jn-facts li::before {
     content: '';
     flex: none;
-    width: 14px;
-    height: 14px;
+    width: 0.625rem;
+    height: 0.625rem;
     border-radius: 50%;
     background: var(--cseed-sun);
   }
 
   .jn-step-btn {
     appearance: none;
-    border: 0;
-    cursor: pointer;
-    background: var(--cseed-sun);
-    color: var(--cseed-ink);
-    padding: 30px 50px;
     display: flex;
     align-items: center;
-    gap: 22px;
-    font: 400 38px/1 var(--font-display);
+    justify-content: center;
+    gap: 0.6em;
+    min-height: 3rem;
+    padding: 0.75em 1.3em;
+    border: 0;
+    border-radius: 0;
+    background: var(--cseed-sun);
+    color: var(--cseed-ink);
+    font: 400 clamp(1.1875rem, 0.75rem + 0.9vw, 1.875rem) / 1.1 var(--font-display);
     letter-spacing: -0.02em;
+    cursor: pointer;
     transition: all 400ms var(--ease-soft);
   }
   .jn-step-arrow {
@@ -1527,18 +1427,17 @@ let last = '';
     position: relative;
     z-index: 2;
     background: var(--surface-page);
-    /* The tail spacer lives inside the wall now, so the form stage -- which
-       hides the wall -- carries its own room above the footer. */
-    padding: 0 0 160px;
+    /* The wall is hidden behind the form, so the form carries its own room above the footer. */
+    padding-bottom: clamp(3.5rem, 2.5rem + 4vw, 8rem);
   }
-  .jn-shrink[data-stage='done'] .jn-form {
+  .jn[data-stage='done'] .jn-form {
     padding-bottom: 0;
   }
   .jn-form-head {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 24px;
+    gap: 1rem;
   }
   /* The pages sit on top of each other and the track is sized to whichever one is
      showing (see `syncHeight`), so the form morphs to each page's height. The page
@@ -1557,17 +1456,17 @@ let last = '';
     left: 0;
     width: 100%;
     box-sizing: border-box;
-    padding: 0 100px 20px;
+    padding: 0 var(--page-inset) 1rem;
     opacity: 0;
     visibility: hidden;
-    transform: translateX(120px);
+    transform: translateX(6rem);
     transition:
       opacity 300ms var(--ease-soft),
       transform 750ms var(--ease-soft),
       visibility 0s linear 750ms;
   }
   .jn-panel.is-before {
-    transform: translateX(-120px);
+    transform: translateX(-6rem);
   }
   .jn-panel.is-active {
     opacity: 1;
@@ -1577,34 +1476,31 @@ let last = '';
       opacity 550ms var(--ease-soft) 220ms,
       transform 750ms var(--ease-soft);
   }
-  .jn-controls[hidden] {
-    display: none;
-  }
 
-  /* The welcome page: a thank-you, the socials to follow, and the way to the wall. */
+  /* The last pages: "check your email", or a thank-you with the socials and the way to the wall. */
   .jn-done {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
-    padding-top: 28px;
+    padding-top: 1.25rem;
   }
   .jn-done-title {
-    font-size: 72px;
+    font-size: var(--jn-title);
     overflow-wrap: anywhere;
+    text-wrap: balance;
     outline: none;
-    /* Shows the instant its page does, so it can take focus right away. Otherwise the
-       reduced-motion tokens' blanket 1ms transition would still have it hidden. */
-    transition: none;
   }
   .jn-done-lede,
   .jn-find p {
+    max-width: 40em;
     margin: 0;
-    font: 300 30px/1.5 var(--font-body);
+    font: 300 var(--size-lede) / 1.5 var(--font-body);
     color: var(--cseed-ink);
+    text-wrap: pretty;
   }
   .jn-done-lede {
-    margin-top: 28px;
+    margin-top: 1.25rem;
   }
   .jn-sent-to {
     font-weight: 500;
@@ -1614,16 +1510,17 @@ let last = '';
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 32px;
-    margin-top: 60px;
+    gap: 1rem;
+    margin-top: 2.5rem;
   }
   .jn-sent-fix {
     appearance: none;
+    min-height: 2.75rem;
+    padding: 0.5rem;
     border: 0;
-    padding: 12px;
     background: none;
     cursor: pointer;
-    font: 400 28px/1.3 var(--font-body);
+    font: 400 var(--size-body) / 1.3 var(--font-body);
     color: var(--cseed-ink);
     text-decoration: underline;
     text-underline-offset: 0.18em;
@@ -1633,26 +1530,24 @@ let last = '';
     cursor: wait;
   }
   .jn-done-eyebrow {
-    margin-top: 100px;
+    margin-top: clamp(2.5rem, 2rem + 2.5vw, 5rem);
   }
   .jn-socials {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 32px;
+    gap: clamp(0.75rem, 0.6rem + 0.8vw, 1.5rem);
     width: 100%;
-    max-width: 1500px;
-    margin-top: 40px;
+    max-width: 73.5rem;
+    margin-top: 1.5rem;
   }
   .jn-social {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    gap: 14px;
-    padding: 36px 40px 40px;
-    border: 1.5px solid var(--cseed-ink);
+    gap: 0.625rem;
+    padding: clamp(1.125rem, 0.9rem + 0.9vw, 2rem);
+    border: 1px solid var(--cseed-ink);
     color: var(--cseed-ink);
     text-align: left;
-    text-decoration: none;
     transition:
       background var(--dur-hover) var(--ease-soft),
       color var(--dur-hover) var(--ease-soft);
@@ -1662,18 +1557,18 @@ let last = '';
     justify-content: space-between;
     align-items: center;
     width: 100%;
-    margin-bottom: 18px;
+    margin-bottom: 0.5rem;
   }
   .jn-social-arrow {
-    font: 400 34px/1 var(--font-body);
+    font: 400 1.5rem/1 var(--font-body);
     transition: transform var(--dur-hover) var(--ease-soft);
   }
   .jn-social-name {
-    font: 400 48px/1 var(--font-display);
+    font: 400 var(--size-subheading) / 1 var(--font-display);
     letter-spacing: -0.02em;
   }
   .jn-social-nudge {
-    font: 300 22px/1.4 var(--font-body);
+    font: 300 var(--size-small) / 1.4 var(--font-body);
   }
   /* Hover-only, so a tapped tile doesn't stay dark on touch screens. */
   @media (hover: hover) {
@@ -1689,39 +1584,44 @@ let last = '';
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 32px;
-    margin-top: 100px;
+    gap: 1.5rem;
+    margin-top: clamp(2.5rem, 2rem + 2.5vw, 5rem);
   }
 
   .jn-heard {
     grid-column: span 2;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 0.25rem;
   }
   .jn-heard-label {
-    font: 400 24px/1.2 var(--font-body);
+    font: 400 var(--size-small) / 1.3 var(--font-body);
     color: var(--cseed-ink);
   }
   .jn-heard-help {
-    font: 300 18px/1.4 var(--font-body);
+    font: 300 var(--size-small) / 1.4 var(--font-body);
     color: var(--cseed-ink-soft);
+  }
+  .jn-heard-other {
+    max-width: 34rem;
+    margin-top: 1rem;
   }
   .jn-chips {
     display: flex;
     flex-wrap: wrap;
-    gap: 12px;
-    margin-top: 16px;
+    gap: 0.5rem;
+    margin-top: 0.625rem;
   }
   .jn-chip {
     appearance: none;
     cursor: pointer;
+    min-height: 2.75rem;
     border-radius: 999px;
-    padding: 12px 24px;
+    padding: 0.5rem 1.125rem;
     border: 1px solid var(--cseed-ink);
     background: transparent;
     color: var(--cseed-ink);
-    font: 300 21px/1 var(--font-body);
+    font: 300 var(--size-small) / 1.2 var(--font-body);
     transition: background 300ms var(--ease-soft);
   }
   @media (hover: hover) {
@@ -1741,52 +1641,52 @@ let last = '';
   /* The code-of-conduct step: the whole document in a box you scroll through. */
   .jn-coc {
     grid-column: span 2;
-    max-height: 440px;
+    max-height: min(22rem, 65svh);
     overflow-y: auto;
     overscroll-behavior: contain;
     border: 1px solid var(--cseed-ink);
     background: var(--cseed-white);
-    padding: 48px 56px;
+    padding: clamp(1rem, 0.6rem + 1.6vw, 2.25rem);
   }
   .jn-coc-doc {
-    font: 300 22px/1.6 var(--font-body);
+    font: 300 1rem/1.6 var(--font-body);
     color: var(--cseed-ink);
   }
   .jn-coc-doc :global(h2) {
-    margin: 52px 0 16px;
-    font: 400 36px/1.15 var(--font-display);
+    margin: 2.25rem 0 0.75rem;
+    font: 400 clamp(1.375rem, 1.2rem + 0.6vw, 1.75rem) / 1.15 var(--font-display);
     letter-spacing: -0.02em;
   }
   .jn-coc-doc :global(h2:first-child) {
     margin-top: 0;
   }
   .jn-coc-doc :global(h4) {
-    margin: 32px 0 10px;
-    font: 500 22px/1.3 var(--font-body);
+    margin: 1.5rem 0 0.5rem;
+    font: 500 1em/1.3 var(--font-body);
   }
   .jn-coc-doc :global(p) {
-    margin: 0 0 20px;
+    margin: 0 0 1rem;
   }
   .jn-coc-doc :global(strong) {
     font-weight: 500;
   }
   .jn-coc-doc :global(blockquote) {
-    margin: 32px 0;
-    padding: 24px 32px;
+    margin: 1.5rem 0;
+    padding: 1rem 1.25rem;
     background: var(--cseed-sun);
   }
   .jn-coc-doc :global(blockquote p) {
     margin: 0;
   }
   .jn-coc-doc :global(ul) {
-    margin: 0 0 20px;
+    margin: 0 0 1rem;
     padding-left: 1.2em;
   }
   .jn-coc-doc :global(li) {
-    margin: 0 0 8px;
+    margin: 0 0 0.375rem;
   }
   .jn-coc-doc :global(li > ul) {
-    margin: 8px 0 0;
+    margin: 0.375rem 0 0;
   }
   .jn-coc-doc :global(li > ul > li) {
     list-style: circle;
@@ -1794,9 +1694,10 @@ let last = '';
   .jn-coc-doc :global(> :last-child) {
     margin-bottom: 0;
   }
-  .jn-coc-more {
+  .jn-coc-more,
+  .jn-coc-hint {
     margin: 0;
-    font: 300 22px/1.5 var(--font-body);
+    font: 300 1rem/1.5 var(--font-body);
     color: var(--cseed-ink-soft);
   }
 
@@ -1804,16 +1705,15 @@ let last = '';
     grid-column: span 2;
   }
   .jn-coc-hint {
-    margin: 0 0 20px;
-    font: 400 22px/1.5 var(--font-body);
+    margin-bottom: 1rem;
+    font-weight: 400;
     color: var(--cseed-ink);
   }
   .jn-consent {
     display: flex;
     align-items: flex-start;
-    gap: 20px;
+    gap: 0.875rem;
     cursor: pointer;
-    margin-top: 8px;
   }
   /* Flagged by the step validation when the agreement is left unticked. */
   .jn-agree.is-invalid .jn-consent {
@@ -1828,10 +1728,11 @@ let last = '';
   .jn-checkbox {
     appearance: none;
     flex: 0 0 auto;
-    width: 32px;
-    height: 32px;
-    margin-top: 4px;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
     border: 1px solid var(--cseed-ink);
+    border-radius: 0;
     background: transparent;
     cursor: pointer;
     position: relative;
@@ -1853,41 +1754,38 @@ let last = '';
     display: flex;
     align-items: center;
     justify-content: center;
-    font: 400 20px/1 var(--font-body);
+    font: 400 1rem/1 var(--font-body);
     color: var(--cseed-ink);
   }
   .jn-consent span {
-    font: 300 22px/1.5 var(--font-body);
-    color: var(--cseed-ink);
-  }
-  .jn-consent a {
+    font: 300 1rem/1.5 var(--font-body);
     color: var(--cseed-ink);
   }
 
-  /* The source centres the forward button and leaves "back" on the margin. */
+  /* "back" on the margin, the forward button at the other end (centred when wide). */
   .jn-controls {
     position: relative;
-    padding: 36px 100px 0;
     display: flex;
-    justify-content: center;
+    justify-content: space-between;
     align-items: center;
+    padding: 1.5rem var(--page-inset) 0;
+  }
+  .jn-controls .jn-step-btn {
+    margin-left: auto;
   }
   .jn-back {
-    position: absolute;
-    left: 100px;
-    top: calc(50% + 18px);
-    transform: translateY(-50%);
     appearance: none;
+    min-height: 2.75rem;
     border: 0;
     background: none;
     cursor: pointer;
-    font: 400 28px/1 var(--font-body);
+    font: 400 var(--size-body) / 1 var(--font-body);
     color: var(--cseed-ink);
     padding: 0;
   }
   .jn-progress {
     display: flex;
-    gap: 12px;
+    gap: 0.625rem;
   }
   .jn-bar {
     height: 4px;
@@ -1896,32 +1794,22 @@ let last = '';
     transition: all 600ms var(--ease-soft);
   }
 
-  /* The wave and the ground it opens onto run the full canvas, so they step
-     back out of the 85% shrink the same way `.footer-compact` does. */
-  .jn-bleed {
-    width: calc(2083px / 0.85);
-    margin-left: calc(2083px * (1 - 1 / 0.85) / 2);
-    margin-top: 140px;
+  .jn-wall-stage {
+    margin-top: clamp(3rem, 2rem + 4vw, 7rem);
   }
   .jn-wall {
-    position: relative;
     background: var(--surface-strip);
-    /* The ground bleeds, but the list keeps the page's own 100px gutters:
-       the bleed overhangs the canvas by half its extra width on each side. */
-    padding: 120px calc(100px + (2083px / 0.85 - 2083px) / 2) 0;
+    padding: clamp(2.75rem, 2rem + 3.5vw, 6rem) var(--page-inset) var(--section-gap);
   }
   .jn-wall-head {
-    display: flex;
-    flex-direction: column;
-    gap: 34px;
-    align-items: flex-end;
-    text-align: right;
-    margin-bottom: 130px;
+    display: grid;
+    gap: clamp(0.75rem, 0.6rem + 0.6vw, 1.5rem);
+    margin-bottom: clamp(2rem, 1rem + 4vw, 6rem);
   }
   /* The site's highlighter, used on the hero lede's key phrase. */
   .jn-mark {
-    padding: 0 4px;
-    margin: 0 -4px;
+    padding: 0 0.07em;
+    margin: 0 -0.07em;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
     background: linear-gradient(
@@ -1931,212 +1819,57 @@ let last = '';
       transparent 92%
     );
   }
+  /* As many columns as fit; two on most phones. */
   .jn-members {
-    column-count: 12;
-    column-gap: 28px;
-    font: 300 17px/1.75 var(--font-body);
+    columns: clamp(9.25rem, 7.5rem + 3.5vw, 12rem);
+    column-gap: clamp(1rem, 1.5vw, 1.75rem);
+    font: 300 clamp(0.9375rem, 0.9rem + 0.15vw, 1.0625rem) / 1.25 var(--font-body);
     color: var(--cseed-ink);
-    white-space: normal;
-    overflow-wrap: anywhere;
   }
   .jn-members :global(.jn-letter) {
-    font: 400 44px/1 var(--font-display);
-    padding: 18px 0 10px;
+    font: 400 clamp(1.75rem, 1.5rem + 0.9vw, 2.5rem) / 1 var(--font-display);
+    padding: 1rem 0 0.5rem;
     break-after: avoid;
   }
-  /* A name that wraps keeps its lines close together; the padding keeps each name's
-     slot as tall as the list's 1.75 line, so the gaps between names don't change. */
+  /* A name that wraps splits evenly between words, with its lines closer together than the
+     names are; only a single word wider than its column is ever broken. */
   .jn-members :global(.jn-member) {
     break-inside: avoid;
-    line-height: 1.2;
-    padding-block: 0.275em;
+    padding-block: 0.25em;
+    text-wrap: balance;
   }
 
-  /* ---------- Mobile canvas (780px, phones and tablets) ---------- */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    .jn-shrink {
-      zoom: 1;
-      width: auto;
-    }
-    .jn-header {
-      padding: 190px 40px 0;
-    }
-    .jn-band {
-      left: 0;
-      right: 0;
-      top: 150px;
-      height: 300px;
-    }
-    .jn-band-photo {
-      width: 400px;
-    }
-    .jn-band-toggle {
-      --px: calc(1px / var(--page-zoom, 1));
-      right: 40px;
-      top: 450px;
-    }
-    .jn-stage {
-      margin-top: 110px;
-    }
+  @media (min-width: 48em) {
     .jn-lower {
-      display: flex;
-      flex-direction: column;
-      align-items: stretch;
-      gap: 64px;
-      padding: 0 40px;
+      grid-template-columns: clamp(18rem, 10rem + 15vw, 29rem) minmax(0, 1fr);
     }
-    .jn-cta .jn-step-btn {
+    .jn-signup .jn-step-btn {
       width: 100%;
-      justify-content: center;
-    }
-    .jn-signup {
-      width: 100%;
-    }
-    .jn-membership-note {
-      font-size: 26px;
-    }
-    .jn-facts {
-      font-size: 30px;
-    }
-    .jn-sub-lede {
-      font-size: 46px;
-    }
-
-    /* The form: one column of fields, bigger type and tap targets. */
-    .jn-form {
-      padding: 0 0 120px;
-    }
-    /* Beats the site's mobile .t-serif size, like the step titles (FormBlock). */
-    :global(html[data-responsive]) .jn-done-title {
-      font-size: 64px;
     }
     .jn-socials {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
-    .jn-social-name {
-      font-size: 44px;
-    }
-    .jn-social-nudge {
-      font-size: 28px;
-    }
-    .jn-find .jn-step-btn {
-      width: 100%;
+    .jn-controls {
       justify-content: center;
     }
-    .jn-panel {
-      padding: 0 40px 20px;
-    }
-    .jn-heard-label {
-      font-size: 28px;
-    }
-    .jn-heard-help {
-      font-size: 24px;
-    }
-    .jn-chip {
-      padding: 18px 28px;
-      font-size: 28px;
-    }
-    [data-jn-heard-other] {
-      max-width: 100%;
-    }
-    .jn-coc {
-      max-height: 760px;
-      padding: 32px 28px;
-    }
-    .jn-coc-doc {
-      font-size: 28px;
-    }
-    .jn-coc-doc :global(h2) {
-      font-size: 44px;
-    }
-    .jn-coc-doc :global(h4) {
-      font-size: 28px;
-    }
-    .jn-coc-more,
-    .jn-coc-hint,
-    .jn-consent span {
-      font-size: 28px;
-    }
-    .jn-checkbox {
-      width: 44px;
-      height: 44px;
-    }
-    .jn-checkbox:checked::after {
-      font-size: 28px;
-    }
-    /* "back" sits in the row instead of hanging on the margin. */
-    .jn-controls {
-      justify-content: space-between;
-      padding: 36px 40px 0;
+    .jn-controls .jn-step-btn {
+      margin-left: 0;
     }
     .jn-back {
-      position: static;
-      transform: none;
-      padding: 20px 0;
-      font-size: 30px;
-    }
-    .jn-controls .jn-step-btn {
-      margin-left: auto;
-    }
-    .jn-submit-status {
-      margin: 30px 40px 0;
-      font-size: 30px;
-    }
-
-    /* The members wall: one column of names. */
-    .jn-bleed {
-      width: auto;
-      margin-left: 0;
-      margin-top: 100px;
-    }
-    .jn-wall {
-      padding: 90px 40px 0;
+      position: absolute;
+      left: var(--page-inset);
     }
     .jn-wall-head {
-      align-items: flex-start;
-      text-align: left;
-      margin-bottom: 60px;
-    }
-    .jn-members {
-      column-count: 1;
-      font-size: 32px;
-      line-height: 1.6;
-    }
-    .jn-members :global(.jn-member) {
-      line-height: 1.15;
-      padding-block: 0.225em;
-    }
-    .jn-members :global(.jn-letter) {
-      font-size: 64px;
-      padding: 36px 0 12px;
+      text-align: right;
     }
   }
-
-  /* Compact landscape tablet composition; desktop and portrait styles stay separate. */
-  @media (hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape) {
-    :global(html[data-responsive]) .jn-lower {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 64px;
+  @media (max-width: 47.99em) {
+    .jn-signup .jn-step-btn,
+    .jn-find .jn-step-btn {
+      width: 100%;
     }
-    :global(html[data-responsive]) .jn-socials {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-  /* Size the member directory in screen pixels across both tablet canvas scales. */
-  @media (hover: none) and (pointer: coarse) and (min-width: 768px) and (max-width: 1400px) and (min-height: 600px) {
-    :global(html[data-responsive]) .jn-members {
-      columns: calc(220px / var(--page-zoom, 1));
-      column-gap: calc(24px / var(--page-zoom, 1));
-      font-size: calc(20px / var(--page-zoom, 1));
-    }
-    .jn-members :global(.jn-member) {
-      line-height: 1.4;
-    }
-    .jn-members :global(.jn-letter) {
-      font-size: calc(32px / var(--page-zoom, 1));
-      padding: 1em 0 0.375em;
+    .jn-find {
+      align-self: stretch;
     }
   }
 </style>

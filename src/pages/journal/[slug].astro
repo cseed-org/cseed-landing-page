@@ -17,7 +17,7 @@ export const getStaticPaths = (async () => {
 const { entry, entries, samples } = Astro.props;
 ---
 
-<PageLayout title={`cseed | ${entry.title}`} layout="fluid">
+<PageLayout title={`cseed | ${entry.title}`}>
   <div class="journal">
     <EntryPage entry={entry} />
     <div class="more">

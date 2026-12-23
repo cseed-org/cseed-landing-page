@@ -1,6 +1,7 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
 import Reveal from '../components/core/Reveal.astro';
+import { navigation } from '../data/navigation.mjs';
 
 /* Giving month 2026 landing page, modeled on the "Friends of cseed" pamphlet
    (cseed-giving-week-general.pdf): same copy and order, with Zelle added as the
@@ -12,7 +13,7 @@ const STATS = [
   { value: '1,200+', label: 'members' },
   { value: '300+', label: 'projects built' },
   { value: '<4', label: 'years old' },
-  { value: '5', label: 'programs' },
+  { value: navigation().footer.programs.length, label: 'programs' },
 ];
 
 const GIFT_USES = [
@@ -22,7 +23,7 @@ const GIFT_USES = [
   },
   {
     title: 'community programs',
-    body: 'Rooms, food, and mentors for general events, <b>buildher, creator series, and saturdays</b>.',
+    body: 'Rooms, food, and mentors for general events, <b>buildHER, launchpad, and saturdays</b>.',
   },
   {
     title: 'bring the world to seattle',
@@ -31,10 +32,8 @@ const GIFT_USES = [
 ];
 ---
 
-<PageLayout title="cseed | giving month" compactFooter responsive>
-  <div class="gw-shrink">
-    <div class="gw-top-space"></div>
-
+<PageLayout title="cseed | giving month">
+  <div class="gw">
     <header class="gw-head">
       <Reveal><div class="t-eyebrow">friends of cseed · giving month 2026</div></Reveal>
       <Reveal delay={120}>
@@ -52,9 +51,29 @@ const GIFT_USES = [
 
     <Reveal mode="fade" delay={200}>
       <div class="gw-photos">
-        <img class="gw-photo gw-photo--event" src="/images/giving-week/event.webp" alt="A packed room of cseed members at a general event" width="1600" height="1066" />
-        <img class="gw-photo gw-photo--builders" src="/images/giving-week/builders.webp" alt="Two cseed members smiling over their laptops" width="1600" height="1066" loading="lazy" />
-        <img class="gw-photo gw-photo--hardware" src="/images/giving-week/hardware.webp" alt="Hands wiring a hardware project on a breadboard" width="1600" height="1066" loading="lazy" />
+        <img
+          class="gw-photo gw-photo--event"
+          src="/images/giving-week/event.webp"
+          alt="A packed room of cseed members at a general event"
+          width="1600"
+          height="1066"
+        />
+        <img
+          class="gw-photo gw-photo--builders"
+          src="/images/giving-week/builders.webp"
+          alt="Two cseed members smiling over their laptops"
+          width="1600"
+          height="1066"
+          loading="lazy"
+        />
+        <img
+          class="gw-photo gw-photo--hardware"
+          src="/images/giving-week/hardware.webp"
+          alt="Hands wiring a hardware project on a breadboard"
+          width="1600"
+          height="1066"
+          loading="lazy"
+        />
       </div>
     </Reveal>
 
@@ -64,7 +83,7 @@ const GIFT_USES = [
           <Reveal delay={i * 100}>
             <div class="gw-stat">
               <span class="gw-stat-value">{s.value}</span>
-              <span class="t-eyebrow t-eyebrow-sm">{s.label}</span>
+              <span class="t-eyebrow">{s.label}</span>
             </div>
           </Reveal>
         ))
@@ -76,14 +95,14 @@ const GIFT_USES = [
         <div class="gw-thanks">
           <h2 class="gw-h2">thank you for taking a few minutes to learn about cseed.</h2>
           <p>
-            We bring curious people together to build, design, and try something new. All
-            experience levels welcome. In less than four years, that has grown into one of the{" "}
+            We bring curious people together to build, design, and try something new. All experience
+            levels welcome. In less than four years, that has grown into one of the{' '}
             <b>largest student-led builder communities in Seattle</b>.
           </p>
           <p>
-            This giving month, we’re inviting friends, family, and neighbors to become{" "}
-            <b>Friends of cseed</b>, so more people have the resources, mentorship, and community
-            to turn an idea into something real.
+            This giving month, we’re inviting friends, family, and neighbors to become{' '}
+            <b>Friends of cseed</b>, so more people have the resources, mentorship, and community to
+            turn an idea into something real.
           </p>
         </div>
       </Reveal>
@@ -109,18 +128,18 @@ const GIFT_USES = [
 
     <section class="gw-give" id="give">
       <div class="gw-give-tier">
-        <div class="t-eyebrow t-eyebrow-sm">friends of cseed</div>
+        <div class="t-eyebrow">friends of cseed</div>
         <div class="gw-amount">$500</div>
       </div>
       <div class="gw-give-pitch">
         <h2 class="gw-h2">become a friend of cseed.</h2>
         <p>
-          Every gift counts toward our goal of <b>$30,000 by March 31, 2027</b> for the next
-          year of student builders in Seattle.
+          Every gift counts toward our goal of <b>$30,000 by March 31, 2027</b> for the next year of student
+          builders in Seattle.
         </p>
       </div>
       <div class="gw-give-how">
-        <div class="t-eyebrow t-eyebrow-sm">how to give</div>
+        <div class="t-eyebrow">how to give</div>
         <div class="gw-zelle">
           <img
             class="gw-qr"
@@ -131,36 +150,41 @@ const GIFT_USES = [
           />
           <div class="gw-zelle-info">
             <div class="gw-zelle-label">Zelle</div>
-            <button class="gw-zelle-id" type="button" data-copy={ZELLE_ID} aria-label={`Copy Zelle ID ${ZELLE_ID}`}>
+            <button
+              class="gw-zelle-id"
+              type="button"
+              data-copy={ZELLE_ID}
+              aria-label={`Copy Zelle ID ${ZELLE_ID}`}
+            >
               <span>{ZELLE_ID}</span>
               <span class="gw-copy-state" data-copy-state>copy</span>
             </button>
             <p class="gw-zelle-hint">
-              Scan with your phone’s camera, or open Zelle in your bank app and send to{" "}
+              Scan with your phone’s camera, or open Zelle in your bank app and send to{' '}
               <b>{ZELLE_ID}</b>.
             </p>
           </div>
         </div>
         <p class="gw-alt">
-          Prefer <b>ACH transfer</b> or <b>check</b>? Make it out to CSEED Foundation and email{" "}
-          <a href={`mailto:${EMAIL}`}><b>{EMAIL}</b></a> for details. Giving by check? We’d love to
-          pick it up and thank you in person.
+          Prefer <b>ACH transfer</b> or <b>check</b>? Make it out to CSEED Foundation and email{' '}
+          <a href={`mailto:${EMAIL}`}><b>{EMAIL}</b></a> for details. Giving by check? We’d love to pick
+          it up and thank you in person.
         </p>
       </div>
     </section>
 
     <p class="gw-fine">
-      <b>CSEED Foundation is not yet a 501(c)(3) tax-exempt organization, and gifts are not
-      tax-deductible at this time.</b> We are a Washington nonprofit corporation currently preparing
-      its application for federal 501(c)(3) tax-exempt status.
+      <b
+        >CSEED Foundation is not yet a 501(c)(3) tax-exempt organization, and gifts are not
+        tax-deductible at this time.</b
+      > We are a Washington nonprofit corporation currently preparing its application for federal 501(c)(3)
+      tax-exempt status.
     </p>
 
     <div class="gw-sign">
       <span>cseed.co · <a href={`mailto:${EMAIL}`}>{EMAIL}</a></span>
       <span class="gw-sign-line">come as you are. make something yours.</span>
     </div>
-
-    <div style="height:200px"></div>
   </div>
 </PageLayout>
 
@@ -180,81 +204,73 @@ const GIFT_USES = [
 </script>
 
 <style>
-  /* Same 85% rendering as the about page. */
-  .gw-shrink {
-    zoom: 0.85;
-    width: var(--canvas-width);
-    margin-inline: auto;
-    --gw-pad: 100px;
-  }
-  .gw-top-space {
-    height: 200px;
-  }
-  .gw-head,
-  .gw-photos,
-  .gw-stats,
-  .gw-story,
-  .gw-fine,
-  .gw-sign {
-    margin-inline: var(--gw-pad);
+  .gw {
+    padding: calc(var(--nav-height) + clamp(2rem, 1rem + 3.5vw, 5.5rem)) var(--page-inset)
+      var(--section-gap);
   }
   .gw-title {
-    margin-top: 36px;
-    font-size: 170px;
+    margin-top: clamp(0.75rem, 0.6rem + 0.6vw, 1.5rem);
+    font-size: clamp(2.75rem, 1.3rem + 5.6vw, 8.25rem);
     line-height: 1.02;
   }
   .gw-mark {
-    padding: 0 14px;
-    margin: 0 -6px;
-    background: linear-gradient(transparent 38%, var(--cseed-sun) 38%, var(--cseed-sun) 94%, transparent 94%);
+    padding: 0 0.08em;
+    margin: 0 -0.035em;
+    background: linear-gradient(
+      transparent 38%,
+      var(--cseed-sun) 38%,
+      var(--cseed-sun) 94%,
+      transparent 94%
+    );
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
   }
   .gw-head-row {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: 40px;
-    margin-top: 28px;
+    gap: 1.25rem 2.5rem;
+    margin-top: clamp(0.75rem, 0.5rem + 0.9vw, 1.5rem);
   }
   .gw-sub {
     margin: 0;
-    font: 300 44px/1.2 var(--font-body);
+    font: 300 var(--size-subheading) / 1.2 var(--font-body);
     color: var(--text-muted);
   }
   .gw-cta {
     display: inline-flex;
     align-items: center;
-    gap: 16px;
-    padding: 22px 40px;
+    min-height: 3rem;
+    padding: 0.625rem clamp(1.25rem, 0.9rem + 1vw, 2rem);
     background: var(--cseed-ink);
     color: var(--cseed-sun);
-    font: 400 36px/1 var(--font-display);
-    text-decoration: none;
-    transition: transform var(--dur-hover) var(--ease-soft), background var(--dur-hover) var(--ease-soft);
+    font: 400 clamp(1.1875rem, 0.75rem + 0.9vw, 1.75rem) / 1.2 var(--font-display);
+    transition: transform var(--dur-hover) var(--ease-soft);
   }
-  .gw-cta:hover {
-    transform: translateY(-3px);
+  @media (hover: hover) {
+    .gw-cta:hover {
+      transform: translateY(-3px);
+    }
   }
 
-  /* Big photo on the left, the two smaller ones stacked on the right, so the smaller
-     photos keep a landscape shape and people aren't cropped out. */
+  /* Phones: one photo over the two smaller ones. Wider: those two stack beside it, which
+     keeps them landscape so people aren't cropped out. */
   .gw-photos {
-    margin-top: 70px;
     display: grid;
-    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    gap: 22px;
-    height: 720px;
-  }
-  .gw-photo--event {
-    grid-row: 1 / -1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(0.5rem, 1vw, 1.125rem);
+    margin-top: clamp(2rem, 1.5rem + 2vw, 3.5rem);
   }
   .gw-photo {
     width: 100%;
     height: 100%;
+    aspect-ratio: 8 / 7;
     object-fit: cover;
-    display: block;
+  }
+  .gw-photo--event {
+    grid-column: 1 / -1;
+    aspect-ratio: 5 / 3;
   }
   .gw-photo--builders {
     object-position: 62% 50%;
@@ -265,39 +281,38 @@ const GIFT_USES = [
 
   .gw-stats {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    padding: 44px 0 40px;
-    border-bottom: 1.5px solid var(--cseed-ink);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    padding: clamp(1.25rem, 1rem + 1vw, 2.125rem) 0;
+    border-bottom: 1px solid var(--cseed-ink);
   }
   .gw-stat {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: 20px;
+    gap: 0.25rem 0.75rem;
   }
   .gw-stat-value {
-    font: 400 64px/1 var(--font-display);
+    font: 400 clamp(1.875rem, 1.4rem + 1.6vw, 3.25rem) / 1 var(--font-display);
     letter-spacing: -0.02em;
   }
 
   .gw-story {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    column-gap: 110px;
-    padding-top: 80px;
+    gap: 3rem clamp(2.5rem, 5vw, 5.5rem);
+    padding-top: clamp(2.5rem, 2rem + 2.5vw, 4.5rem);
   }
   .gw-h2 {
     margin: 0;
-    font: 400 64px/1.12 var(--font-display);
+    font: 400 clamp(1.75rem, 1.25rem + 1.9vw, 3.25rem) / 1.12 var(--font-display);
     letter-spacing: -0.02em;
-  }
-  .gw-thanks .gw-h2 {
-    max-width: 860px;
+    text-wrap: balance;
   }
   .gw-thanks p,
   .gw-uses p,
   .gw-give p {
-    font: 400 28px/1.6 var(--font-body);
-    margin: 28px 0 0;
+    margin: clamp(1rem, 0.8rem + 0.6vw, 1.5rem) 0 0;
+    font: 400 var(--size-body) / 1.6 var(--font-body);
   }
   .gw-thanks b,
   .gw-uses b,
@@ -306,109 +321,113 @@ const GIFT_USES = [
   }
   .gw-uses ol {
     list-style: none;
-    margin: 26px 0 0;
+    margin: 1rem 0 0;
     padding: 0;
   }
   .gw-uses li {
     display: grid;
-    grid-template-columns: 70px 1fr;
-    padding: 34px 0;
-    border-top: 1.5px solid rgba(0, 0, 0, 0.35);
+    grid-template-columns: clamp(2rem, 1.5rem + 1.6vw, 3.5rem) minmax(0, 1fr);
+    padding: clamp(1rem, 0.8rem + 0.8vw, 1.75rem) 0;
+    border-top: 1px solid rgba(0, 0, 0, 0.35);
   }
-  .gw-use-num {
-    font: 400 40px/1.2 var(--font-display);
-  }
+  .gw-use-num,
   .gw-uses h3 {
     margin: 0;
-    font: 400 44px/1.2 var(--font-display);
+    font: 400 var(--size-subheading) / 1.2 var(--font-display);
   }
   .gw-uses li p {
-    margin-top: 8px;
+    margin-top: 0.375rem;
   }
 
   .gw-give {
-    margin: 90px var(--gw-pad) 0;
-    padding: 80px 70px;
-    background: var(--cseed-sun);
     display: grid;
-    grid-template-columns: auto 1fr 1.45fr;
-    column-gap: 0;
-    scroll-margin-top: 140px;
-  }
-  .gw-give > div {
-    padding: 0 60px;
+    margin-top: clamp(3rem, 2rem + 3vw, 5rem);
+    padding: clamp(1.75rem, 1.25rem + 2.4vw, 4rem) clamp(1.25rem, 0.75rem + 2.4vw, 3.5rem);
+    background: var(--cseed-sun);
   }
   .gw-give > div + div {
-    border-left: 1.5px solid rgba(0, 0, 0, 0.45);
-  }
-  .gw-give-tier {
-    padding-left: 0 !important;
+    margin-top: 1.75rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.45);
   }
   .gw-amount {
-    margin-top: 18px;
-    font: 400 190px/1 var(--font-display);
+    margin-top: 0.75rem;
+    font: 400 clamp(4.5rem, 3rem + 5vw, 9rem) / 1 var(--font-display);
     letter-spacing: -0.04em;
   }
   .gw-zelle {
-    margin-top: 30px;
     display: flex;
-    gap: 36px;
+    flex-wrap: wrap;
     align-items: center;
+    gap: 1.25rem 1.75rem;
+    margin-top: 1.25rem;
   }
   .gw-qr {
     flex: none;
-    width: 230px;
-    height: 230px;
+    width: 11rem;
+    height: 11rem;
+    padding: 0.625rem;
     background: #fff;
-    padding: 12px;
     image-rendering: pixelated;
   }
+  .gw-zelle-info {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
   .gw-zelle-label {
-    font: 400 52px/1 var(--font-display);
+    font: 400 clamp(1.75rem, 1.4rem + 1.2vw, 2.5rem) / 1 var(--font-display);
   }
   .gw-zelle-id {
-    white-space: nowrap;
-    margin-top: 18px;
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 22px;
-    padding: 16px 22px;
-    border: 1.5px solid var(--cseed-ink);
+    gap: 0.5rem 1rem;
+    max-width: 100%;
+    min-height: 2.75rem;
+    margin-top: 0.75rem;
+    padding: 0.5rem 0.875rem;
+    border: 1px solid var(--cseed-ink);
+    border-radius: 0;
     background: rgba(255, 255, 255, 0.55);
-    font: 500 30px/1 var(--font-body);
+    font: 500 var(--size-body) / 1.2 var(--font-body);
     color: var(--cseed-ink);
     cursor: pointer;
     transition: background var(--dur-quick) var(--ease-soft);
   }
-  .gw-zelle-id:hover {
-    background: #fff;
+  @media (hover: hover) {
+    .gw-zelle-id:hover {
+      background: #fff;
+    }
   }
   .gw-copy-state {
-    font: 400 18px/1 var(--font-body);
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    padding: 8px 12px;
+    padding: 0.375rem 0.625rem;
+    font: 400 0.875rem/1 var(--font-body);
+    letter-spacing: 0.06em;
     background: var(--cseed-ink);
     color: var(--cseed-sun);
   }
-  .gw-give .gw-zelle-hint {
-    font-size: 24px;
+  .gw-give .gw-zelle-hint,
+  .gw-give .gw-alt {
+    font-size: max(1rem, var(--size-small));
     line-height: 1.5;
-    margin-top: 18px;
+  }
+  .gw-give .gw-zelle-hint {
+    margin-top: 0.75rem;
   }
   .gw-give .gw-alt {
-    margin-top: 34px;
-    padding-top: 26px;
+    margin-top: 1.5rem;
+    padding-top: 1.25rem;
     border-top: 1px solid rgba(0, 0, 0, 0.3);
-    font-size: 24px;
   }
-  .gw-alt a {
+  .gw-alt a,
+  .gw-sign a {
     color: inherit;
+    overflow-wrap: anywhere;
   }
 
   .gw-fine {
-    margin-top: 40px;
-    font: 400 22px/1.55 var(--font-body);
+    margin: 2rem 0 0;
+    font: 400 var(--size-small) / 1.55 var(--font-body);
     color: var(--text-muted);
   }
   .gw-fine b {
@@ -416,116 +435,60 @@ const GIFT_USES = [
     font-weight: 600;
   }
   .gw-sign {
-    margin-top: 40px;
-    padding-top: 30px;
-    border-top: 1.5px solid rgba(0, 0, 0, 0.35);
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: baseline;
-    font: 400 24px/1.4 var(--font-body);
+    gap: 0.75rem 2rem;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(0, 0, 0, 0.35);
+    font: 400 var(--size-small) / 1.4 var(--font-body);
     color: var(--text-muted);
   }
-  .gw-sign a {
-    color: inherit;
-  }
   .gw-sign-line {
-    font: 400 34px/1.2 var(--font-display);
+    font: 400 clamp(1.25rem, 1rem + 0.7vw, 1.75rem) / 1.2 var(--font-display);
     color: var(--cseed-ink);
   }
 
-  /* ---------- Mobile canvas (780px, phones and tablets) ---------- */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    .gw-shrink {
-      zoom: 1;
-      width: auto;
-      --gw-pad: 40px;
-    }
-    .gw-top-space {
-      height: 150px;
-    }
-    .gw-title {
-      font-size: 96px;
-    }
-    .gw-head-row {
-      flex-direction: column;
-      align-items: flex-start;
-      gap: 36px;
-    }
-    .gw-sub {
-      font-size: 36px;
-    }
-    .gw-cta {
-      font-size: 34px;
-    }
+  @media (min-width: 48em) {
     .gw-photos {
-      grid-template-columns: 1fr 1fr;
-      grid-template-rows: 420px 300px;
-      height: auto;
-      gap: 14px;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+      grid-template-rows: repeat(2, minmax(0, 1fr));
+      aspect-ratio: 3.1;
+    }
+    .gw-photo {
+      min-height: 0;
+      aspect-ratio: auto;
     }
     .gw-photo--event {
-      grid-column: 1 / -1;
-      grid-row: auto;
+      grid-column: auto;
+      grid-row: 1 / -1;
     }
     .gw-stats {
-      grid-template-columns: 1fr 1fr;
-      row-gap: 30px;
-    }
-    /* Let the label drop under its number when there's no room beside it (e.g. with
-       a larger phone text size), instead of running off the edge of the screen. */
-    .gw-stat {
-      flex-wrap: wrap;
-      row-gap: 8px;
-    }
-    .gw-stat-value {
-      font-size: 60px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
     }
     .gw-story {
-      grid-template-columns: 1fr;
-      row-gap: 80px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
-    .gw-h2 {
-      font-size: 58px;
-    }
-    .gw-thanks p,
-    .gw-uses p,
-    .gw-give p {
-      font-size: 30px;
-    }
+  }
+  /* Amount, pitch and how to give, side by side. */
+  @media (min-width: 72em) {
     .gw-give {
-      grid-template-columns: 1fr;
-      padding: 56px 40px;
-      row-gap: 48px;
+      grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.6fr);
     }
     .gw-give > div {
-      padding: 0 !important;
+      padding-right: clamp(1.75rem, 2.5vw, 3rem);
+    }
+    .gw-give > div:last-child {
+      padding-right: 0;
     }
     .gw-give > div + div {
-      border-left: 0;
-      border-top: 1.5px solid rgba(0, 0, 0, 0.45);
-      padding-top: 48px !important;
-    }
-    .gw-amount {
-      font-size: 150px;
-    }
-    .gw-zelle {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-    .gw-qr {
-      width: 280px;
-      height: 280px;
-    }
-    .gw-give .gw-zelle-hint,
-    .gw-give .gw-alt {
-      font-size: 28px;
-    }
-    .gw-fine {
-      font-size: 24px;
-    }
-    .gw-sign {
-      flex-direction: column;
-      gap: 20px;
+      margin-top: 0;
+      padding-top: 0;
+      padding-left: clamp(1.75rem, 2.5vw, 3rem);
+      border-top: 0;
+      border-left: 1px solid rgba(0, 0, 0, 0.45);
     }
   }
 </style>

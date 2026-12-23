@@ -17,36 +17,30 @@ const { title } = Astro.props;
 </section>
 
 <style>
-  /* The source frames (Figma "Join — Form 1/2/3") centre the step title over a
-     full-width field panel, instead of the 520px serif side-column this block
-     used to carry. */
+  /* The step title is centred over a panel of fields. */
   .jn-block {
-    padding-top: 28px;
+    padding-top: 1.25rem;
   }
   .jn-block-title {
-    font-size: 72px;
+    font-size: var(--jn-title);
     text-align: center;
+    text-wrap: balance;
   }
   .jn-block-fields {
-    max-width: 1500px;
-    margin: 48px auto 0;
+    max-width: 73.5rem;
+    margin: clamp(1.5rem, 1.1rem + 1.2vw, 2.5rem) auto 0;
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    column-gap: 80px;
-    row-gap: 40px;
+    gap: clamp(1.375rem, 1.1rem + 0.9vw, 2.125rem) clamp(2rem, 4vw, 4rem);
   }
 
-  /* Mobile canvas: one column of fields. Fields carry an inline `grid-column: span 2`,
-     which would otherwise add an implicit second column. */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    :global(html[data-responsive]) .jn-block-title {
-      font-size: 64px;
-    }
-    :global(html[data-responsive]) .jn-block-fields {
+  /* One column. Fields carry an inline `grid-column: span 2`, which would otherwise add an
+     implicit second column. */
+  @media (max-width: 47.99em) {
+    .jn-block-fields {
       grid-template-columns: minmax(0, 1fr);
-      row-gap: 44px;
     }
-    :global(html[data-responsive]) .jn-block-fields > :global(*) {
+    .jn-block-fields > :global(*) {
       grid-column: 1 / -1 !important;
     }
   }

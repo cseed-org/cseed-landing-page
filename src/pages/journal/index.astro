@@ -4,6 +4,6 @@ import FrontPage from '../../components/journal/FrontPage.astro';
 import { getJournal } from '../../data/journal';
 ---
 
-<PageLayout title="cseed | journal" layout="fluid">
+<PageLayout title="cseed | journal">
   <FrontPage journal={await getJournal()} />
 </PageLayout>

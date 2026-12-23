@@ -106,7 +106,6 @@ const describedBy = help ? `${id}-help ${id}-error` : `${id}-error`;
   }
   .jn-caret {
     display: inline-block;
-    font-size: 22px;
     transition: transform 400ms var(--ease-soft);
   }
   .jn-select.is-open .jn-caret {
@@ -138,15 +137,19 @@ const describedBy = help ? `${id}-help ${id}-error` : `${id}-error`;
   .jn-select-list {
     display: flex;
     flex-direction: column;
-    padding: 12px 0 16px;
-    max-height: 480px;
+    padding: 0.5rem 0 0.75rem;
+    max-height: 22rem;
     overflow-y: auto;
   }
   .jn-option {
     cursor: pointer;
-    padding: 12px 0 12px 20px;
+    display: flex;
+    flex: none;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.375rem 0 0.375rem 1rem;
     color: var(--cseed-ink);
-    font: 300 26px/1.25 var(--font-body);
+    font: 300 var(--size-body) / 1.25 var(--font-body);
     transition: background 200ms;
   }
   .jn-option[aria-selected='true'] {
@@ -155,25 +158,11 @@ const describedBy = help ? `${id}-help ${id}-error` : `${id}-error`;
   /* Where the arrow keys are. */
   .jn-option.is-active {
     background: var(--cseed-white);
-    box-shadow: inset 6px 0 0 var(--cseed-ink);
+    box-shadow: inset 5px 0 0 var(--cseed-ink);
   }
   @media (hover: hover) {
     .jn-option:hover {
       background: var(--cseed-white);
-    }
-  }
-
-  /* Mobile canvas: bigger options, so each is a comfortable tap target. */
-  @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    :global(html[data-responsive]) .jn-option {
-      padding: 22px 0 22px 20px;
-      font-size: 30px;
-    }
-    :global(html[data-responsive]) .jn-caret {
-      font-size: 28px;
-    }
-    :global(html[data-responsive]) .jn-select-list {
-      max-height: 640px;
     }
   }
 </style>

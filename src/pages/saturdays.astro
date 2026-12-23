@@ -1,10 +1,11 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
+import { EVENTS_URL } from '../data/socials';
 
 /*
  * saturdays -- built from the "Saturdays website mockup playground" design canvas
- * (artboards "Home page" and "Home page, night"). The page is authored on the design's
- * own 1280px board and zoomed to fill the site canvas (see .sat below).
+ * (artboards "Home page" and "Home page, night"). It is the site's one scaled page: a
+ * painted scene drawn on fixed-width boards (--sat-board) and zoomed to fill the screen.
  *
  * Day or night follows the sun in Seattle: the inline script in the page sets
  * html[data-sat-time] before the first paint, and checks again every minute.
@@ -221,11 +222,35 @@ const signs = [
     big: true,
   },
 ];
-
-const LUMA = 'https://luma.com/uwcseed';
 ---
 
-<PageLayout title="cseed | saturdays" responsive>
+<PageLayout title="cseed | saturdays">
+  <script is:inline>
+    /* Scales the board to the screen. Inline and ahead of the page below, so it is in place
+       before the first paint; any later and phones would show the unscaled board first. */
+    (function () {
+      var root = document.documentElement;
+      function fit() {
+        // clientWidth, not innerWidth: it leaves out the scrollbar and holds still while the
+        // page is pinch-zoomed.
+        var board = parseFloat(getComputedStyle(root).getPropertyValue('--sat-board'));
+        var value = String(root.clientWidth / board || 1);
+        if (root.style.getPropertyValue('--sat-zoom') !== value) {
+          root.style.setProperty('--sat-zoom', value);
+        }
+      }
+      fit();
+      window.addEventListener('resize', fit);
+      window.addEventListener('load', fit);
+      // The scale changes the observed height. Write on the next frame, so Safari isn't
+      // resizing the element while it reports on it.
+      if (window.ResizeObserver) {
+        new ResizeObserver(function () {
+          requestAnimationFrame(fit);
+        }).observe(root);
+      }
+    })();
+  </script>
   <script is:inline>
     /* Day or night, by the sun over Seattle. Runs before the page below is painted.
        ?time=day or ?time=night overrides it, for previews. */
@@ -575,7 +600,7 @@ const LUMA = 'https://luma.com/uwcseed';
           }
         </h1>
         <p class="sat-hero-sub">come build things with us, 12 PM to 3 PM</p>
-        <a class="sat-btn sat-btn--hero" href={LUMA}>sign up on luma ▸</a>
+        <a class="sat-btn sat-btn--hero" href={EVENTS_URL}>sign up on luma ▸</a>
       </div>
 
       <figure class="sat-polaroid sat-polaroid--hero" style="--tilt:-3deg;--tape:6deg">
@@ -860,7 +885,7 @@ const LUMA = 'https://luma.com/uwcseed';
       >
       <h2 class="sat-h2">come as you are.<br />make something yours.</h2>
       <div class="sat-join-ctas">
-        <a class="sat-btn sat-btn--primary" href={LUMA}>sign up on luma ▸</a>
+        <a class="sat-btn sat-btn--primary" href={EVENTS_URL}>sign up on luma ▸</a>
         <a class="sat-btn sat-btn--ghost" href="/join/">become a member ▸</a>
       </div>
       <img
@@ -912,6 +937,11 @@ const LUMA = 'https://luma.com/uwcseed';
 </script>
 
 <style>
+  /* The width the page is drawn at; the script above zooms it to the screen. */
+  :global(:root) {
+    --sat-board: 1280px;
+  }
+
   /* ---------- theme: day by default, night when the sun is down in Seattle ---------- */
   .sat {
     --sat-bg: #e4e3e1;
@@ -943,10 +973,8 @@ const LUMA = 'https://luma.com/uwcseed';
     --sat-sign-filter: none;
     --sat-plank-filter: none;
 
-    /* The design is drawn on a 1280px board; scale it to fill the 2083px site canvas. */
-    --sat-zoom: 1.627344;
-    width: 1280px;
-    zoom: var(--sat-zoom);
+    width: var(--sat-board);
+    zoom: var(--sat-zoom, 1);
     background: var(--sat-bg);
     color: var(--sat-ink);
     font-family: Poppins, sans-serif;
@@ -984,7 +1012,7 @@ const LUMA = 'https://luma.com/uwcseed';
     --sat-plank-filter: brightness(0.84) saturate(0.92);
   }
   /* Night also darkens the page behind the footer seam. */
-  :global(html[data-sat-time='night'] .page-canvas) {
+  :global(html[data-sat-time='night'] #top) {
     background: #0d1433;
   }
   :global(html:not([data-sat-time='night'])) .is-night,
@@ -1156,11 +1184,11 @@ const LUMA = 'https://luma.com/uwcseed';
   }
 
   /* ---------- hero ---------- */
-  /* Ends at the line every program hero ends at (--hero-height, a real size, so the canvas
-     and board scales are divided out). --u is one design px, smaller when the hero is shorter
+  /* Ends at the line every program hero ends at (--hero-height, a real size, so the board's
+     scale is divided out). --u is one design px, smaller when the hero is shorter
      than the 940px it was drawn at, so the copy and photo shrink together and always fit. */
   .sat-hero {
-    --sat-hero-h: calc(var(--hero-height) / var(--page-zoom, 1) / var(--sat-zoom));
+    --sat-hero-h: calc(var(--hero-height) / var(--sat-zoom, 1));
     --u: min(1px, var(--sat-hero-h) / 940);
     /* How much of the 900px painting doesn't fit. */
     --sat-crop: max(0px, 900px - var(--sat-hero-h));
@@ -1717,12 +1745,11 @@ const LUMA = 'https://luma.com/uwcseed';
     }
   }
 
-  /* ---------- phones and portrait tablets (780px canvas) ----------
-     The board narrows to 390px and doubles, so one design px is one phone px. */
+  /* ---------- phones and portrait tablets ----------
+     The board narrows to 390px, so one design px is one phone px. */
   @media (max-width: 900px), (hover: none) and (pointer: coarse) and (max-width: 1400px) {
-    .sat {
-      --sat-zoom: 2;
-      width: 390px;
+    :global(:root) {
+      --sat-board: 390px;
     }
     .sat-row {
       flex-direction: column;
@@ -1751,7 +1778,6 @@ const LUMA = 'https://luma.com/uwcseed';
       font-size: 17px;
     }
     .sat-eyebrow {
-      font-size: 12px;
       letter-spacing: 0.16em;
     }
     .sat-hero {
@@ -1851,11 +1877,10 @@ const LUMA = 'https://luma.com/uwcseed';
     }
   }
 
-  /* Landscape tablets (1440px canvas): the stacked layout on a 720px board. */
+  /* Landscape tablets: the stacked layout on a 720px board. */
   @media (hover: none) and (pointer: coarse) and (min-width: 901px) and (max-width: 1400px) and (min-height: 600px) and (orientation: landscape) {
-    :global(html[data-responsive]) .sat {
-      --sat-zoom: 2;
-      width: 720px;
+    :global(:root) {
+      --sat-board: 720px;
     }
   }
 </style>

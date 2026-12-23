@@ -35,7 +35,7 @@ export async function getStaticPaths() {
 const { entry, others } = Astro.props;
 ---
 
-<PageLayout title={`journal fixture: ${Astro.params.variant}`} layout="fluid">
+<PageLayout title={`journal fixture: ${Astro.params.variant}`}>
   <div class="journal">
     <EntryPage entry={entry} />
     <div class="more"><MoreEntries entries={others} current={entry} /></div>
