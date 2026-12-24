@@ -40,7 +40,7 @@ const initials = (name: string) =>
                   <PersonLinks person={person} />
                 </div>
                 {person.role && <p class="advisor-role">{person.role}</p>}
-                {person.teams?.length && <p class="advisor-teams">{person.teams.join(', ')}</p>}
+                {!!person.teams?.length && <p class="advisor-teams">{person.teams.join(', ')}</p>}
                 {person.bio && <p class="advisor-role">{person.bio}</p>}
               </div>
             </li>

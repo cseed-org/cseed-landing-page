@@ -61,7 +61,7 @@ const spots = await Promise.all(
 const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
 ---
 
-<section class="wall" data-photo-wall>
+<section class="wall" data-photo-wall data-mascot-hero>
   <div class="wall-panel"><slot /></div>
   {
     spots.map(({ media, photos: [first, second] }, i) => (
@@ -144,7 +144,12 @@ const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
       held = false;
     });
     // The second photos wait until the page has everything it needs.
-    const start = () => setInterval(change, EVERY_MS);
+    // One change at a time: the wait starts over once a photo has loaded and begun to fade.
+    const start = () =>
+      setTimeout(async () => {
+        await change();
+        start();
+      }, EVERY_MS);
     if (document.readyState === 'complete') start();
     else window.addEventListener('load', start, { once: true });
   }
