@@ -96,11 +96,31 @@ const columns: { title: string; links: { label: string; href: string }[] }[] = [
         <span>text, photos &amp; branding: <a href="/content-notice/">all rights reserved</a></span>
         <span>code: <a href="/mit-license/">MIT license</a></span>
       </p>
+      <p class="site-footer-legal">
+        <!-- Shown by the sprout script only where he walks; remembers the visitor's choice. -->
+        <button class="site-footer-sprout" type="button" data-sprout-toggle hidden>
+          hide the sprout
+        </button>
+      </p>
     </div>
   </div>
 </footer>
 
 <style>
+  .site-footer-sprout {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    cursor: pointer;
+    opacity: 0.72;
+  }
+  .site-footer-sprout:hover {
+    opacity: 1;
+  }
   .site-footer {
     padding: clamp(2.5rem, 1.5rem + 2.5vw, 5rem) var(--gutter) 1.5rem;
     background: var(--cseed-sun);

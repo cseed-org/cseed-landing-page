@@ -71,7 +71,7 @@ function securePage(response) {
     .transform(page);
 }
 
-const API_PATHS = new Set(['/api/membership', '/api/membership/confirm']);
+const API_PATHS = new Set(['/api/membership', '/api/membership/confirm', '/api/sprout-clicks']);
 
 export default {
   async fetch(request, env) {
