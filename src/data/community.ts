@@ -1,23 +1,160 @@
-// The cseed team shown on /about-us/. Headshots live in public/images/team/<filename>.
-export const TEAM: { name: string; photo: string }[] = [
-  ['Leonard Paya', 'leonard'],
-  ['Angela Wu', 'angela-wu'],
-  ['Shiloh Dhasan', 'shiloh-dhasan'],
-  ['Talal Kheiry', 'talal-kheiry'],
-  ['Angela Yang', 'angela-yang'],
-  ['Aarav Gupta', 'aarav-gupta'],
-  ['Adam Esayas', 'adam-esayas'],
-  ['Avi Agola', 'avi-agola'],
-  ['Benya Vahdat', 'benya-vahdat'],
-  ['Maia Womack', 'maia-womack'],
-  ['Maya Ma', 'maya-ma'],
-  ['Nel Alaimaleata', 'nel-alaimaleata'],
-  ['Ria Kharade', 'ria-kharade'],
-  ['Riley Fang', 'riley-fang'],
-  // ['Shuhui Yang', 'shuhui-yang'], // hidden for now
-  ['Surya Duraivenkatesh', 'surya-duraivenkatesh'],
-  ['Victoria Tchervenski', 'victoria-tchervenski'],
-].map(([name, slug]) => ({
-  name,
-  photo: `/images/team/${slug}.webp`,
-}));
+/*
+ * The people on /about-us/.
+ *
+ * To add someone, copy a line and fill in what you know. Leave out anything you don't:
+ * the page shows nothing in its place.
+ *
+ *   photo     a 720x900 .webp in public/images/team/, as photo('file-name')
+ *   role      what they do, such as 'Project Lead'
+ *   teams     one or more of TEAM_NAMES; these are the filters above the wall
+ *   bio       one line in their own words, about 90 characters at most
+ *   linkedin  the full https:// address of their profile
+ *   x         the same, for X
+ *
+ * On the team wall, a card flips only when the person has both a role and a team.
+ */
+interface Person {
+  name: string;
+  role?: string;
+  bio?: string;
+  linkedin?: string;
+  x?: string;
+}
+
+/** The filters above the team wall, in order. One with nobody in it is not shown. */
+export const TEAM_NAMES = [
+  'Leadership',
+  'Core',
+  'Design',
+  'Buildspace',
+  'BuildHER',
+  'Saturdays',
+] as const;
+
+export interface TeamMember extends Person {
+  /** Required: the journal also uses it beside entries they write. */
+  photo: string;
+  teams?: (typeof TEAM_NAMES)[number][];
+}
+
+export interface Advisor extends Person {
+  /** Without one, the page shows their initials. */
+  photo?: string;
+  /** Where they are from, in any words. */
+  teams?: string[];
+}
+
+const photo = (file: string) => `/images/team/${file}.webp`;
+
+// Leaders first; the wall keeps this order.
+export const TEAM: TeamMember[] = [
+  {
+    name: 'Leonard Paya',
+    photo: photo('leonard'),
+    role: 'President',
+    teams: ['Leadership'],
+    linkedin: 'https://www.linkedin.com/in/lspaya/',
+  },
+  {
+    name: 'Benya Vahdat',
+    photo: photo('benya-vahdat'),
+    role: 'President',
+    teams: ['Leadership'],
+    linkedin: 'https://www.linkedin.com/in/vbenya/',
+  },
+  { name: 'Angela Wu', photo: photo('angela-wu'), teams: ['Leadership'] },
+  { name: 'Shiloh Dhasan', photo: photo('shiloh-dhasan'), teams: ['Buildspace'] },
+  {
+    name: 'Talal Kheiry',
+    photo: photo('talal-kheiry'),
+    role: 'Director',
+    teams: ['Buildspace'],
+    linkedin: 'https://www.linkedin.com/in/talal-kheiry/',
+  },
+  { name: 'Angela Yang', photo: photo('angela-yang') },
+  { name: 'Aarav Gupta', photo: photo('aarav-gupta') },
+  {
+    name: 'Adam Esayas',
+    photo: photo('adam-esayas'),
+    role: 'Operations Lead',
+    teams: ['Core'],
+    linkedin: 'https://www.linkedin.com/in/adam-esayas-27b26b31b/',
+  },
+  {
+    name: 'Avi Agola',
+    photo: photo('avi-agola'),
+    role: 'Special Projects',
+    teams: ['Saturdays'],
+    linkedin: 'https://www.linkedin.com/in/avi-agola/',
+  },
+  { name: 'Maia Womack', photo: photo('maia-womack') },
+  { name: 'Maya Ma', photo: photo('maya-ma') },
+  {
+    name: 'Nel Alaimaleata',
+    photo: photo('nel-alaimaleata'),
+    teams: ['Design'],
+    linkedin: 'https://www.linkedin.com/in/ranelda/',
+  },
+  {
+    name: 'Ria Kharade',
+    photo: photo('ria-kharade'),
+    role: 'Project Lead',
+    teams: ['BuildHER'],
+    linkedin: 'https://www.linkedin.com/in/riakharade/',
+  },
+  {
+    name: 'Riley Fang',
+    photo: photo('riley-fang'),
+    role: 'Visual and Brand Designer',
+    teams: ['Design'],
+    linkedin: 'https://www.linkedin.com/in/rileyfang/',
+  },
+  // { name: 'Shuhui Yang', photo: photo('shuhui-yang') }, // hidden for now
+  { name: 'Surya Duraivenkatesh', photo: photo('surya-duraivenkatesh') },
+  {
+    name: 'Victoria Tchervenski',
+    photo: photo('victoria-tchervenski'),
+    role: 'Operations Lead',
+    teams: ['Buildspace', 'Saturdays'],
+    linkedin: 'https://www.linkedin.com/in/victoria-tchervenski/',
+  },
+];
+
+export const ADVISORS: { group: string; people: Advisor[] }[] = [
+  {
+    group: 'Faculty & staff',
+    people: [
+      {
+        name: 'Kurtis Heimerl',
+        role: 'Professor and Faculty Advisor',
+        teams: ['Allen School'],
+        linkedin: 'https://www.linkedin.com/in/kurtis-heimerl-8421aa58/',
+      },
+      {
+        name: 'Kay Beck-Benton',
+        role: 'Director of External Relations',
+        teams: ['Allen School'],
+        linkedin: 'https://www.linkedin.com/in/kay-beck-benton-435b86/',
+      },
+      {
+        name: 'Linda Taing',
+        role: 'Leader Development Specialist',
+        teams: ['Allen School'],
+        linkedin: 'https://www.linkedin.com/in/lindavt/',
+      },
+    ],
+  },
+  {
+    group: 'Community advisors',
+    people: [
+      { name: 'Hawa Drammeh' },
+      {
+        name: 'Navneeth D',
+        role: 'Advisor',
+        teams: ['cseed leadership'],
+        linkedin: 'https://www.linkedin.com/in/navneethd/',
+      },
+      { name: 'Meiyao Li' },
+    ],
+  },
+];
