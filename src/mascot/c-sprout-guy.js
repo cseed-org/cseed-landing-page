@@ -3530,7 +3530,10 @@
     // The top block of the page (the hero) is skipped: he doesn't walk on it, and he waits to drop in
     // until the visitor has scrolled past it. A page with no hero block, or one too tall to be a hero,
     // gets him straight away.
+    // data-mascot-hero on an element marks it as the hero, however tall it is.
     const findHero = () => {
+      const marked = document.querySelector("[data-mascot-hero]");
+      if (marked) return marked;
       const el = document.querySelector("[data-hero]") || document.querySelector("main")?.firstElementChild;
       if (!el || el.getBoundingClientRect().height > innerHeight * 1.3) return null;
       el.setAttribute("data-mascot-hero", "");

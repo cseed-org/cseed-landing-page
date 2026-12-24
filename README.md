@@ -196,20 +196,20 @@ The brand kit (poses, colors, `source/mascot.js`) is a separate download. The ru
 
 He talks about cseed in his own voice, so his lines go stale when the site does. When you change any of these, update the matching part of `src/mascot/c-sprout-guy.js` and run `npm run build:sprout`:
 
-| If you change                                                  | Update                                                                                                                           |
-| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| A program: name, length, season, audience, applications, dates | The matching entry in `CONTEXT` (buildspace, launchpad, buildHER, saturdays) and its regex                                       |
-| A new program or page                                          | A new `CONTEXT` entry, and a `PAGE_CONTEXT` line for its path (the number is its index in `CONTEXT`)                             |
-| Saturdays time, place, schedule                                | The saturdays lines ("12 to 3 PM", Foundations in Capitol Hill, pizza at 1 PM)                                                   |
-| Giving month goal, deadline or amount                          | The giving lines ($30,000 by March 31, 2027). The page itself has him off; the lines show up if he ever walks there              |
-| Membership steps, time to fill in, who may join                | The membership lines ("about 2 minutes", "open to all majors")                                                                   |
-| The about page: stats, team cards, advisors                    | The about lines ("300+ projects", the yellow corner that means a card flips, advisors at the bottom of the page)                 |
-| The events link or calendar                                    | The events lines                                                                                                                 |
-| Class names or markup of labels, captions, stats, badges       | The `opts.accept` filter and the `.t-eyebrow` and class-name rules near it, so he doesn't walk on new non-paragraph text         |
-| The top block of a page (hero)                                 | Nothing if it is the first child of `<main>` or has `data-hero`, and under 1.3 screens tall. Otherwise he may skip or land on it |
-| A page that should not have him (forms, legal, sensitive)      | Add it to `OFF_PAGES`, or put `data-no-mascot-page` on any element in the page                                                   |
-| Fonts, colors or the mascot artwork                            | The `FACES` and `SPROUT`/`BODY` shapes, `data-color` in `BaseLayout.astro`, and the bubble font in `drawBubble` (Poppins today)  |
-| The CSP in `src/site-worker.js`                                | He needs same-origin script (`script-src 'self'`), `connect-src 'self'` for the counter, and `img-src data:` for the faces       |
+| If you change                                                  | Update                                                                                                                                                               |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A program: name, length, season, audience, applications, dates | The matching entry in `CONTEXT` (buildspace, launchpad, buildHER, saturdays) and its regex                                                                           |
+| A new program or page                                          | A new `CONTEXT` entry, and a `PAGE_CONTEXT` line for its path (the number is its index in `CONTEXT`)                                                                 |
+| Saturdays time, place, schedule                                | The saturdays lines ("12 to 3 PM", Foundations in Capitol Hill, pizza at 1 PM)                                                                                       |
+| Giving month goal, deadline or amount                          | The giving lines ($30,000 by March 31, 2027). The page itself has him off; the lines show up if he ever walks there                                                  |
+| Membership steps, time to fill in, who may join                | The membership lines ("about 2 minutes", "open to all majors")                                                                                                       |
+| The about page: stats, team cards, advisors                    | The about lines ("300+ projects", the yellow corner that means a card flips, advisors at the bottom of the page)                                                     |
+| The events link or calendar                                    | The events lines                                                                                                                                                     |
+| Class names or markup of labels, captions, stats, badges       | The `opts.accept` filter and the `.t-eyebrow` and class-name rules near it, so he doesn't walk on new non-paragraph text                                             |
+| The top block of a page (hero)                                 | Nothing if it is the first child of `<main>` or has `data-hero`, and under 1.3 screens tall. If it can be taller, as on the about page, put `data-mascot-hero` on it |
+| A page that should not have him (forms, legal, sensitive)      | Add it to `OFF_PAGES`, or put `data-no-mascot-page` on any element in the page                                                                                       |
+| Fonts, colors or the mascot artwork                            | The `FACES` and `SPROUT`/`BODY` shapes, `data-color` in `BaseLayout.astro`, and the bubble font in `drawBubble` (Poppins today)                                      |
+| The CSP in `src/site-worker.js`                                | He needs same-origin script (`script-src 'self'`), `connect-src 'self'` for the counter, and `img-src data:` for the faces                                           |
 
 Comment lines are plain, lowercase, friendly and short, in cseed's voice. Only state facts that are on the site today. Prefer to say nothing over saying something that might be wrong.
 
