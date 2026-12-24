@@ -1,0 +1,676 @@
+---
+import projects from '../../data/buildspace-projects.json';
+import ProgramHeading from '../program/ProgramHeading.astro';
+import Reveal from '../core/Reveal.astro';
+import TextLink from '../core/TextLink.astro';
+import SearchIcon from '../journal/SearchIcon.astro';
+
+/* The buildspace project directory: every project from past cohorts, as polaroid cards the
+   visitor can search, filter by track and cohort, and open for the full story. The cards are
+   plain HTML, so the list is readable without scripts; the script adds the filters, the
+   "show more" button and the details dialog. Data: src/data/buildspace-projects.json. */
+type Project = (typeof projects)[number];
+
+const TRACK_LABEL: Record<string, string> = {
+  software: 'software',
+  hardware: 'hardware',
+  creatives: 'creatives',
+  wildcard: 'wildcard',
+};
+const tracks = ['software', 'hardware', 'creatives', 'wildcard'].filter((t) =>
+  projects.some((p) => p.track === t),
+);
+const cohorts = [...new Set(projects.map((p) => p.cohort))].sort((a, b) => b - a);
+
+// Featured projects first, then the newest cohort.
+const sorted = [...projects].sort(
+  (a, b) => Number(b.featured) - Number(a.featured) || b.cohort - a.cohort,
+);
+const tilts = [-1.2, 0.8, -0.5, 1.1, -0.9, 0.4];
+const shown = 6;
+
+const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+const demoLabel = (url: string) =>
+  /\.(mp4|webm|png|jpe?g)$/i.test(url) ? 'watch the demo' : 'see it live';
+const searchText = (p: Project) =>
+  [p.name, p.by, p.blurb, p.overview, p.tech.join(' '), p.track, `cohort ${p.cohort}`]
+    .join(' ')
+    .toLowerCase();
+---
+
+<section class="program-section pd" id="projects" data-directory aria-labelledby="pd-heading">
+  <button
+    type="button"
+    class="pd-toggle"
+    data-pd-toggle
+    aria-expanded="true"
+    aria-controls="pd-body"
+    hidden
+  >
+    <span data-pd-toggle-label>close directory</span>
+    <svg
+      viewBox="0 0 24 24"
+      width="18"
+      height="18"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path data-pd-toggle-icon d="M5 5 19 19M19 5 5 19"></path>
+    </svg>
+  </button>
+  <div id="pd-heading">
+    <ProgramHeading eyebrow="the project directory">what past cohorts built.</ProgramHeading>
+  </div>
+  <Reveal delay={120}>
+    <p class="pd-lede">
+      {projects.length} projects from past cohorts, from apps and robots to books and TikToks. Search
+      them, filter by track or cohort, and open any one for the whole story.
+    </p>
+  </Reveal>
+
+  <div id="pd-body" data-pd-body>
+    <div class="pd-controls" data-pd-controls hidden>
+      <div class="pd-search" role="search">
+        <SearchIcon />
+        <input
+          type="search"
+          aria-label="Search projects"
+          placeholder="Search by project, builder or tool"
+          autocomplete="off"
+          data-pd-search
+        />
+      </div>
+      <div class="pd-filter" role="group" aria-label="Filter by track" data-pd-group="track">
+        <span class="pd-filter-label">track</span>
+        <button type="button" data-value="" aria-pressed="true"><span>all</span></button>
+        {
+          tracks.map((t) => (
+            <button type="button" data-value={t} aria-pressed="false">
+              <span>{TRACK_LABEL[t]}</span>
+            </button>
+          ))
+        }
+      </div>
+      <div class="pd-filter" role="group" aria-label="Filter by cohort" data-pd-group="cohort">
+        <span class="pd-filter-label">cohort</span>
+        <button type="button" data-value="" aria-pressed="true"><span>all</span></button>
+        {
+          cohorts.map((c) => (
+            <button type="button" data-value={String(c)} aria-pressed="false">
+              <span>{c}</span>
+            </button>
+          ))
+        }
+      </div>
+      <p class="pd-count" role="status" data-pd-count></p>
+    </div>
+
+    <ul class="pd-grid" data-pd-grid>
+      {
+        sorted.map((p, i) => (
+          <li
+            class="pd-card"
+            style={`--tilt:${tilts[i % tilts.length]}deg`}
+            data-track={p.track}
+            data-cohort={p.cohort}
+            data-text={searchText(p)}
+            data-index={i}
+          >
+            <div class="pd-photo">
+              <img
+                src={`/images/buildspace/projects/${p.image}`}
+                alt=""
+                width="800"
+                height="600"
+                loading="lazy"
+                decoding="async"
+              />
+              <p class="pd-tags">
+                <span>{TRACK_LABEL[p.track]}</span>
+                <span>cohort {p.cohort}</span>
+                {p.featured && <span class="pd-featured">featured</span>}
+              </p>
+            </div>
+            <h3 class="pd-name">
+              <button type="button" class="pd-open" data-pd-open={i} aria-haspopup="dialog">
+                {p.name}
+              </button>
+            </h3>
+            <p class="pd-by">by {p.by}</p>
+            <p class="pd-blurb">{p.blurb}</p>
+            <p class="pd-tech" aria-label="Built with">
+              {p.tech.slice(0, 3).map((t) => (
+                <span>{t}</span>
+              ))}
+              {p.tech.length > 3 && <span>+{p.tech.length - 3}</span>}
+            </p>
+            <template data-pd-detail>
+              <img
+                class="pd-detail-image"
+                src={`/images/buildspace/projects/${p.image}`}
+                alt={`Screenshot of ${p.name}`}
+                width="800"
+                height="600"
+              />
+              <div class="pd-detail-body">
+                <p class="pd-tags">
+                  <span>{TRACK_LABEL[p.track]}</span>
+                  <span>cohort {p.cohort}</span>
+                  {p.featured && <span class="pd-featured">featured</span>}
+                </p>
+                <h3 id={`pd-title-${i}`} class="pd-name pd-detail-name">
+                  {p.name}
+                </h3>
+                <p class="pd-by">by {p.by}</p>
+                <p class="pd-detail-text">{p.overview || p.blurb}</p>
+                <p class="pd-detail-label">built with</p>
+                <p class="pd-tech">
+                  {p.tech.map((t) => (
+                    <span>{t}</span>
+                  ))}
+                </p>
+                {p.demo && (
+                  <p class="pd-detail-link">
+                    <TextLink href={p.demo} external>
+                      {demoLabel(p.demo)}
+                    </TextLink>
+                    <span class="pd-site">{siteOf(p.demo)}</span>
+                  </p>
+                )}
+              </div>
+            </template>
+          </li>
+        ))
+      }
+    </ul>
+
+    <p class="pd-none" data-pd-none hidden>
+      Nothing matches that yet. Try another word, or clear the filters.
+    </p>
+    <div class="pd-more" data-pd-more hidden>
+      <button type="button" class="pd-more-button" data-pd-more-button>show more projects</button>
+    </div>
+  </div>
+
+  <dialog class="pd-dialog" data-pd-dialog aria-labelledby="pd-dialog-title">
+    <form method="dialog" class="pd-close-wrap">
+      <button class="pd-close" aria-label="Close project details">close</button>
+    </form>
+    <div class="pd-dialog-content" data-pd-dialog-content></div>
+  </dialog>
+</section>
+
+<script define:vars={{ pageSize: shown }}>
+  const root = document.querySelector('[data-directory]');
+  if (root) {
+    const controls = root.querySelector('[data-pd-controls]');
+    const input = root.querySelector('[data-pd-search]');
+    const cards = [...root.querySelectorAll('.pd-card')];
+    const count = root.querySelector('[data-pd-count]');
+    const none = root.querySelector('[data-pd-none]');
+    const more = root.querySelector('[data-pd-more]');
+    const moreButton = root.querySelector('[data-pd-more-button]');
+    const dialog = root.querySelector('[data-pd-dialog]');
+    const content = root.querySelector('[data-pd-dialog-content]');
+    const state = { track: '', cohort: '', limit: pageSize };
+    controls.hidden = false;
+
+    // "Close directory" folds everything but the title and the line under it.
+    const toggle = root.querySelector('[data-pd-toggle]');
+    const body = root.querySelector('[data-pd-body]');
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      const open = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(open));
+      root.querySelector('[data-pd-toggle-label]').textContent = open
+        ? 'close directory'
+        : 'open directory';
+      // An X to close, a plus to open.
+      root
+        .querySelector('[data-pd-toggle-icon]')
+        .setAttribute('d', open ? 'M5 5 19 19M19 5 5 19' : 'M12 5v14M5 12h14');
+      body.hidden = !open;
+    });
+
+    const groups = {};
+    root.querySelectorAll('[data-pd-group]').forEach((group) => {
+      const name = group.dataset.pdGroup;
+      groups[name] = [...group.querySelectorAll('button')];
+      groups[name].forEach((button) =>
+        button.addEventListener('click', () => {
+          state[name] = button.dataset.value;
+          state.limit = pageSize;
+          sync();
+        }),
+      );
+    });
+
+    const sync = () => {
+      for (const name of Object.keys(groups)) {
+        groups[name].forEach((b) =>
+          b.setAttribute('aria-pressed', String(b.dataset.value === state[name])),
+        );
+      }
+      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
+      let matches = 0;
+      let visible = 0;
+      for (const card of cards) {
+        const ok =
+          (!state.track || card.dataset.track === state.track) &&
+          (!state.cohort || card.dataset.cohort === state.cohort) &&
+          words.every((w) => card.dataset.text.includes(w));
+        if (ok) matches++;
+        const show = ok && visible < state.limit;
+        if (show) visible++;
+        card.hidden = !show;
+      }
+      none.hidden = matches > 0;
+      more.hidden = matches <= visible;
+      moreButton.textContent = `show ${Math.min(pageSize, matches - visible)} more (${matches - visible} left)`;
+      count.textContent =
+        matches === cards.length ? `${matches} projects` : `${matches} of ${cards.length} projects`;
+      // The choice stays in the address, so a reload or a shared link brings it back.
+      const url = new URL(location.href);
+      for (const k of ['q', 'track', 'cohort']) url.searchParams.delete(k);
+      if (input.value.trim()) url.searchParams.set('q', input.value.trim());
+      if (state.track) url.searchParams.set('track', state.track);
+      if (state.cohort) url.searchParams.set('cohort', state.cohort);
+      history.replaceState(null, '', url);
+    };
+
+    input.addEventListener('input', () => {
+      state.limit = pageSize;
+      sync();
+    });
+    moreButton.addEventListener('click', () => {
+      state.limit += pageSize;
+      sync();
+    });
+
+    // The details dialog: the card's own <template>, shown over the page.
+    root.addEventListener('click', (event) => {
+      const open = event.target.closest('[data-pd-open]');
+      if (!open) return;
+      const template = open.closest('.pd-card').querySelector('template[data-pd-detail]');
+      content.replaceChildren(template.content.cloneNode(true));
+      dialog.setAttribute('aria-labelledby', content.querySelector('.pd-detail-name').id);
+      dialog.showModal();
+    });
+    // A click on the backdrop closes it.
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+
+    const params = new URLSearchParams(location.search);
+    input.value = params.get('q') ?? '';
+    for (const name of ['track', 'cohort']) {
+      const wanted = params.get(name) ?? '';
+      if (groups[name].some((b) => b.dataset.value === wanted)) state[name] = wanted;
+    }
+    sync();
+  }
+</script>
+
+<style>
+  /* A white box with a paper-colored border on each side, so the directory reads as its own place on the paper-colored page. */
+  .pd {
+    margin: var(--section-gap) calc(var(--page-inset) / 2) 0;
+    padding: var(--section-gap) calc(var(--page-inset) / 2);
+    background: var(--cseed-white);
+  }
+  .pd {
+    position: relative;
+  }
+  .pd-toggle {
+    position: absolute;
+    top: clamp(1rem, 2.5vw, 2.25rem);
+    right: calc(var(--page-inset) / 2);
+    z-index: 1;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-height: 2.75rem;
+    padding: 0 0.25rem;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: var(--type-mono-cta);
+    cursor: pointer;
+  }
+  .pd-toggle[hidden] {
+    display: none;
+  }
+  .pd-toggle:hover {
+    background: var(--cseed-sun);
+  }
+  .pd-lede {
+    max-width: 34em;
+    margin: clamp(1rem, 2vw, 1.75rem) 0 0;
+    font: 300 var(--size-lede) / 1.5 var(--font-body);
+    text-wrap: pretty;
+  }
+
+  /* Search and filters: the journal's plain text controls, a rule under the search field and a
+     yellow underline on what is chosen. */
+  .pd-controls {
+    margin-top: clamp(2rem, 4vw, 3.5rem);
+  }
+  .pd-search {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    border-bottom: 1px solid var(--rule-ink);
+  }
+  .pd-search:focus-within {
+    margin-bottom: -1px;
+    border-bottom-width: 2px;
+  }
+  .pd-search input {
+    flex: 1;
+    min-width: 0;
+    min-height: 3rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: inherit;
+    font: 400 1.0625rem / 1.5 var(--font-body);
+    appearance: none;
+  }
+  .pd-search input:focus {
+    outline: 0;
+  }
+  .pd-search input::placeholder {
+    color: var(--text-muted);
+    opacity: 1;
+  }
+  .pd-search input::-webkit-search-cancel-button {
+    display: none;
+  }
+  .pd-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 1.1rem;
+    padding-top: 0.35rem;
+  }
+  .pd-filter-label {
+    min-width: 4.5rem;
+    font: 400 var(--size-small) / 1 var(--font-mono);
+    color: var(--text-muted);
+  }
+  .pd-filter button {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-muted);
+    font: 400 1rem / 1.3 var(--font-body);
+    cursor: pointer;
+  }
+  .pd-filter button:hover,
+  .pd-filter button[aria-pressed='true'] {
+    color: var(--text-body);
+  }
+  .pd-filter button[aria-pressed='true'] {
+    font-weight: 600;
+  }
+  .pd-filter button span {
+    display: inline-block;
+  }
+  .pd-filter button[aria-pressed='true'] span {
+    box-shadow: 0 3px 0 var(--cseed-sun);
+  }
+  .pd-count {
+    margin: 0.75rem 0 0;
+    font: 400 var(--size-small) / 1 var(--font-mono);
+    color: var(--text-muted);
+  }
+
+  /* The cards: the page's polaroids. */
+  .pd-grid {
+    display: grid;
+    gap: 2.75rem clamp(1.5rem, 3vw, 3rem);
+    margin: clamp(2rem, 4vw, 3.5rem) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .pd-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .pd-card[hidden] {
+    display: none;
+  }
+  .pd-photo {
+    position: relative;
+    margin-bottom: 0.9rem;
+    padding: clamp(0.5rem, 0.9vw, 1rem);
+    background: var(--cseed-paper);
+    box-shadow:
+      0 14px 34px -16px rgba(40, 34, 20, 0.28),
+      0 2px 6px rgba(40, 34, 20, 0.06);
+    transform: rotate(var(--tilt, 0deg));
+    transition:
+      transform 500ms var(--ease-soft),
+      box-shadow 500ms var(--ease-soft);
+  }
+  .pd-photo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    height: auto;
+    object-fit: cover;
+    object-position: top;
+    background: var(--cseed-white);
+  }
+  .pd-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.9rem;
+    margin: 0;
+    font: 400 var(--size-small) / 1.3 var(--font-mono);
+    color: var(--text-muted);
+  }
+  .pd-photo .pd-tags {
+    margin-top: 0.7rem;
+  }
+  .pd-featured {
+    background: linear-gradient(
+      transparent 50%,
+      var(--cseed-sun) 50%,
+      var(--cseed-sun) 92%,
+      transparent 92%
+    );
+    color: var(--text-body);
+  }
+  .pd-name {
+    margin: 0.25rem 0 0;
+    font: 400 var(--size-subheading) / 1.05 var(--font-display);
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  /* The whole card opens the details: the title's button covers it. */
+  .pd-open {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .pd-open::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .pd-open:focus-visible {
+    outline: 0;
+  }
+  .pd-card:has(.pd-open:focus-visible) .pd-photo {
+    outline: 2px solid var(--cseed-ink);
+    outline-offset: 4px;
+  }
+  .pd-by,
+  .pd-blurb {
+    margin: 0;
+    font: 300 var(--size-body) / 1.5 var(--font-body);
+  }
+  .pd-by {
+    color: var(--text-muted);
+    font-size: var(--size-small);
+  }
+  .pd-blurb {
+    text-wrap: pretty;
+  }
+  .pd-tech {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.9rem;
+    margin: 0.35rem 0 0;
+    font: 400 var(--size-small) / 1.3 var(--font-mono);
+  }
+  .pd-tech span:not(:first-child)::before {
+    content: '/ ';
+    color: var(--text-muted);
+  }
+  @media (hover: hover) {
+    .pd-card:hover .pd-photo {
+      transform: rotate(0deg) translateY(-10px);
+      box-shadow:
+        0 30px 56px -20px rgba(40, 34, 20, 0.4),
+        0 4px 12px rgba(40, 34, 20, 0.1);
+    }
+    .pd-card:hover .pd-name {
+      text-decoration: underline;
+      text-decoration-color: var(--cseed-sun);
+      text-decoration-thickness: 0.12em;
+      text-underline-offset: 0.12em;
+    }
+  }
+
+  .pd-none {
+    margin: 2.5rem 0 0;
+    font: 400 var(--size-body) / 1.5 var(--font-body);
+  }
+  .pd-more {
+    margin-top: clamp(2.5rem, 5vw, 4rem);
+  }
+  .pd-more-button {
+    min-height: 2.75rem;
+    padding: 0.55rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--cseed-ink);
+    background: none;
+    color: inherit;
+    font: var(--type-mono-cta);
+    cursor: pointer;
+  }
+  .pd-more-button:hover {
+    background: var(--cseed-sun);
+  }
+
+  /* The details, a sheet of paper over the page. */
+  .pd-dialog {
+    width: min(100% - 2rem, 62rem);
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    border: 0;
+    background: var(--cseed-paper);
+    color: var(--text-body);
+    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.5);
+    overflow: auto;
+  }
+  .pd-dialog::backdrop {
+    background: rgba(20, 18, 12, 0.55);
+  }
+  .pd-close-wrap {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    justify-content: flex-end;
+    margin: 0;
+    padding: 0.5rem 0.75rem 0;
+    pointer-events: none;
+  }
+  .pd-close {
+    min-height: 2.75rem;
+    padding: 0 0.9rem;
+    border: 0;
+    background: var(--cseed-sun);
+    color: var(--cseed-ink);
+    font: var(--type-mono-cta);
+    pointer-events: auto;
+    cursor: pointer;
+  }
+  .pd-dialog-content {
+    display: grid;
+    gap: 1.5rem 2.5rem;
+    padding: 0 clamp(1.25rem, 3vw, 2.5rem) clamp(1.5rem, 3vw, 2.5rem);
+    margin-top: -1.5rem;
+  }
+  .pd-dialog-content :global(.pd-detail-image) {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    object-position: top;
+    background: var(--cseed-white);
+  }
+  .pd-dialog-content :global(.pd-detail-body) {
+    display: grid;
+    align-content: start;
+    gap: 0.6rem;
+  }
+  .pd-dialog-content :global(.pd-detail-text) {
+    margin: 0.75rem 0 0;
+    font: 300 var(--size-body) / 1.5 var(--font-body);
+    text-wrap: pretty;
+  }
+  .pd-dialog-content :global(.pd-detail-label) {
+    margin: 1rem 0 0;
+    font: 400 var(--size-small) / 1 var(--font-mono);
+    color: var(--text-muted);
+  }
+  .pd-dialog-content :global(.pd-detail-link) {
+    margin: 1.25rem 0 0;
+  }
+  .pd-dialog-content :global(.pd-site) {
+    display: block;
+    margin-top: 0.35rem;
+    overflow-wrap: anywhere;
+    font: 400 var(--size-small) / 1 var(--font-mono);
+    color: var(--text-muted);
+  }
+  .pd-dialog-content :global(.pd-detail-name) {
+    font-size: var(--size-heading);
+    line-height: 1;
+  }
+
+  @media (min-width: 40em) {
+    .pd-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64em) {
+    .pd-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .pd-dialog-content {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+  @media (min-width: 48em) {
+    .pd-filter-label {
+      min-width: 5.5rem;
+    }
+  }
+</style>
