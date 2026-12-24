@@ -21,8 +21,9 @@ export const parseBlockedNames = (list) =>
 
 export const blockedNames = new Set(parseBlockedNames(blockedList).map(({ word }) => word));
 
-function isBlocked(name) {
-  const words = fold(name).split(/[ '’-]/);
+// Also used for the member wall, where names may hold digits and punctuation.
+export function isBlocked(name) {
+  const words = fold(name).split(/[^\p{L}\p{M}]+/u);
   return [...words, words.join('')].some((word) => blockedNames.has(word));
 }
 

@@ -420,7 +420,10 @@ let last = '';
               }
             </div>
             <div class="jn-find">
-              <p>Your name is on our members wall now. Go find it!</p>
+              <p>
+                Your name is on our members wall now. Go find it! Everyone else will see it after
+                the next daily update.
+              </p>
               <button type="button" class="jn-step-btn" data-jn-find>
                 <span>find your name</span><span class="jn-step-arrow">→</span>
               </button>
@@ -477,6 +480,8 @@ let last = '';
 </PageLayout>
 
 <script>
+  import { takeConfirmedName } from '../scripts/confirmed-name';
+
   const root = document.querySelector<HTMLElement>('[data-join]')!;
   const form = root.querySelector<HTMLFormElement>('[data-jn-form]')!;
   const track = root.querySelector<HTMLElement>('[data-jn-track]')!;
@@ -549,6 +554,9 @@ let last = '';
   let stage: 'intro' | 'form' | 'sent' | 'done' = 'intro';
   let step = 0;
 
+  const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const scrollBehavior = () => (still.matches ? 'instant' : 'smooth');
+
   // The hero stays put, so only scroll when the top of the form has gone off screen or
   // sits too low to see the step, and then just far enough to bring it up. Measured on
   // the stage, which the form's top matches, since the form itself moves as it rises.
@@ -556,7 +564,7 @@ let last = '';
   function bringFormIntoView() {
     const { top } = formStage.getBoundingClientRect();
     if (top < 0 || top > window.innerHeight * 0.6) {
-      formStage.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      formStage.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
     }
   }
 
@@ -654,6 +662,14 @@ let last = '';
     const prev = stage;
     stage = next;
     render(prev);
+  }
+
+  function showWelcome(name: string) {
+    renderWall(name);
+    setStage('done');
+    bringFormIntoView();
+    // Screen readers land on the welcome, not on a now-hidden button.
+    welcome.focus({ preventScroll: true });
   }
 
   // Moves between steps and keeps the new one in view.
@@ -935,13 +951,9 @@ let last = '';
         return;
       }
       pendingSubmission = null;
-      renderWall(submittedName || 'you');
       welcome.textContent = welcomeName ? `welcome in, ${welcomeName}.` : 'welcome in.';
-      setStage('done');
+      showWelcome(submittedName || 'you');
       form.reset();
-      bringFormIntoView();
-      // Screen readers land on the welcome, not on the now-hidden send button.
-      welcome.focus({ preventScroll: true });
     } catch (error) {
       submitStatus.hidden = false;
       submitStatus.textContent =
@@ -1001,7 +1013,7 @@ let last = '';
   root.querySelector('[data-jn-find]')!.addEventListener('click', () => {
     const me = members.querySelector<HTMLElement>('.jn-me');
     if (!me) return;
-    me.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    me.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     me.classList.remove('is-found');
     void me.offsetWidth;
     me.classList.add('is-found');
@@ -1149,7 +1161,10 @@ let last = '';
   );
   band.querySelectorAll('img[loading="lazy"]').forEach((img) => approaching.observe(img));
 
-  render(stage);
+  // Someone who just confirmed their address on /join/confirm/ starts on the welcome.
+  const confirmedName = takeConfirmedName();
+  if (confirmedName) showWelcome(confirmedName);
+  else render(stage);
 </script>
 
 <style is:global>

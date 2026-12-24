@@ -1,4 +1,5 @@
 import { canonicalEmail, PERSON_FIELDS } from './appropriateness.js';
+import { wallName } from './member-wall.js';
 import { sendSignupEmail } from './resend.js';
 
 const MINUTE = 60 * 1000;
@@ -92,9 +93,10 @@ async function deliver(env, email, token, person, sendId) {
   }
 }
 
-// Turns a pending sign-up into a member. Returns false for a wrong, used or expired token.
+// Turns a pending sign-up into a member. Returns null for a wrong, used or expired token, else
+// the new member's name for the wall: null if it's blocked or the address was claimed meanwhile.
 export async function confirmSignup(env, token) {
-  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return false;
+  if (typeof token !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const tokenHash = await hashToken(token);
   const now = iso(Date.now());
   // Not the browser's submission_id: someone could reuse a member's to attach an address to them.
@@ -114,7 +116,8 @@ export async function confirmSignup(env, token) {
       `INSERT INTO People (
         person_id, ${PERSON_FIELDS.join(', ')}, join_date,
         agreed_to_membership_agreement, has_been_cseed_officer
-      ) SELECT ?, ${answers.join(', ')}, ?, 1, 0 ${unclaimed}`,
+      ) SELECT ?, ${answers.join(', ')}, ?, 1, 0 ${unclaimed}
+      RETURNING preferred_name, first_name, last_name`,
     ).bind(id, now, tokenHash, now),
     env.DB.prepare(
       `INSERT INTO Membership_submissions (submission_id, person_id, payload_json, received_at)
@@ -128,7 +131,9 @@ export async function confirmSignup(env, token) {
     ).bind(tokenHash, now),
   ]);
   if (results.some((result) => !result.success)) throw new Error('Write failed');
-  return results[3].results.length === 1;
+  if (!results[3].results.length) return null;
+  const [person] = results[0].results;
+  return { name: person ? wallName(person) : null };
 }
 
 export async function deleteExpiredSignups(env) {

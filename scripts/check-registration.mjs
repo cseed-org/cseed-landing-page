@@ -221,9 +221,11 @@ try {
         message,
       );
     }
+    // An API from before names were returned: the welcome stays on this page.
     replies.push(201);
     await button.click();
     await view('done').waitFor({ state: 'visible' });
+    assert.match(await view('done').innerText(), /joins our members wall/);
     assert.equal(await view('ready').isVisible(), false);
     assert.equal(await view('done').locator('.cf-socials a').count(), 3);
     assert.ok(requests.length === 4 && requests.every((body) => body.token === token));
@@ -249,6 +251,85 @@ try {
     await view('invalid').waitFor({ state: 'visible' });
     assert.deepEqual(errors, []);
     console.log(`PASS ${width}px: confirm page, retries, used link, missing token`);
+    await page.close();
+  });
+  // Confirming hands the name to /join/, which shows it on the wall once.
+  await eachWidth([390, 1280], async (width) => {
+    const { page, errors } = await openPage(width);
+    const requested = [];
+    page.on('request', (request) => requested.push(request.url() + (request.postData() ?? '')));
+    let reply;
+    await page.route('**/api/membership/confirm', (route) =>
+      route.fulfill({ json: reply, status: 201 }),
+    );
+    const confirm = async (json) => {
+      reply = json;
+      await page.goto('about:blank');
+      await page.goto(`${origin}/join/confirm/#${'A'.repeat(43)}`);
+      await page.locator('[data-cf-confirm]').click();
+    };
+    const welcome = page.locator('[data-jn-welcome]');
+    const done = page.locator('[data-cf-view=done]');
+    const kept = () => page.evaluate(() => sessionStorage.length);
+    const assertOrdinary = async (message) => {
+      await page.locator('[data-jn-start]').waitFor({ state: 'visible' });
+      assert.equal(await welcome.isVisible(), false, message);
+      assert.equal(await page.locator('.jn-me').count(), 0, message);
+      assert.equal(await kept(), 0, message);
+    };
+
+    const name = "Zoë O'Example & Co";
+    await confirm({ ok: true, name });
+    await page.waitForURL(`${origin}/join/`);
+    await welcome.waitFor({ state: 'visible' });
+    assert.ok(await page.evaluate(() => document.activeElement.matches('[data-jn-welcome]')));
+    assert.deepEqual(await page.locator('.jn-me').allTextContents(), [name]);
+    assert.match(await page.locator('.jn-find').innerText(), /next daily update/);
+    assert.equal(await kept(), 0, 'read once');
+    await page.waitForTimeout(900); // the page-turn animation
+    await assertFits(page, width, '[data-jn-done] *, .jn-me');
+    await page.locator('[data-jn-find]').click();
+    await page.waitForFunction(() => {
+      const { top, bottom } = document.querySelector('.jn-me.is-found').getBoundingClientRect();
+      return top >= 0 && bottom <= innerHeight;
+    });
+    assert.ok(!requested.some((sent) => /Example/.test(decodeURIComponent(sent))), 'name not sent');
+    await page.reload();
+    await assertOrdinary('reload');
+    await page.goto(`${origin}/code-of-conduct/`);
+    await page.goBack();
+    await assertOrdinary('back');
+
+    // Blocked, or the address was claimed first: a welcome that doesn't mention the wall.
+    await confirm({ ok: true, name: null });
+    await done.waitFor({ state: 'visible' });
+    assert.doesNotMatch(await done.innerText(), /wall|name|block/i);
+    await assertFits(page, width, '[data-confirm] *');
+
+    // Not a plain name: never stored, and never shown if something else stored it.
+    await confirm({ ok: true, name: '<img src=x onerror=alert(1)>' });
+    await done.waitFor({ state: 'visible' });
+    for (const bad of ['<b>Bold</b> Test', 'x'.repeat(202), '   ']) {
+      await page.evaluate((bad) => sessionStorage.setItem('cseed-confirmed-name', bad), bad);
+      await page.goto(`${origin}/join/`);
+      await assertOrdinary(bad.slice(0, 20));
+    }
+
+    // Storage blocked by the browser: the confirm page says it all.
+    await page.addInitScript(() =>
+      Object.defineProperty(window, 'sessionStorage', {
+        get() {
+          throw new DOMException('blocked', 'SecurityError');
+        },
+      }),
+    );
+    await confirm({ ok: true, name });
+    await done.waitFor({ state: 'visible' });
+    assert.match(await done.innerText(), /joins our members wall/);
+    await page.goto(`${origin}/join/`);
+    await page.locator('[data-jn-start]').waitFor({ state: 'visible' });
+    assert.deepEqual(errors, []);
+    console.log(`PASS ${width}px: name on the wall once, blocked name, old API, no storage`);
     await page.close();
   });
 } finally {

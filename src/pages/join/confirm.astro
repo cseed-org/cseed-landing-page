@@ -32,8 +32,10 @@ import { SOCIALS } from '../../data/socials';
     <section data-cf-view="done" hidden>
       <h1 class="t-serif" tabindex="-1">welcome in.</h1>
       <p>
-        You're officially part of cseed. Your name joins our <a href="/join/">members wall</a> at its
-        next daily update.
+        You're officially part of cseed.
+        <span data-cf-wall
+          >Your name joins our <a href="/join/">members wall</a> at its next daily update.</span
+        >
       </p>
       <h2 class="t-eyebrow">stay in the loop</h2>
       <ul class="cf-socials">
@@ -55,9 +57,12 @@ import { SOCIALS } from '../../data/socials';
 </PageLayout>
 
 <script>
+  import { keepConfirmedName } from '../../scripts/confirmed-name';
+
   const root = document.querySelector<HTMLElement>('[data-confirm]')!;
   const button = root.querySelector<HTMLButtonElement>('[data-cf-confirm]')!;
   const status = root.querySelector<HTMLElement>('[data-cf-status]')!;
+  const wallNote = root.querySelector<HTMLElement>('[data-cf-wall]')!;
   const views = [...root.querySelectorAll<HTMLElement>('[data-cf-view]')];
   let token = '';
   // The same endpoint choice as the form on /join/.
@@ -90,6 +95,7 @@ import { SOCIALS } from '../../data/socials';
   button.addEventListener('click', async () => {
     if (button.disabled) return;
     button.disabled = true;
+    let leaving = false;
     status.textContent = 'Confirming...';
     try {
       const response = await fetch(endpoint, {
@@ -102,6 +108,16 @@ import { SOCIALS } from '../../data/socials';
       const result = await response.json().catch(() => null);
       if (response.ok && result?.ok === true) {
         token = '';
+        // /join/ shows the welcome with their name on the wall. Replacing this page keeps Back
+        // from returning to a used link.
+        if (keepConfirmedName(result.name)) {
+          leaving = true;
+          location.replace('/join/');
+          return;
+        }
+        // null means the name won't be on the wall. An API from before names were returned
+        // sends none at all.
+        wallNote.hidden = result.name === null;
         show('done');
       } else if ([400, 404].includes(response.status)) {
         show('invalid');
@@ -114,7 +130,7 @@ import { SOCIALS } from '../../data/socials';
     } catch {
       status.textContent = 'Connection interrupted. Please press the button again.';
     } finally {
-      button.disabled = false;
+      button.disabled = leaving;
     }
   });
 </script>

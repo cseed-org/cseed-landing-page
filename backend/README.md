@@ -16,14 +16,14 @@ Cloudflare Worker + D1 behind the `/join/` form and member wall. Two Workers tot
 
 ```
 backend/
-├── blocked-names.js       Words never used in an email greeting; see [Blocked names](#blocked-names)
+├── blocked-names.js       Words kept out of email greetings and off the wall; see [Blocked names](#blocked-names)
 ├── src/
 │   ├── index.js           Router, CORS/origin, rate limits, body cap, D1 writes, daily cron
 │   ├── appropriateness.js Field validation (types, required, allowed values, lengths)
 │   ├── cleaning.js        Unicode/whitespace normalization
 │   ├── turnstile.js       Turnstile Siteverify
 │   ├── email-check.js     Pending sign-ups: store, confirm, expire
-│   ├── greeting.js        "Hey <name>," and which names are usable
+│   ├── greeting.js        "Hey <name>," which names are usable, blocked words
 │   ├── resend.js          The two sign-up emails, sent through Resend
 │   ├── member-wall.js     Names-only export + daily rebuild
 │   ├── notion-webhook.js  Rebuilds the site when a journal entry changes in Notion
@@ -205,6 +205,11 @@ sent to it and press the button on `/join/confirm/`.
    daily limit and when Resend fails, so **a failed email shows only in the logs**.
 3. The button posts the token to `POST /api/membership/confirm`. One D1 batch creates the member and
    deletes the pending row. Opening the page does nothing by itself, because mail scanners open links.
+4. The reply carries the new member's wall name, once. The page hands it to `/join/` through
+   `sessionStorage`, which shows the welcome with their name highlighted on the wall. Only their own
+   browser shows it until the next daily update. There is no name in the reply when it is
+   [blocked](#blocked-names) or when someone else claimed the address first; those people get a
+   welcome that doesn't mention the wall.
 
 - Both emails greet by name: a new person by the submitted `preferred_name`, else `first_name`; a member
   by the name on their own record, never the submitted one. Only letters, single spaces, hyphens and
@@ -221,14 +226,24 @@ sent to it and press the button on `/join/confirm/`.
 
 ### Blocked names
 
-`blocked-names.js` lists words that never appear in a greeting. A name containing one gets "Hey there,"
-and the sign-up still goes through. To add a word:
+`blocked-names.js` lists words that never appear in an email greeting or on the members wall. It is
+checked against the name we would show: the preferred name (else the first name), plus the last name
+on the wall. If that contains a listed word:
+
+- Emails say "Hey there," instead of the name. (They never use the last name.)
+- The full name is left off the wall. After confirming, they are welcomed without being told why.
+- They are still a member, and their record keeps the name they entered. If a word is taken off the
+  list, the name appears at the next wall update.
+
+Only whole words count, so a longer name that happens to contain one is fine. The list also applies to
+people who joined before a word was added. To add a word:
 
 1. Open [`backend/blocked-names.js`](https://github.com/cseed-org/cseed-landing-page/blob/main/backend/blocked-names.js)
    on GitHub and press the pencil.
 2. Add the word on its own line, letters only. Leave out words that are also real names.
 3. Press **Commit changes** and open a pull request.
 4. Merge it when the `check` job passes. If it fails, the error names the line to fix.
+5. A name already on the wall disappears at the next daily update.
 
 ### Turning it on
 
@@ -274,8 +289,9 @@ The existing `Member_wall_sync` table and triggers remain for schema compatibili
 its counters no longer gate the daily rebuild.
 
 Display name = `preferred_name` (else `first_name`) + `last_name`, normalized, deduped, sorted.
-Count shown = unique names. Signup user sees own name immediately (browser-side only);
-everyone else after next daily build. Code pushes to `main` also rebuild → include new names.
+Names with a [blocked word](#blocked-names) are left out. Count shown = unique names. New members see
+their own name right after confirming (browser-side only); everyone else after next daily build. Code
+pushes to `main` also rebuild → include new names.
 
 ## Journal
 
@@ -429,13 +445,14 @@ CSE majors: Computer Science, Computer Engineering, Electrical Engineering, Inte
 ### `POST /api/membership/confirm`
 
 Only while the email check is on (otherwise 404). `{ "token": "..." }`, with the same origin, body and
-rate limit rules as above (counted separately). `201` `{ "ok": true }` when the address is now a
-member's. `400` with one message for a wrong, expired, replaced or used link.
+rate limit rules as above (counted separately). `201` `{ "ok": true, "name": "..." }` when the address
+is now a member's. `name` is formatted as on the wall, and `null` when the name is blocked or the
+address already belonged to a member. `400` with one message for a wrong, expired, replaced or used link.
 
 ### `GET /internal/member-names`
 
 `Authorization: Bearer <MEMBER_NAMES_EXPORT_TOKEN>`. No CORS (build server only).
-Returns `{ "names": [...] }` — SQL selects display name only. 401 bad token, 503 unconfigured/DB error.
+Returns `{ "names": [...] }` — SQL reads the name columns only; blocked names are left out. 401 bad token, 503 unconfigured/DB error.
 
 ## Schema
 
