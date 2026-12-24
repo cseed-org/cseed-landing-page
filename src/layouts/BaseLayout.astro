@@ -48,6 +48,17 @@ const {
   </head>
   <body>
     <slot />
+    <!-- The C sprout mascot, walking on the page text. Plain script from /public, so Astro leaves it be. -->
+    <script
+      is:inline
+      src="/scripts/c-sprout-guy.min.js"
+      data-head="/images/c-sprout-head.svg"
+      data-head-shape="cutout"
+      data-head-size="2.1"
+      data-size="1.2"
+      data-color="#14532D"
+      data-counter-url={import.meta.env.PUBLIC_SPROUT_COUNTER_URL ?? '/api/sprout-clicks'}
+      defer></script>
     <script>
       function initNavVisibility() {
         const hero = document.querySelector<HTMLElement>('[data-hero]');

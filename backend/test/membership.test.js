@@ -1387,3 +1387,24 @@ test('migration 0005 leaves a database with members exactly as it was', (t) => {
   migrate('0005_pending_signups.sql');
   assert.equal(dump(), before);
 });
+
+test('sprout click counter counts clicks and answers only listed origins', async (t) => {
+  const { env } = setup(t);
+  const call = (method, headers = {}) =>
+    worker.fetch(new Request('https://api.example/api/sprout-clicks', { method, headers }), env, {
+      waitUntil() {},
+    });
+  assert.deepEqual(await (await call('GET')).json(), { count: 0 });
+  assert.equal((await call('POST')).status, 403); // a POST needs a listed Origin
+  assert.equal((await call('POST', { Origin: 'https://evil.example' })).status, 403);
+  const first = await call('POST', { Origin: origin });
+  assert.equal(first.headers.get('Access-Control-Allow-Origin'), origin);
+  assert.deepEqual(await first.json(), { count: 1 });
+  assert.deepEqual(await (await call('POST', { Origin: origin })).json(), { count: 2 });
+  assert.deepEqual(await (await call('GET')).json(), { count: 2 });
+  env.CLICK_LIMITER = { limit: async () => ({ success: false }) };
+  assert.deepEqual(
+    await (await call('POST', { Origin: origin, 'CF-Connecting-IP': '192.0.2.1' })).json(),
+    { count: 2 },
+  );
+});

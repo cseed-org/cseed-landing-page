@@ -156,6 +156,65 @@ Every page is normal responsive CSS inside `PageLayout.astro` (home uses `BaseLa
 
 Check both narrow and wide screens when changing section dimensions, and check phones and large iPads in both orientations.
 
+## The sprout mascot
+
+A small C-with-a-sprout character walks on the body text of most pages, says things that match what he is standing on, and chats when clicked. This section is the guide for anyone, human or AI, who changes the site: **if you change the copy, pages, programs or layout described below, update the mascot to match** (see [Keep it in sync](#keep-it-in-sync)).
+
+### What he does
+
+- Based on [little guy](https://github.com/mapuchuu/little-guy) (MIT), forked and heavily changed. The body is the C-sprout mascot from the brand kit: a chunky C with even round-ended limbs, ball hands and oval feet. The C turns with the way he walks.
+- **Where he walks:** only real body paragraphs (`main p`, at least 60 characters and 220px wide). Never titles, eyebrows, labels, names, stats, buttons, links, forms, menus, captions or the footer. The hero is skipped, and he stays hidden until the visitor scrolls past it, then falls in from the top of the screen. He only stands where his head clears the line above, and skips tilted text such as polaroid captions.
+- **Where he is off:** `/join/`, `/code-of-conduct/`, `/mit-license/`, `/content-notice/`, `/giving-month/`, the 404 page, and any page with `data-no-mascot-page` on an element. Also on phones and touch screens (`max-width: 760px` or `pointer: coarse`) and when the visitor asked for reduced motion.
+- **Opt-out:** a "hide the sprout" button in the footer, shown only where he walks. The choice is kept in `localStorage` (`cseed-sprout-off`).
+- **Faces:** seven, drawn from the mascot's own shapes and picked by what he is doing: happy, excited, scared, falling, angry, dizzy, sleepy. Click quickly and he gets angry, then forgives you.
+- **Relevant comments:** while he walks he says something about the text, then the section heading, then the page he is on (the `CONTEXT` list). About 5 seconds after landing on a paragraph, then every 5 to 7 seconds on a new one, never repeating soon. No match, no comment.
+- **Click counter:** clicking him counts. The shared count lives in D1 and shows as "N people have clicked on me!"; with no backend he counts that visitor's own clicks.
+
+### Files
+
+| File                                           | What                                                                                                                             |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `src/mascot/c-sprout-guy.js`                   | **The source. Edit this.** Behavior, faces, `CONTEXT` comments, page and device rules, the walkable-text filter.                 |
+| `public/scripts/c-sprout-guy.min.js`           | Built from the source by `npm run build:sprout` (esbuild). Never edit it by hand. Runs before `npm run dev` and `npm run build`. |
+| `scripts/build-sprout.mjs`                     | The build step.                                                                                                                  |
+| `src/layouts/BaseLayout.astro`                 | Loads the script on every page with its options (`data-size`, `data-head-size`, `data-color`, `data-counter-url`).               |
+| `public/images/c-sprout-head.svg`              | Fallback head picture (the closeup pose, transparent). The mood faces are built inside the script.                               |
+| `src/components/landing/Footer.astro`          | The hide/show button (`data-sprout-toggle`).                                                                                     |
+| `backend/src/sprout-clicks.js`                 | `GET`/`POST /api/sprout-clicks`: returns `{count}`, `POST` adds one. A single number, no IPs.                                    |
+| `backend/migrations/0006_sprout_clicks.sql`    | The one-row `Sprout_clicks` table.                                                                                               |
+| `backend/wrangler.jsonc`, `src/site-worker.js` | `CLICK_LIMITER` (30 counted clicks a minute per visitor) and the route the site Worker proxies, like `/api/membership`.          |
+
+The brand kit (poses, colors, `source/mascot.js`) is a separate download. The rules from its README still hold when you redraw him: flat shapes, no outlines or gradients, even limb thickness, two leaves with the right one bigger, forest green `#14532D`, leaves `#23964A`, coral tongue `#FF7A6B`.
+
+### Keep it in sync
+
+He talks about cseed in his own voice, so his lines go stale when the site does. When you change any of these, update the matching part of `src/mascot/c-sprout-guy.js` and run `npm run build:sprout`:
+
+| If you change                                                  | Update                                                                                                                           |
+| -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| A program: name, length, season, audience, applications, dates | The matching entry in `CONTEXT` (buildspace, launchpad, buildHER, saturdays) and its regex                                       |
+| A new program or page                                          | A new `CONTEXT` entry, and a `PAGE_CONTEXT` line for its path (the number is its index in `CONTEXT`)                             |
+| Saturdays time, place, schedule                                | The saturdays lines ("12 to 3 PM", Foundations in Capitol Hill, pizza at 1 PM)                                                   |
+| Giving month goal, deadline or amount                          | The giving lines ($30,000 by March 31, 2027). The page itself has him off; the lines show up if he ever walks there              |
+| Membership steps, time to fill in, who may join                | The membership lines ("about 2 minutes", "open to all majors")                                                                   |
+| Stats on the about page (members, projects, programs)          | The about lines ("300+ projects")                                                                                                |
+| The events link or calendar                                    | The events lines                                                                                                                 |
+| Class names or markup of labels, captions, stats, badges       | The `opts.accept` filter and the `.t-eyebrow` and class-name rules near it, so he doesn't walk on new non-paragraph text         |
+| The top block of a page (hero)                                 | Nothing if it is the first child of `<main>` or has `data-hero`, and under 1.3 screens tall. Otherwise he may skip or land on it |
+| A page that should not have him (forms, legal, sensitive)      | Add it to `OFF_PAGES`, or put `data-no-mascot-page` on any element in the page                                                   |
+| Fonts, colors or the mascot artwork                            | The `FACES` and `SPROUT`/`BODY` shapes, `data-color` in `BaseLayout.astro`, and the bubble font in `drawBubble` (Poppins today)  |
+| The CSP in `src/site-worker.js`                                | He needs same-origin script (`script-src 'self'`), `connect-src 'self'` for the counter, and `img-src data:` for the faces       |
+
+Comment lines are plain, lowercase, friendly and short, in cseed's voice. Only state facts that are on the site today. Prefer to say nothing over saying something that might be wrong.
+
+### Working on him
+
+- `npm run dev` rebuilds the minified script first. After editing the source, run `npm run build:sprout` (or restart dev) and reload.
+- **Local counter:** run `npx wrangler d1 migrations apply DB --local` and `npx wrangler dev --local --port 8787` in `backend/`, put `ALLOWED_ORIGINS=http://localhost:4321` in `backend/.dev.vars`, and start the site with `PUBLIC_SPROUT_COUNTER_URL=http://127.0.0.1:8787/api/sprout-clicks`. Without it he counts that visitor's own clicks. Deploy the migration (`npm run deploy` in `backend/`) before the site that uses it.
+- **Debugging:** `littleGuy.current` is the running guy in the browser console. `.state()` gives his mode, position and the element he is on; `.say("hi")`, `.set({energy: 1})` and `.faces` are handy.
+- **Gotchas:** reveal-on-scroll text moves after it is measured, so the script re-measures on class, style, transition and animation changes. Tilted text and text inside transformed boxes is skipped. Changing the page's text size or fonts can shift where he stands; check it on a few pages.
+- The script is excluded from Prettier (`.prettierignore`). The visitor-facing opt-out and the off-pages are part of the design; do not remove them to make him show up more.
+
 ## Deployment
 
 After replacing the reserved content and configuring or removing the membership integration:
