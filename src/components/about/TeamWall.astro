@@ -1,0 +1,353 @@
+---
+/* The team on /about-us/, with a filter per team. Cards of people with a role and a team turn
+   over on hover, keyboard focus or tap. The people are in data/community.ts. */
+import { TEAM, TEAM_NAMES } from '../../data/community';
+import Reveal from '../core/Reveal.astro';
+import ProgramHeading from '../program/ProgramHeading.astro';
+import PersonLinks from './PersonLinks.astro';
+
+const filters = [
+  { label: 'All', team: '', count: TEAM.length },
+  ...TEAM_NAMES.map((team) => ({
+    label: team,
+    team,
+    count: TEAM.filter((person) => person.teams?.includes(team)).length,
+  })),
+].filter(({ count }) => count > 0);
+---
+
+<div class="team" data-team-wall data-no-mascot>
+  <div class="team-head">
+    <ProgramHeading eyebrow="the cseed team">meet the team</ProgramHeading>
+    <div class="team-filters" role="group" aria-label="Filter by team">
+      {
+        filters.map(({ label, team, count }) => (
+          <button
+            class="team-filter"
+            type="button"
+            data-team={team}
+            aria-pressed={team ? 'false' : 'true'}
+          >
+            {label} <span class="team-count">{count}</span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+  <ul class="team-people">
+    {
+      TEAM.map((person, i) => {
+        const { name, photo, role, teams = [], bio } = person;
+        const flips = Boolean(role && teams.length);
+        return (
+          <li data-teams={teams.join('|')}>
+            <Reveal mode="fade" delay={(i % 4) * 80}>
+              <div class="card" data-flip-card={flips ? true : undefined}>
+                <div class="card-turn">
+                  <div class="card-front">
+                    <img
+                      src={photo}
+                      alt={name}
+                      width="720"
+                      height="900"
+                      loading="lazy"
+                      decoding="async"
+                    />
+                    {flips && (
+                      <button
+                        class="card-button"
+                        type="button"
+                        aria-expanded="false"
+                        aria-label={`${name}: role and team`}
+                      />
+                    )}
+                  </div>
+                  {flips && (
+                    <div class="card-back" inert>
+                      <p class="card-role">{role}</p>
+                      <p class="card-teams">{teams.join(', ')}</p>
+                      <div class="card-end">
+                        {bio && <p class="card-bio">{bio}</p>}
+                        <PersonLinks person={person} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div class="team-name">
+                <span>{name}</span>
+                <PersonLinks person={person} />
+              </div>
+            </Reveal>
+          </li>
+        );
+      })
+    }
+  </ul>
+</div>
+
+<script>
+  // Sweeping the mouse across the wall shouldn't turn every card.
+  const HOVER_MS = 120;
+
+  document.querySelectorAll<HTMLElement>('[data-team-wall]').forEach((wall) => {
+    const cards = [...wall.querySelectorAll<HTMLElement>('[data-flip-card]')];
+    const buttonOf = (card: HTMLElement) => card.querySelector<HTMLButtonElement>('.card-button')!;
+    const backOf = (card: HTMLElement) => card.querySelector<HTMLElement>('.card-back')!;
+
+    /** Turn one card over and the rest back; none turns them all back. */
+    const open = (card?: HTMLElement) => {
+      for (const other of cards) {
+        const on = other === card;
+        other.classList.toggle('is-open', on);
+        backOf(other).inert = !on;
+        buttonOf(other).setAttribute('aria-expanded', String(on));
+      }
+    };
+    const isOpen = (card: HTMLElement) => card.classList.contains('is-open');
+
+    let returningFocus = false;
+    for (const card of cards) {
+      let hover = 0;
+      let pointer = '';
+      card.addEventListener('pointerenter', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        hover = window.setTimeout(() => open(card), HOVER_MS);
+      });
+      card.addEventListener('pointerleave', (event) => {
+        if (event.pointerType !== 'mouse') return;
+        clearTimeout(hover);
+        if (isOpen(card)) open();
+      });
+      card.addEventListener('pointerdown', (event) => {
+        pointer = event.pointerType;
+      });
+      card.addEventListener('click', (event) => {
+        if ((event.target as Element).closest('a')) return;
+        // The mouse already opened it by hovering. A click with no `detail` is the keyboard's.
+        if (event.detail && pointer === 'mouse') return;
+        open(isOpen(card) ? undefined : card);
+      });
+      buttonOf(card).addEventListener('focus', () => {
+        if (!returningFocus && buttonOf(card).matches(':focus-visible')) open(card);
+      });
+      card.addEventListener('focusout', (event) => {
+        const to = event.relatedTarget as Node | null;
+        if (to && !card.contains(to) && isOpen(card)) open();
+      });
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      const card = cards.find(isOpen);
+      if (!card) return;
+      // The back is about to leave the tab order; keep the reader's place on the card.
+      if (backOf(card).contains(document.activeElement)) {
+        returningFocus = true;
+        buttonOf(card).focus();
+        returningFocus = false;
+      }
+      open();
+    });
+    // On <main>, not the document: iOS sends taps on plain content no further than that.
+    wall.closest('main')?.addEventListener('click', (event) => {
+      if (!(event.target as Element).closest('[data-flip-card]')) open();
+    });
+
+    const filters = [...wall.querySelectorAll<HTMLButtonElement>('.team-filter')];
+    const people = [...wall.querySelectorAll<HTMLElement>('[data-teams]')];
+    for (const filter of filters) {
+      filter.addEventListener('click', () => {
+        const team = filter.dataset.team;
+        for (const other of filters) other.setAttribute('aria-pressed', String(other === filter));
+        for (const person of people)
+          person.hidden = Boolean(team) && !person.dataset.teams!.split('|').includes(team!);
+        open();
+      });
+    }
+  });
+</script>
+
+<style>
+  .team-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 1.25rem 3rem;
+  }
+  .team-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem clamp(1rem, 1.4vw, 1.75rem);
+  }
+  .team-filter {
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    font: 400 var(--size-small) / 1.4 var(--font-body);
+    color: var(--text-muted);
+    background: none;
+    cursor: pointer;
+  }
+  .team-filter[aria-pressed='true'] {
+    border-color: currentColor;
+    font-weight: 500;
+    color: var(--cseed-ink);
+  }
+  @media (hover: hover) {
+    .team-filter:hover {
+      color: var(--cseed-ink);
+    }
+  }
+  .team-count {
+    font-size: 0.875rem;
+    font-weight: 400;
+  }
+
+  .team-people {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.75rem 1rem;
+    margin: clamp(2rem, 3vw, 3.5rem) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .team-name {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.25rem;
+    margin-top: 0.75rem;
+    font: 400 clamp(0.9375rem, 0.85rem + 0.35vw, 1.25rem) / 1.5rem var(--font-body);
+  }
+  .team-name > span:first-child {
+    min-width: 0;
+  }
+
+  .card {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    perspective: 1200px;
+  }
+  .card.is-open {
+    z-index: 1;
+  }
+  .card-turn {
+    height: 100%;
+    transform-style: preserve-3d;
+    transition: transform 600ms var(--ease-soft);
+  }
+  .is-open .card-turn {
+    transform: rotateY(180deg);
+  }
+  .card-front,
+  .card-back {
+    position: absolute;
+    inset: 0;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+  }
+  .card-front img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    background: var(--cseed-mist);
+  }
+  .card-button {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+  /* A turned-up corner marks the cards that flip. */
+  .card-button::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: clamp(1.25rem, 1.6vw, 1.75rem);
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, var(--cseed-sun) 50%, var(--surface-page) 50%);
+    content: '';
+  }
+  .card-button:focus-visible {
+    outline-offset: -4px;
+  }
+  .card.is-open:has(.card-button:focus-visible) {
+    outline: 2px solid var(--cseed-ink);
+    outline-offset: 3px;
+  }
+  /* As tall as the photo, or taller when a small card has more to say than fits. */
+  .card-back {
+    bottom: auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+    padding: clamp(0.625rem, 1.3vw, 1.75rem);
+    border: 1px solid var(--rule-ink);
+    background: var(--cseed-white);
+    transform: rotateY(180deg);
+    /* Hidden once the card has turned back, so its links can't be reached. */
+    visibility: hidden;
+    transition: visibility 0s 600ms;
+  }
+  .is-open .card-back {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  .card-back p {
+    margin: 0;
+  }
+  .card-role {
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--rule-ink);
+    font: 400 clamp(1.0625rem, 0.85rem + 0.8vw, 2.125rem) / 1.12 var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
+  }
+  .card-back .card-teams {
+    margin-top: 0.5rem;
+    font: 500 clamp(0.875rem, 0.75rem + 0.25vw, 1.0625rem) / 1.35 var(--font-body);
+  }
+  .card-end {
+    display: grid;
+    gap: 0.75rem;
+    justify-items: start;
+    margin-top: auto;
+    padding-top: 0.75rem;
+  }
+  .card-bio {
+    font: 400 clamp(0.875rem, 0.7rem + 0.25vw, 1rem) / 1.4 var(--font-body);
+  }
+  .card-end :global(.person-links) {
+    margin-left: -0.375rem;
+  }
+
+  @media (max-width: 23.99em) {
+    .card {
+      aspect-ratio: 2 / 3;
+    }
+  }
+  @media (min-width: 48em) {
+    .team-people {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 60em) {
+    .team-people {
+      gap: clamp(2rem, 3vw, 3.5rem) clamp(1rem, 2vw, 2.25rem);
+    }
+  }
+  /* Swap the sides without turning. */
+  @media (prefers-reduced-motion: reduce) {
+    .card-turn,
+    .is-open .card-turn,
+    .card-back {
+      transform: none;
+      transition: none;
+    }
+  }
+</style>
