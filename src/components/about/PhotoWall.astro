@@ -1,0 +1,321 @@
+---
+/* The top of /about-us/: photos around a centered panel (the slot). One spot at a time fades to
+   its other photo. The photos are in data/photo-wall.ts. */
+import { WALL } from '../../data/photo-wall';
+import { wallImage } from '../../data/photo-wall-images';
+
+/* Where each spot sits, in the order of WALL. `media` is when it shows (the CSS below agrees):
+   a photo is only fetched while its media matches. `wide` is [columns of 6, rows of 4] from 75em,
+   `laptop` the same from 60em. */
+interface Spot {
+  media?: string;
+  wide: [number, number];
+  laptop?: [number, number];
+}
+const FROM_40 = '(min-width: 40em)';
+const FROM_60 = '(min-width: 60em)';
+const FROM_75 = '(min-width: 75em)';
+const SPOTS: Spot[] = [
+  { wide: [2, 1] },
+  { wide: [1, 1] },
+  { wide: [2, 1] },
+  { wide: [1, 1] },
+  { wide: [1, 1], laptop: [1, 2] },
+  { media: `(min-width: 40em) and (max-width: 59.99em), ${FROM_75}`, wide: [1, 1] },
+  { media: FROM_40, wide: [1, 1], laptop: [1, 2] },
+  { media: FROM_75, wide: [1, 1] },
+  { media: FROM_75, wide: [1, 1] },
+  { media: FROM_60, wide: [2, 1] },
+  { media: FROM_60, wide: [2, 1] },
+  { media: FROM_60, wide: [1, 1], laptop: [2, 1] },
+];
+if (WALL.length !== SPOTS.length)
+  throw new Error(`The photo wall has ${SPOTS.length} spots, not ${WALL.length}.`);
+
+// A cropped photo is drawn wider than its spot when the spot is the taller shape of the two.
+const cover = ([columns, rows]: [number, number], ratio: number) =>
+  `max(${Math.ceil((columns * 100) / 6)}vw, ${Math.ceil(rows * 23 * ratio)}vh)`;
+
+const spots = await Promise.all(
+  WALL.map(async (photos, i) => ({
+    ...SPOTS[i],
+    photos: await Promise.all(
+      photos.map(async ({ alt, position, tallPosition, ...photo }) => {
+        const { srcset, ...image } = await wallImage({ alt, position, ...photo });
+        const { wide, laptop = wide } = SPOTS[i];
+        const ratio = image.width / image.height;
+        return {
+          srcset,
+          sizes: `${FROM_75} ${cover(wide, ratio)}, ${FROM_60} ${cover(laptop, ratio)}, ${i ? 50 : 100}vw`,
+          image: {
+            ...image,
+            alt,
+            style: `--position:${position}; --tall-position:${tallPosition ?? position}`,
+          },
+        };
+      }),
+    ),
+  })),
+);
+// Stands in for a photo whose spot is not shown, so nothing is fetched.
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+---
+
+<section class="wall" data-photo-wall data-mascot-hero>
+  <div class="wall-panel"><slot /></div>
+  {
+    spots.map(({ media, photos: [first, second] }, i) => (
+      <div class:list={['wall-spot', `wall-spot-${i + 1}`]} data-spot>
+        {media ? (
+          <picture>
+            <source media={media} srcset={first.srcset} sizes={first.sizes} />
+            <img {...{ ...first.image, src: BLANK }} />
+          </picture>
+        ) : (
+          <img
+            srcset={first.srcset}
+            sizes={first.sizes}
+            {...first.image}
+            fetchpriority={i ? undefined : 'high'}
+          />
+        )}
+        {/* Fetched by the script when its turn comes. */}
+        <template>
+          <img srcset={second.srcset} sizes={second.sizes} {...second.image} aria-hidden="true" />
+        </template>
+      </div>
+    ))
+  }
+</section>
+
+<script>
+  const EVERY_MS = 2000;
+  const wall = document.querySelector<HTMLElement>('[data-photo-wall]');
+  const stillness = matchMedia('(prefers-reduced-motion: reduce)');
+
+  if (wall) {
+    const spots = [...wall.querySelectorAll<HTMLElement>('[data-spot]')];
+    // Every fifth spot, so changes land all over the wall. 5 shares no factor with 12.
+    const order = spots.map((_, i) => spots[(i * 5 + 1) % spots.length]);
+    let turn = -1;
+    let held = false;
+
+    /** The spot after this one, skipping those this screen doesn't show. */
+    const after = (from: number) => {
+      for (let step = 1; step <= order.length; step++) {
+        const i = (from + step) % order.length;
+        if (order[i].getClientRects().length) return i;
+      }
+      return from;
+    };
+    /** A spot's second photo, fetched from the first time it is asked for. */
+    const secondPhoto = (spot: HTMLElement) => {
+      const template = spot.querySelector('template');
+      if (template) template.replaceWith(template.content);
+      return spot.querySelector<HTMLImageElement>(':scope > img:last-child')!;
+    };
+    const still = () =>
+      held || document.hidden || stillness.matches || wall.getBoundingClientRect().bottom <= 0;
+
+    const change = async () => {
+      if (still()) return;
+      turn = after(turn);
+      const spot = order[turn];
+      const second = secondPhoto(spot);
+      secondPhoto(order[after(turn)]);
+      try {
+        await second.decode();
+      } catch {
+        return; // It didn't load; the first photo stays.
+      }
+      if (still()) return;
+      const showSecond = spot.classList.toggle('is-second');
+      const first = spot.querySelector('img')!;
+      first.toggleAttribute('aria-hidden', false);
+      second.toggleAttribute('aria-hidden', false);
+      (showSecond ? first : second).setAttribute('aria-hidden', 'true');
+    };
+
+    // Resting the mouse on the wall holds it still.
+    wall.addEventListener('pointerenter', (event) => {
+      held = event.pointerType === 'mouse';
+    });
+    wall.addEventListener('pointerleave', () => {
+      held = false;
+    });
+    // The second photos wait until the page has everything it needs.
+    // One change at a time: the wait starts over once a photo has loaded and begun to fade.
+    const start = () =>
+      setTimeout(async () => {
+        await change();
+        start();
+      }, EVERY_MS);
+    if (document.readyState === 'complete') start();
+    else window.addEventListener('load', start, { once: true });
+  }
+</script>
+
+<style>
+  .wall {
+    --wall-gap: 5px;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--wall-gap);
+    padding-top: calc(var(--nav-height) + var(--wall-gap));
+  }
+  .wall-spot {
+    position: relative;
+    height: clamp(7rem, 30vw, 12rem);
+    overflow: hidden;
+    background: color-mix(in srgb, var(--cseed-paper), var(--cseed-ink) 10%);
+  }
+  .wall-spot :is(img, :global(img)) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: var(--position);
+  }
+  /* The second photo lies on top of the first and fades in and out. */
+  .wall-spot > :global(:is(img, picture) + img) {
+    opacity: 0;
+    transition: opacity 1.6s var(--ease-soft);
+  }
+  .wall-spot.is-second > :global(:is(img, picture) + img) {
+    opacity: 1;
+  }
+  .wall-panel {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2.25rem var(--gutter);
+    text-align: center;
+  }
+
+  /* Phones and small tablets: three spots above the panel, the rest below. */
+  @media (max-width: 59.99em) {
+    .wall-spot-1,
+    .wall-spot-2,
+    .wall-spot-3 {
+      order: -1;
+    }
+    .wall-spot-1 {
+      grid-column: 1 / -1;
+      height: clamp(9rem, min(46vw, 45svh), 25rem);
+    }
+    .wall-spot:nth-last-child(-n + 5) {
+      display: none;
+    }
+  }
+  @media (max-width: 39.99em) {
+    .wall-spot-6,
+    .wall-spot-7 {
+      display: none;
+    }
+  }
+  @media (min-width: 40em) and (max-width: 59.99em) {
+    .wall-spot {
+      height: clamp(7rem, 24vw, 13rem);
+    }
+    .wall-spot-1 {
+      height: clamp(9rem, min(46vw, 45svh), 25rem);
+    }
+  }
+  /* A phone on its side: one short row above, so the headline is on the first screen. */
+  @media (min-width: 40em) and (max-width: 59.99em) and (max-height: 30em) {
+    .wall {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+    .wall-spot {
+      height: 7rem;
+    }
+    .wall-spot-1 {
+      grid-column: span 2;
+    }
+    .wall-panel {
+      padding-block: 1.25rem;
+    }
+  }
+
+  /* Wider: a ring of photos that fills the first screen. A panel that needs more room grows it. */
+  @media (min-width: 60em) {
+    .wall {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-rows: minmax(0, 1fr) repeat(2, minmax(auto, 1fr)) minmax(0, 1fr);
+      min-height: clamp(40rem + var(--nav-height), 100svh - 5rem, 84rem + var(--nav-height));
+    }
+    .wall-spot {
+      height: auto;
+    }
+    .wall-panel {
+      grid-area: 2 / 2 / 4 / 6;
+      padding: 1.25rem 2rem;
+    }
+    .wall-spot-1 {
+      grid-area: 1 / 1 / 2 / 3;
+    }
+    .wall-spot-2 {
+      grid-area: 1 / 3;
+    }
+    .wall-spot-3 {
+      grid-area: 1 / 5 / 2 / 7;
+    }
+    .wall-spot-4 {
+      grid-area: 1 / 4;
+    }
+  }
+  @media (min-width: 60em) and (max-width: 74.99em) {
+    .wall-spot-6,
+    .wall-spot-8,
+    .wall-spot-9 {
+      display: none;
+    }
+    .wall-spot-5 {
+      grid-area: 2 / 1 / 4 / 2;
+    }
+    .wall-spot-7 {
+      grid-area: 2 / 6 / 4 / 7;
+    }
+    .wall-spot :is(img, :global(img)) {
+      object-position: var(--tall-position);
+    }
+    .wall-spot-10 {
+      grid-area: 4 / 1 / 5 / 3;
+    }
+    .wall-spot-11 {
+      grid-area: 4 / 3 / 5 / 5;
+    }
+    .wall-spot-12 {
+      grid-area: 4 / 5 / 5 / 7;
+    }
+  }
+  @media (min-width: 75em) {
+    .wall-spot-5 {
+      grid-area: 2 / 1;
+    }
+    .wall-spot-6 {
+      grid-area: 3 / 1;
+    }
+    .wall-spot-7 {
+      grid-area: 2 / 6;
+    }
+    .wall-spot-8 {
+      grid-area: 3 / 6;
+    }
+    .wall-spot-9 {
+      grid-area: 4 / 1;
+    }
+    .wall-spot-10 {
+      grid-area: 4 / 2 / 5 / 4;
+    }
+    .wall-spot-11 {
+      grid-area: 4 / 4 / 5 / 6;
+    }
+    .wall-spot-12 {
+      grid-area: 4 / 6;
+    }
+  }
+</style>

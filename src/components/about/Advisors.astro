@@ -1,0 +1,145 @@
+---
+/* The advisors on /about-us/, in two columns: portraits on wide screens, a list on the rest.
+   The people are in data/community.ts. */
+import { ADVISORS } from '../../data/community';
+import PersonLinks from './PersonLinks.astro';
+
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .map((word) => word[0])
+    .slice(0, 2)
+    .join('');
+---
+
+<div class="advisors">
+  {
+    ADVISORS.map(({ group, people }) => (
+      <div>
+        <h3 class="advisors-group">{group}</h3>
+        <ul class="advisors-list">
+          {people.map((person) => (
+            <li class="advisor">
+              <div class="advisor-photo">
+                {person.photo ? (
+                  <img
+                    src={person.photo}
+                    alt={person.name}
+                    width="720"
+                    height="900"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                ) : (
+                  <span aria-hidden="true">{initials(person.name)}</span>
+                )}
+              </div>
+              <div class="advisor-text">
+                <div class="advisor-name">
+                  <span>{person.name}</span>
+                  <PersonLinks person={person} />
+                </div>
+                {person.role && <p class="advisor-role">{person.role}</p>}
+                {!!person.teams?.length && <p class="advisor-teams">{person.teams.join(', ')}</p>}
+                {person.bio && <p class="advisor-role">{person.bio}</p>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))
+  }
+</div>
+
+<style>
+  .advisors {
+    display: grid;
+    gap: 3rem clamp(1.5rem, 3.5vw, 4rem);
+    margin-top: clamp(2rem, 3vw, 3.5rem);
+  }
+  .advisors-group {
+    margin: 0;
+    padding: 0.75rem 0;
+    border-top: 1px solid var(--rule-ink);
+    font: 500 var(--size-small) / 1.4 var(--font-body);
+  }
+  .advisors-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .advisor {
+    display: grid;
+    grid-template-columns: clamp(5.5rem, 10vw, 9rem) minmax(0, 1fr);
+    gap: 1rem;
+    align-items: center;
+    padding: 1rem 0;
+    border-top: 1px solid color-mix(in srgb, var(--rule-ink) 27%, transparent);
+  }
+  .advisor-photo {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    overflow: hidden;
+    font: 400 clamp(2rem, 1.2rem + 2.6vw, 4.5rem) / 1 var(--font-display);
+    letter-spacing: -0.03em;
+    background: color-mix(in srgb, var(--cseed-paper), var(--cseed-ink) 8%);
+  }
+  .advisor-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .advisor-name {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.25rem;
+    margin-bottom: 0.25rem;
+    font: 400 clamp(1.375rem, 1.1rem + 0.7vw, 2rem) / 1.15 var(--font-display);
+    letter-spacing: -0.03em;
+  }
+  .advisor-name > span:first-child {
+    min-width: 0;
+  }
+  .advisor-text p {
+    margin: 0;
+    font: 400 clamp(0.9375rem, 0.85rem + 0.2vw, 1.0625rem) / 1.45 var(--font-body);
+  }
+  .advisor-text .advisor-teams {
+    color: var(--text-muted);
+  }
+
+  @media (min-width: 48em) {
+    .advisors {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 75em) {
+    .advisors-group {
+      padding-bottom: 1.25rem;
+    }
+    .advisors-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem clamp(0.75rem, 1.2vw, 1.5rem);
+    }
+    .advisor {
+      display: block;
+      padding: 0;
+      border: 0;
+    }
+    .advisor-photo {
+      aspect-ratio: 4 / 5;
+    }
+    .advisor-name {
+      align-items: flex-start;
+      margin: 0.75rem 0 0.375rem;
+      font: 500 clamp(0.9375rem, 0.8rem + 0.3vw, 1.1875rem) / 1.5rem var(--font-body);
+      letter-spacing: 0;
+    }
+    .advisor-text p {
+      font-size: clamp(0.875rem, 0.75rem + 0.2vw, 1rem);
+    }
+  }
+</style>

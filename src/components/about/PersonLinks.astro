@@ -1,0 +1,51 @@
+---
+/* A person's LinkedIn and X icons, whichever they have. Small icons with 44px tall tap areas
+   that don't push the text around them apart. */
+import SocialIcon from '../core/SocialIcon.astro';
+
+interface Props {
+  person: { name: string; linkedin?: string; x?: string };
+}
+const { person } = Astro.props;
+const links = [
+  { icon: 'linkedin' as const, site: 'LinkedIn', href: person.linkedin },
+  { icon: 'x' as const, site: 'X', href: person.x },
+].filter((link) => link.href);
+---
+
+{
+  links.length > 0 && (
+    <span class="person-links">
+      {links.map(({ icon, site, href }) => (
+        <a
+          class="person-link"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${person.name} on ${site}`}
+        >
+          <SocialIcon icon={icon} size={18} />
+        </a>
+      ))}
+    </span>
+  )
+}
+
+<style>
+  .person-links {
+    display: inline-flex;
+    flex: none;
+    height: 1.5rem;
+    margin-right: -0.375rem;
+  }
+  .person-link {
+    display: grid;
+    place-items: center;
+    width: 1.875rem;
+    height: 2.75rem;
+    margin-block: -0.625rem;
+  }
+  .person-link:focus-visible {
+    outline-offset: -4px;
+  }
+</style>
