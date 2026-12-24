@@ -374,7 +374,9 @@ function measure() {
       ),
     ]
       .filter((el) => el.getBoundingClientRect().height < 43.9)
-      .map((el) => `"${el.textContent.trim() || el.ariaLabel}" ${el.getBoundingClientRect().height}px`),
+      .map(
+        (el) => `"${el.textContent.trim() || el.ariaLabel}" ${el.getBoundingClientRect().height}px`,
+      ),
     wrappedStats: [...document.querySelectorAll('.ab-stat-value')].filter((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);
@@ -418,6 +420,41 @@ function measure() {
     ).length,
     frames: /** @type {any} */ (window).__frames,
   };
+}
+
+// In the page, on /about-us/: a team card opened with far more on its back than any has today. It
+// must still show whose it is, stay off everyone else's card, and hold all its text.
+async function openLongTeamCard() {
+  const card = document.querySelector('[data-flip-card]');
+  const person = card.closest('li');
+  const back = card.querySelector('.card-back');
+  const teams = back.querySelector('.card-teams');
+  const bio = teams.cloneNode();
+  bio.className = 'card-bio';
+  bio.textContent =
+    'I build small robots, bake too much bread, and help new members ship their first projects.';
+  back.querySelector('.card-role').textContent =
+    'Director of Community Partnerships and Operations';
+  teams.textContent = 'Leadership, Buildspace';
+  back.querySelector('.card-end').prepend(bio);
+  card.querySelector('.card-button').click();
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  const box = back.getBoundingClientRect();
+  const covers = (el) => {
+    const other = el.getBoundingClientRect();
+    return (
+      Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 &&
+      Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1
+    );
+  };
+  const failures = [];
+  if (!card.classList.contains('is-open')) failures.push('it did not open');
+  if (covers(person.querySelector('.team-name'))) failures.push('it covers its own name');
+  if ([...person.parentElement.children].some((el) => el !== person && covers(el)))
+    failures.push("it covers another person's card");
+  if (back.scrollHeight > back.clientHeight + 1 || back.scrollWidth > back.clientWidth + 1)
+    failures.push('its text is cut off');
+  return failures.map((failure) => `open team card: ${failure}`);
 }
 
 function expectations({ device: d, variant }, m) {
@@ -555,6 +592,7 @@ async function check(run, screenshot) {
         );
       }
     }
+    if (route === '/about-us/') failures.push(...(await page.evaluate(openLongTeamCard)));
     if (errors.length) failures.push(`script error: ${errors.join(' | ')}`);
     if (variant === 'dark') {
       const brightness = await footerBrightness(page);

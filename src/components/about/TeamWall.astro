@@ -1,6 +1,7 @@
 ---
 /* The team on /about-us/, with a filter per team. Cards of people with a role and a team turn
-   over on hover, keyboard focus or tap. The people are in data/community.ts. */
+   over on hover, keyboard focus or tap. A back with more to say than fits on the photo opens on a
+   click or tap instead of a hover, and makes its row taller. The people are in data/community.ts. */
 import { TEAM, TEAM_NAMES } from '../../data/community';
 import Reveal from '../core/Reveal.astro';
 import ProgramHeading from '../program/ProgramHeading.astro';
@@ -78,12 +79,28 @@ const filters = [
                 <span>{name}</span>
                 <PersonLinks person={person} />
               </div>
+              {flips && (
+                <noscript>
+                  <p class="team-plain">{role}</p>
+                  <p class="team-plain">{teams.join(', ')}</p>
+                  {bio && <p class="team-plain">{bio}</p>}
+                </noscript>
+              )}
             </Reveal>
           </li>
         );
       })
     }
   </ul>
+  {/* Without scripts nothing filters or flips; what the backs say is under the names. */}
+  <noscript>
+    <style is:inline>
+      .team-filters,
+      .card-button {
+        display: none !important;
+      }
+    </style>
+  </noscript>
 </div>
 
 <script>
@@ -95,64 +112,101 @@ const filters = [
     const buttonOf = (card: HTMLElement) => card.querySelector<HTMLButtonElement>('.card-button')!;
     const backOf = (card: HTMLElement) => card.querySelector<HTMLElement>('.card-back')!;
 
-    /** Turn one card over and the rest back; none turns them all back. */
-    const open = (card?: HTMLElement) => {
+    let current: HTMLElement | undefined;
+    /** Opened by the mouse passing over, so it closes when the mouse leaves. */
+    let byHover = false;
+
+    /** Turn one card over and the rest back. */
+    const open = (card: HTMLElement, hovering = false) => turn(card, card, hovering);
+    /** Turn them all back. `still` is what the reader is on now. */
+    const close = (still: Element = current!) => turn(undefined, still);
+    const turn = (card: HTMLElement | undefined, still: Element, hovering = false) => {
+      byHover = hovering;
+      if (card === current) return;
+      // A long back makes its row taller. Keep the reader's place still on the screen when the
+      // rows above it change, in place of the browser's own scroll adjustment (Safari has none).
+      const top = still.getBoundingClientRect().top;
+      const root = document.documentElement;
+      root.style.overflowAnchor = 'none';
+      current = card;
       for (const other of cards) {
         const on = other === card;
         other.classList.toggle('is-open', on);
         backOf(other).inert = !on;
         buttonOf(other).setAttribute('aria-expanded', String(on));
       }
+      window.scrollBy(0, still.getBoundingClientRect().top - top);
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => root.style.removeProperty('overflow-anchor')),
+      );
     };
-    const isOpen = (card: HTMLElement) => card.classList.contains('is-open');
+    /** Whether the back has room on the photo. If not, opening it moves the rows below. */
+    const fits = (card: HTMLElement) => backOf(card).scrollHeight <= backOf(card).clientHeight;
+    /** Whether the mouse should leave the open card alone. */
+    const isKept = () => Boolean(current && (!byHover || current.querySelector(':focus-visible')));
 
     let returningFocus = false;
     for (const card of cards) {
       let hover = 0;
       let pointer = '';
+      let openedByFocus = false;
       card.addEventListener('pointerenter', (event) => {
         if (event.pointerType !== 'mouse') return;
-        hover = window.setTimeout(() => open(card), HOVER_MS);
+        // Hovering never moves the page: a back that doesn't fit waits for a click.
+        hover = window.setTimeout(() => {
+          if (!isKept() && fits(card)) open(card, true);
+        }, HOVER_MS);
       });
       card.addEventListener('pointerleave', (event) => {
         if (event.pointerType !== 'mouse') return;
         clearTimeout(hover);
-        if (isOpen(card)) open();
+        if (current === card && !isKept()) close();
       });
       card.addEventListener('pointerdown', (event) => {
         pointer = event.pointerType;
       });
+      card.addEventListener('keydown', () => {
+        openedByFocus = false;
+      });
       card.addEventListener('click', (event) => {
         if ((event.target as Element).closest('a')) return;
-        // The mouse already opened it by hovering. A click with no `detail` is the keyboard's.
-        if (event.detail && pointer === 'mouse') return;
-        open(isOpen(card) ? undefined : card);
+        clearTimeout(hover);
+        // Assistive technology can focus and click in one action; the focus already opened it.
+        const justOpened = openedByFocus;
+        openedByFocus = false;
+        if (justOpened && current === card) return;
+        // A click with no `detail` is the keyboard's.
+        const mouse = event.detail > 0 && pointer === 'mouse';
+        if (current !== card) open(card, mouse && fits(card));
+        else if (!mouse || !byHover) close();
       });
       buttonOf(card).addEventListener('focus', () => {
-        if (!returningFocus && buttonOf(card).matches(':focus-visible')) open(card);
+        if (returningFocus || !buttonOf(card).matches(':focus-visible')) return;
+        openedByFocus = current !== card;
+        open(card);
       });
       card.addEventListener('focusout', (event) => {
-        const to = event.relatedTarget as Node | null;
-        if (to && !card.contains(to) && isOpen(card)) open();
+        const to = event.relatedTarget as Element | null;
+        if (to && !card.contains(to) && current === card) close(to);
       });
     }
 
     document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      const card = cards.find(isOpen);
-      if (!card) return;
+      if (event.key !== 'Escape' || !current) return;
       // The back is about to leave the tab order; keep the reader's place on the card.
-      if (backOf(card).contains(document.activeElement)) {
+      if (backOf(current).contains(document.activeElement)) {
         returningFocus = true;
-        buttonOf(card).focus();
+        buttonOf(current).focus();
         returningFocus = false;
       }
-      open();
+      close();
     });
-    // On <main>, not the document: iOS sends taps on plain content no further than that.
-    wall.closest('main')?.addEventListener('click', (event) => {
-      if (!(event.target as Element).closest('[data-flip-card]')) open();
-    });
+    // On each part of the page, not the document: iOS sends taps on plain content no further.
+    for (const part of document.body.children)
+      part.addEventListener('click', (event) => {
+        const target = event.target as Element;
+        if (current && !current.contains(target)) close(target);
+      });
 
     const filters = [...wall.querySelectorAll<HTMLButtonElement>('.team-filter')];
     const people = [...wall.querySelectorAll<HTMLElement>('[data-teams]')];
@@ -162,7 +216,6 @@ const filters = [
         for (const other of filters) other.setAttribute('aria-pressed', String(other === filter));
         for (const person of people)
           person.hidden = Boolean(team) && !person.dataset.teams!.split('|').includes(team!);
-        open();
       });
     }
   });
@@ -209,6 +262,7 @@ const filters = [
   .team-people {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
     gap: 1.75rem 1rem;
     margin: clamp(2rem, 3vw, 3.5rem) 0 0;
     padding: 0;
@@ -225,18 +279,27 @@ const filters = [
     min-width: 0;
   }
 
+  .team-plain {
+    margin: 0;
+    font: 400 var(--size-small) / 1.4 var(--font-body);
+  }
+
   .card {
-    position: relative;
-    aspect-ratio: 4 / 5;
+    --shape: 4 / 5;
     perspective: 1200px;
   }
-  .card.is-open {
-    z-index: 1;
-  }
+  /* As tall as the photo; an open back that needs more makes the card taller. */
   .card-turn {
-    height: 100%;
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
     transform-style: preserve-3d;
     transition: transform 600ms var(--ease-soft);
+  }
+  .card-turn::before {
+    grid-area: 1 / 1;
+    aspect-ratio: var(--shape);
+    content: '';
   }
   .is-open .card-turn {
     transform: rotateY(180deg);
@@ -247,6 +310,10 @@ const filters = [
     inset: 0;
     -webkit-backface-visibility: hidden;
     backface-visibility: hidden;
+  }
+  .card-front {
+    bottom: auto;
+    aspect-ratio: var(--shape);
   }
   .card-front img {
     width: 100%;
@@ -280,13 +347,11 @@ const filters = [
     outline: 2px solid var(--cseed-ink);
     outline-offset: 3px;
   }
-  /* As tall as the photo, or taller when a small card has more to say than fits. */
   .card-back {
-    bottom: auto;
     display: flex;
     flex-direction: column;
-    min-height: 100%;
-    padding: clamp(0.625rem, 1.3vw, 1.75rem);
+    overflow: hidden;
+    padding: clamp(0.625rem, 0.25rem + 0.9vw, 1.75rem);
     border: 1px solid var(--rule-ink);
     background: var(--cseed-white);
     transform: rotateY(180deg);
@@ -295,6 +360,8 @@ const filters = [
     transition: visibility 0s 600ms;
   }
   .is-open .card-back {
+    position: relative;
+    grid-area: 1 / 1;
     visibility: visible;
     transition-delay: 0s;
   }
@@ -304,7 +371,7 @@ const filters = [
   .card-role {
     padding-bottom: 0.5rem;
     border-bottom: 1px solid var(--rule-ink);
-    font: 400 clamp(1.0625rem, 0.85rem + 0.8vw, 2.125rem) / 1.12 var(--font-display);
+    font: 400 clamp(1.0625rem, 0.7rem + 0.8vw, 2.125rem) / 1.12 var(--font-display);
     letter-spacing: -0.025em;
     text-wrap: balance;
   }
@@ -314,10 +381,10 @@ const filters = [
   }
   .card-end {
     display: grid;
-    gap: 0.75rem;
+    gap: 0.5rem;
     justify-items: start;
     margin-top: auto;
-    padding-top: 0.75rem;
+    padding-top: 0.5rem;
   }
   .card-bio {
     font: 400 clamp(0.875rem, 0.7rem + 0.25vw, 1rem) / 1.4 var(--font-body);
@@ -328,7 +395,7 @@ const filters = [
 
   @media (max-width: 23.99em) {
     .card {
-      aspect-ratio: 2 / 3;
+      --shape: 2 / 3;
     }
   }
   @media (min-width: 48em) {
