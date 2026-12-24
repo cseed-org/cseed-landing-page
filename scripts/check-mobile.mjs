@@ -368,9 +368,13 @@ function measure() {
     smallText: lines
       .filter((line) => fontSize(line.el) < smallest)
       .map((line) => `"${line.text}" ${fontSize(line.el).toFixed(1)}px`),
-    shortButtons: [...document.querySelectorAll('.program-button, .program-hero-actions a')]
+    shortButtons: [
+      ...document.querySelectorAll(
+        '.program-button, .program-hero-actions a, .team-filter, .person-link',
+      ),
+    ]
       .filter((el) => el.getBoundingClientRect().height < 43.9)
-      .map((el) => `"${el.textContent.trim()}" ${el.getBoundingClientRect().height}px`),
+      .map((el) => `"${el.textContent.trim() || el.ariaLabel}" ${el.getBoundingClientRect().height}px`),
     wrappedStats: [...document.querySelectorAll('.ab-stat-value')].filter((el) => {
       const range = document.createRange();
       range.selectNodeContents(el);

@@ -25,7 +25,7 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | Route               | What you will find                                           |
 | ------------------- | ------------------------------------------------------------ |
 | `/`                 | Photo hero, program collage, community section, and partners |
-| `/about-us/`        | Mission, community stats, and team                           |
+| `/about-us/`        | Photo wall, community stats, team, and advisors              |
 | `/buildspace/`      | Cohort program, tracks, and projects                         |
 | `/buildher/`        | Pond-themed program page, community, and mentorship          |
 | `/launchpad/`       | buildHER's yearly six-week cohort                            |
@@ -118,6 +118,7 @@ npm test
 .
 ├── src/
 │   ├── components/
+│   │   ├── about/         Photo wall, team cards, and advisors
 │   │   ├── core/          Typography, links, images, reveals, SEO, and wordmark
 │   │   ├── navigation/    Shared navigation
 │   │   ├── sections/      Hero, mission, and sponsor sections
@@ -146,6 +147,11 @@ npm test
 4. **Connect your own services.** Configure your API, Turnstile widget, D1 database, allowed origins, and deployment settings, or remove the membership integration if you do not need it.
 5. **Update the footer and preserve the code license.** Use your own content copyright notice in `src/components/landing/Footer.astro`. Retain the MIT copyright and permission notice with reused code; a visible attribution footer is not required by MIT.
 
+### People and photos on the about page
+
+- **Team and advisors:** `src/data/community.ts`. The comment at the top explains how to add a photo, role, team, bio, or link. Anything left out is simply not shown.
+- **Photo wall:** `src/data/photo-wall.ts` lists the two photos in each spot. Point an entry at any file in `public/images/`; the build makes the smaller copies visitors download.
+
 ### How layouts work
 
 Pages use static Astro markup, scoped CSS, and small browser scripts for interactions such as reveals, tooltips, and the application form. There is no client-side UI framework.
@@ -163,7 +169,7 @@ A small C-with-a-sprout character walks on the body text of most pages, says thi
 ### What he does
 
 - Based on [little guy](https://github.com/mapuchuu/little-guy) (MIT), forked and heavily changed. The body is the C-sprout mascot from the brand kit: a chunky C with even round-ended limbs, ball hands and oval feet. The C turns with the way he walks.
-- **Where he walks:** only real body paragraphs (`main p`, at least 60 characters and 220px wide). Never titles, eyebrows, labels, names, stats, buttons, links, forms, menus, captions or the footer. The hero is skipped, and he stays hidden until the visitor scrolls past it, then falls in from the top of the screen. He only stands where his head clears the line above, and skips tilted text such as polaroid captions.
+- **Where he walks:** only real body paragraphs (`main p`, at least 60 characters and 220px wide). Never titles, eyebrows, labels, names, stats, buttons, links, forms, menus, captions, the about page's team cards or the footer. The hero is skipped, and he stays hidden until the visitor scrolls past it, then falls in from the top of the screen. He only stands where his head clears the line above, and skips tilted text such as polaroid captions.
 - **Where he is off:** `/join/`, `/code-of-conduct/`, `/mit-license/`, `/content-notice/`, `/giving-month/`, the 404 page, and any page with `data-no-mascot-page` on an element. Also on phones and touch screens (`max-width: 760px` or `pointer: coarse`) and when the visitor asked for reduced motion.
 - **Opt-out:** a "hide the sprout" button in the footer, shown only where he walks. The choice is kept in `localStorage` (`cseed-sprout-off`).
 - **Faces:** seven, drawn from the mascot's own shapes and picked by what he is doing: happy, excited, scared, falling, angry, dizzy, sleepy. Click quickly and he gets angry, then forgives you.
@@ -197,7 +203,7 @@ He talks about cseed in his own voice, so his lines go stale when the site does.
 | Saturdays time, place, schedule                                | The saturdays lines ("12 to 3 PM", Foundations in Capitol Hill, pizza at 1 PM)                                                   |
 | Giving month goal, deadline or amount                          | The giving lines ($30,000 by March 31, 2027). The page itself has him off; the lines show up if he ever walks there              |
 | Membership steps, time to fill in, who may join                | The membership lines ("about 2 minutes", "open to all majors")                                                                   |
-| Stats on the about page (members, projects, programs)          | The about lines ("300+ projects")                                                                                                |
+| The about page: stats, team cards, advisors                    | The about lines ("300+ projects", the yellow corner that means a card flips, advisors at the bottom of the page)                 |
 | The events link or calendar                                    | The events lines                                                                                                                 |
 | Class names or markup of labels, captions, stats, badges       | The `opts.accept` filter and the `.t-eyebrow` and class-name rules near it, so he doesn't walk on new non-paragraph text         |
 | The top block of a page (hero)                                 | Nothing if it is the first child of `<main>` or has `data-hero`, and under 1.3 screens tall. Otherwise he may skip or land on it |

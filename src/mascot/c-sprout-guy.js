@@ -3437,7 +3437,7 @@
       [/saturdays?|foundations|capitol hill|pizza/i, ["saturdays are 12 to 3 PM at Foundations in Capitol Hill!", "there's a pizza break at 1 PM :)", "no idea yet? come build anyway", "sign up for saturdays on luma!"]],
       [/friends of cseed|giving|zelle|gift|donat/i, ["Friends of cseed help students build things!", "the goal is $30,000 by March 31, 2027", "gifts pay for tools, rooms, food and mentors"]],
       [/membership|become a member|fun fact|why cseed/i, ["membership takes about 2 minutes", "open to all majors! come hang with us :)", "we meet every week!"]],
-      [/vision|team|builders at the university|warmest|most welcoming/i, ["we're builders at UW and across seattle", "300+ projects built so far!", "the team below is lovely, say hi to them!"]],
+      [/team|people beside you|guide us|builders at the university|warmest|most welcoming/i, ["we're builders at UW and across seattle", "300+ projects built so far!", "the team is just below, say hi to them!", "a yellow corner on a photo means the card flips!", "our advisors are at the bottom of the page"]],
       [/journal|opinions|talk notes|statements/i, ["the journal has opinions and talk notes from cseed", "read a little of the journal while you're here!"]],
       [/curious people|all experience levels|build, design|try something new/i, ["lets build something!", "all experience levels welcome!", "come hang with us :)"]],
       [/calendar|upcoming|event/i, ["have u checked out our upcoming events?", "events are on our luma calendar!"]],

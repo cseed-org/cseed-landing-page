@@ -40,8 +40,14 @@ export const SEO_PAGES: Record<string, PageSEO> = {
   '/about-us/': {
     title: 'cseed | about us',
     description:
-      'Meet the cseed team and discover our mission: helping engineers, designers, and creators at UW and across Seattle turn what they care about into reality.',
+      'Meet the cseed team and advisors: a welcoming community at UW and across Seattle, helping engineers, designers, and creators turn ideas into reality.',
     label: 'About us',
+    images: [
+      '/images/buildspace.webp',
+      '/images/buildher/matcha1.webp',
+      '/images/buildspace/endless.webp',
+      '/images/giving-week/builders.webp',
+    ],
     type: 'AboutPage',
   },
   '/buildspace/': {
