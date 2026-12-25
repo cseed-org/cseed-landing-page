@@ -373,15 +373,19 @@ function measure() {
         '.program-button, .program-hero-actions a, .team-filter, .person-link',
       ),
     ]
+      // Alumni waiting behind "show all" have no size yet.
+      .filter((el) => el.getClientRects().length)
       .filter((el) => el.getBoundingClientRect().height < 43.9)
       .map(
         (el) => `"${el.textContent.trim() || el.ariaLabel}" ${el.getBoundingClientRect().height}px`,
       ),
-    wrappedStats: [...document.querySelectorAll('.ab-stat-value')].filter((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      return range.getClientRects().length > 1;
-    }).map((el) => el.textContent),
+    wrappedStats: [...document.querySelectorAll('.ab-stat-value')]
+      .filter((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getClientRects().length > 1;
+      })
+      .map((el) => el.textContent),
     memberFont: document.querySelector('.jn-member')
       ? fontSize(document.querySelector('.jn-member'))
       : undefined,
@@ -461,8 +465,7 @@ function expectations({ device: d, variant }, m) {
   const failures = [];
   const landscapeTablet =
     d.kind === 'tablet' && m.width > 900 && m.width > m.height && m.height >= 600;
-  const expectedBoard =
-    d.kind === 'desktop' && m.width > 900 ? 1280 : landscapeTablet ? 720 : 390;
+  const expectedBoard = d.kind === 'desktop' && m.width > 900 ? 1280 : landscapeTablet ? 720 : 390;
   if (d.kind === 'tablet') {
     if (variant !== 'text130' && m.heroHeight > m.height + 2)
       failures.push('hero: tablet hero extends beyond one screen');
@@ -473,7 +476,10 @@ function expectations({ device: d, variant }, m) {
     failures.push(`join: member names are too large (${m.memberFont}px)`);
   if (m.splitNames.length)
     failures.push(`join: names split mid-word: ${[...new Set(m.splitNames)].join(', ')}`);
-  if (m.buildspaceCopy && !/find\s+passion,\s+community,\s+and\s+accountability/.test(m.buildspaceCopy))
+  if (
+    m.buildspaceCopy &&
+    !/find\s+passion,\s+community,\s+and\s+accountability/.test(m.buildspaceCopy)
+  )
     failures.push('buildspace: missing spaces around highlighted words');
   if (landscapeTablet) {
     if (m.largestProgramPhoto > m.width * 0.58)
