@@ -1,0 +1,292 @@
+---
+import projects from '../../data/buildspace-projects.json';
+
+/* "what do you dream of making?": a list of ideas, each tied to a real past project. Pointing
+   at an idea swaps the photo of that project; the photo opens it in the directory. It cycles on
+   its own until someone takes over. Talks to the directory with the "bs:show" and "bs:lucky"
+   window events. */
+const dreams = (
+  [
+    ['Make the app you wish existed.', 'HeartBeats'],
+    ['Build a robot out of cardboard.', 'AutoFetcher'],
+    [
+      'Write the book only you could write.',
+      'Us And AI: The Progress of AI and How We Will Stay as Humans',
+    ],
+    ['Take your favorite hobby further.', 'Plink: Piano Map'],
+    ['Teach an AI to throw a punch.', 'AI Boxer'],
+    ['Share your perspective on YouTube.', "Graham's Youtube"],
+  ] as const
+)
+  .map(([line, name]) => ({ line, project: projects.find((p) => p.name === name) }))
+  .filter((d) => d.project)
+  .map(({ line, project }) => ({
+    line,
+    name: project!.name,
+    title: project!.name.split(':')[0],
+    by: project!.by,
+    cohort: project!.cohort,
+    image: '/images/buildspace/projects/' + encodeURIComponent(project!.image),
+  }));
+const first = dreams[0];
+---
+
+<section class="dr" data-dreams data-items={JSON.stringify(dreams)}>
+  <div class="dr-in">
+    <div>
+      <h2>what do you <span class="hl">dream</span> of making?</h2>
+      <ul>
+        {
+          dreams.map((d, i) => (
+            <li>
+              <button type="button" data-i={i} aria-pressed={i === 0 ? 'true' : 'false'}>
+                {d.line}
+              </button>
+            </li>
+          ))
+        }
+      </ul>
+      <div class="dr-acts">
+        <button type="button" class="dr-btn" data-lucky>surprise me</button>
+        <a class="dr-btn dr-line" href="#projects">see all {projects.length} projects</a>
+      </div>
+    </div>
+    <button type="button" class="dr-photo" data-snap>
+      <span class="dr-im"><img src={first.image} alt="" /></span>
+      <span class="dr-cap">
+        <span>
+          <b>{first.title}</b>
+          <small>by {first.by}, cohort {first.cohort}</small>
+        </span>
+        <span class="dr-more">see project</span>
+      </span>
+    </button>
+  </div>
+</section>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-dreams]');
+  if (root) {
+    type D = {
+      line: string;
+      name: string;
+      title: string;
+      by: string;
+      cohort: number;
+      image: string;
+    };
+    const items: D[] = JSON.parse(root.dataset.items!);
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('ul button')];
+    const snap = root.querySelector<HTMLElement>('[data-snap]')!;
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    let at = 0;
+    let auto = !calm;
+
+    function show(i: number) {
+      at = i;
+      const d = items[i];
+      buttons.forEach((b, j) => b.setAttribute('aria-pressed', String(j === i)));
+      snap.innerHTML = `<span class="dr-im"><img src="${esc(d.image)}" alt=""></span><span class="dr-cap"><span><b>${esc(d.title)}</b><small>by ${esc(d.by)}, cohort ${esc(d.cohort)}</small></span><span class="dr-more">see project</span></span>`;
+      snap.classList.remove('swap');
+      void snap.offsetWidth;
+      snap.classList.add('swap');
+    }
+    buttons.forEach((b) => {
+      const take = () => {
+        auto = false;
+        if (Number(b.dataset.i) !== at) show(Number(b.dataset.i));
+      };
+      b.addEventListener('mouseenter', take);
+      b.addEventListener('focus', take);
+      b.addEventListener('click', take);
+    });
+    snap.addEventListener('click', () =>
+      window.dispatchEvent(
+        new CustomEvent('bs:show', {
+          detail: { name: items[at].name, names: items.map((d) => d.name) },
+        }),
+      ),
+    );
+    root
+      .querySelector('[data-lucky]')!
+      .addEventListener('click', () => window.dispatchEvent(new Event('bs:lucky')));
+    setInterval(() => {
+      if (auto && !document.hidden && !document.querySelector('dialog[open]'))
+        show((at + 1) % items.length);
+    }, 3800);
+  }
+</script>
+
+<style>
+  .dr {
+    max-width: 1500px;
+    margin-inline: auto;
+    padding: var(--section-gap) var(--page-inset) 0;
+  }
+  .dr-in {
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: clamp(32px, 5vw, 88px);
+    align-items: center;
+  }
+  h2 {
+    margin: 0;
+    font: 400 var(--size-heading) / 1.02 var(--font-display);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  .hl {
+    background: linear-gradient(
+      transparent 45%,
+      var(--cseed-sun) 45%,
+      var(--cseed-sun) 92%,
+      transparent 92%
+    );
+  }
+  ul {
+    margin: clamp(24px, 3vw, 40px) 0;
+    padding: 0;
+    list-style: none;
+  }
+  li button {
+    display: block;
+    width: 100%;
+    padding: 13px 0;
+    border: 0;
+    border-bottom: 1px solid #0003;
+    background: none;
+    text-align: left;
+    font: 400 clamp(21px, 2vw, 29px) / 1.25 var(--font-display);
+    letter-spacing: -0.03em;
+    cursor: pointer;
+    transition:
+      padding 0.3s var(--ease-soft),
+      background 0.3s;
+  }
+  li:first-child button {
+    border-top: 1px solid #0003;
+  }
+  li button:hover,
+  li button[aria-pressed='true'] {
+    padding-left: 16px;
+    background: var(--cseed-sun);
+  }
+  .dr-acts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .dr-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    padding: 10px 24px;
+    border: 0;
+    background: var(--cseed-ink);
+    color: #fff;
+    font: 500 1rem / 1 var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background 0.2s,
+      color 0.2s,
+      transform 0.2s var(--ease-soft);
+  }
+  .dr-btn:hover {
+    background: var(--cseed-sun);
+    color: var(--cseed-ink);
+    transform: rotate(-1.2deg);
+  }
+  .dr-line {
+    background: none;
+    color: var(--cseed-ink);
+    box-shadow: inset 0 0 0 1.5px var(--cseed-ink);
+  }
+  .dr-line:hover {
+    background: var(--cseed-ink);
+    color: #fff;
+  }
+  .dr-photo {
+    display: block;
+    width: 100%;
+    padding: clamp(8px, 0.9vw, 14px);
+    border: 0;
+    background: #fff;
+    box-shadow: 0 10px 26px #0000001f;
+    rotate: 1.8deg;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition:
+      rotate 0.35s var(--ease-soft),
+      scale 0.35s var(--ease-soft);
+  }
+  .dr-photo:hover {
+    rotate: 0deg;
+    scale: 1.015;
+  }
+  .dr-photo :global(.dr-im) {
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: #ddd;
+  }
+  .dr-photo :global(.dr-im img) {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .dr-photo :global(.dr-cap) {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 16px;
+    padding: 16px 6px 6px;
+  }
+  .dr-photo :global(.dr-cap > span:first-child) {
+    min-width: 0;
+    overflow: hidden;
+  }
+  .dr-photo :global(b) {
+    display: block;
+    overflow: hidden;
+    font: 400 clamp(24px, 2.1vw, 30px) / 1.15 var(--font-display);
+    letter-spacing: -0.03em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dr-photo :global(small) {
+    display: block;
+    overflow: hidden;
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dr-photo :global(.dr-more) {
+    flex: none;
+    font-size: 0.9375rem;
+    text-decoration: underline;
+  }
+  .dr-photo:global(.swap) {
+    animation: swap 0.45s var(--ease-soft);
+  }
+  @keyframes swap {
+    from {
+      transform: translateY(18px) rotate(-5deg);
+      opacity: 0.25;
+    }
+  }
+  @media (max-width: 800px) {
+    .dr-in {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 26px;
+    }
+    ul {
+      margin: 0;
+    }
+  }
+</style>

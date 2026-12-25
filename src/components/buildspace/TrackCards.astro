@@ -1,0 +1,209 @@
+---
+import projects from '../../data/buildspace-projects.json';
+import { sprout, cream, type SproutOptions } from './sprout-svg';
+
+/* "pick your track": four colored cards, each with a sprout that fits the track. A card filters
+   the project directory to that track ("bs:filter" window event) and scrolls to it. */
+const count = (track: string) => projects.filter((p) => p.track === track).length;
+const cards: [string, string, string, string, boolean, SproutOptions][] = [
+  [
+    'software',
+    'software',
+    'Apps, AI, web dev, systems, all the code‑y things.',
+    '#2f55e8',
+    false,
+    { c: '#F5D140', f: '#1B1B1B', b: '#F2A93B', e: 'up', r: [370, -210], t: 'laptop', a: -6 },
+  ],
+  [
+    'hardware',
+    'hardware',
+    'Robots, light shows, sensors, drones. We’re partnering with the animation fund and others to cover hardware tools.',
+    '#ff8038',
+    true,
+    { ...cream, e: 'shut', m: 'smile', t: 'hammer', a: -78, r: [350, -70] },
+  ],
+  [
+    'xr',
+    'extended reality',
+    'AR and VR apps, immersive games, virtual worlds. Vision Pro and Quest 3 headsets provided with XRA at UW.',
+    '#3b2077',
+    false,
+    { c: '#7ADFBB', f: '#14532D', e: 'vr', m: 'smile', r: [370, -300], l: [-370, -300] },
+  ],
+  [
+    'creatives',
+    'creatives',
+    'Film, photography, writing, crochet, art, and design of every kind.',
+    '#f26ca7',
+    true,
+    {
+      c: '#fff',
+      f: '#1B1F5E',
+      b: '#FFB3C7',
+      m: 'smile',
+      t: 'pencil',
+      a: -58,
+      g: '#14532D',
+      v: '#A9DB4E',
+    },
+  ],
+];
+---
+
+<section class="tk" id="tracks">
+  <div class="tk-in">
+    <h2>pick your track</h2>
+    <p class="tk-lede">
+      Everyone builds in the same room. Tracks make sure there’s a mentor who gets your kind of
+      project.
+    </p>
+    <div class="tracks">
+      {
+        cards.map(([key, label, body, bg, dark, o]) => (
+          <button
+            type="button"
+            class:list={['tr', { dk: dark }]}
+            data-track={key}
+            style={`background:${bg}`}
+          >
+            <span class="who" set:html={sprout(o)} />
+            <h3>{label}</h3>
+            <p>{body}</p>
+            <span class="go">
+              {count(key) ? `see ${count(key)} projects` : 'new track, be the first'}
+            </span>
+          </button>
+        ))
+      }
+    </div>
+  </div>
+</section>
+
+<script>
+  document
+    .querySelectorAll<HTMLElement>('[data-track]')
+    .forEach((card) =>
+      card.addEventListener('click', () =>
+        window.dispatchEvent(
+          new CustomEvent('bs:filter', { detail: { track: card.dataset.track } }),
+        ),
+      ),
+    );
+</script>
+
+<style>
+  .tk {
+    padding: var(--section-gap) 0 clamp(40px, 5vw, 72px);
+  }
+  .tk-in {
+    max-width: 1500px;
+    margin-inline: auto;
+    padding-inline: var(--page-inset);
+  }
+  h2 {
+    margin: 0;
+    font: 400 var(--size-heading) / 1.02 var(--font-display);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  .tk-lede {
+    max-width: 36em;
+    margin: 16px 0 0;
+    font-size: 1.1875rem;
+  }
+  .tracks {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    margin-top: clamp(28px, 4vw, 56px);
+  }
+  .tr {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    min-height: 480px;
+    padding: 22px 22px 26px;
+    border: 0;
+    color: #fff;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+    transition: translate 0.35s var(--ease-soft);
+  }
+  .tr.dk {
+    --hc: #fff;
+    color: #000;
+  }
+  .tr:hover {
+    translate: 0 -12px;
+  }
+  .tr:hover .who :global(svg) {
+    animation: bob 0.8s ease-in-out infinite;
+  }
+  @keyframes bob {
+    50% {
+      transform: translateY(-4%) rotate(3deg);
+    }
+  }
+  .who {
+    display: grid;
+    place-items: center;
+    height: 190px;
+    margin-bottom: 18px;
+  }
+  .who :global(svg) {
+    width: 170px;
+    height: 173px;
+    overflow: visible;
+  }
+  h3 {
+    margin: 0 0 10px;
+    font: 400 clamp(28px, 2.5vw, 38px) / 1.15 var(--font-display);
+    letter-spacing: -0.03em;
+  }
+  p {
+    margin: 0;
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .go {
+    margin-top: auto;
+    padding-top: 20px;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  @media (max-width: 1080px) {
+    .tracks {
+      grid-template-columns: 1fr 1fr;
+    }
+    .tr {
+      min-height: 420px;
+    }
+  }
+  @media (max-width: 560px) {
+    .tracks {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .tr {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      column-gap: 18px;
+      min-height: 0;
+      padding: 22px 18px;
+    }
+    .who {
+      grid-row: 1 / 4;
+      align-self: start;
+      height: auto;
+      margin: 0;
+      padding-top: 10px;
+    }
+    .who :global(svg) {
+      width: 92px;
+      height: 94px;
+    }
+    .go {
+      padding-top: 12px;
+    }
+  }
+</style>

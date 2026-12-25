@@ -3431,7 +3431,7 @@
     // What he says while strolling depends on what he's standing on: the text itself, then the
     // section it sits in, then the page. Nothing relevant to say, nothing said.
     const CONTEXT = [
-      [/buildspace|cohort 6|your idea to life|half-formed/i, ["buildspace: six weeks, one build night a week, and a demo at the end!", "got a half-formed idea? bring it to buildspace", "next cohort's dates are coming soon, follow @cseeduw on instagram!"]],
+      [/buildspace|cohort 6|your idea to life|half-formed|dream of making|pick your track|past cohorts|good questions|what would you build/i, ["buildspace: six weeks, one build night a week, and a demo at the end!", "got a half-formed idea? bring it to buildspace", "89 projects from past cohorts, go poke around the directory!", "next cohort's dates are coming soon, follow @cseeduw on instagram!"]],
       [/launchpad/i, ["launchpad is a six-week cohort every winter quarter", "personal project or startup, launchpad is for you!", "launchpad applications open in the winter, keep an eye out!"]],
       [/buildher|women and non-binary/i, ["buildHER is for women and non-binary builders", "buildHER has socials, workshops and mentorship", "launchpad is buildHER's yearly cohort, every winter"]],
       [/saturdays?|foundations|capitol hill|pizza/i, ["saturdays are 12 to 3 PM at Foundations in Capitol Hill!", "there's a pizza break at 1 PM :)", "no idea yet? come build anyway", "sign up for saturdays on luma!"]],

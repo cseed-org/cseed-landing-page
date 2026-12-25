@@ -1,0 +1,327 @@
+---
+import { sprout, yellow, cream, type SproutOptions } from './sprout-svg';
+
+/* "what would you build?": the visitor types a half-formed idea and it is planted in a garden
+   next to what past cohorts grew. Nothing is sent or saved; it is just for fun. After planting
+   we point to Instagram, where applications will be announced. */
+const INSTAGRAM = 'https://www.instagram.com/cseeduw/';
+const beds: [string, SproutOptions, 'up' | 'dot' | 'shut' | 'lol', number][] = [
+  ['HeartBeats', yellow, 'up', 110],
+  ['Plink', { c: '#F26CA7', f: '#1B1B1B' }, 'dot', 60],
+  ['AutoFetcher', cream, 'shut', 130],
+  ['Jam Journal', { c: '#2F55E8' }, 'up', 80],
+  ['CrowdLight', { c: '#FF8038', f: '#1B1B1B' }, 'lol', 120],
+  ['Wormodoro', { c: '#3B2077', b: '#6A48B5' }, 'dot', 70],
+  ['Nivo', { c: '#fff', f: '#1B1F5E', b: '#FFB3C7' }, 'up', 100],
+];
+const tilt = [-3, 2, -2, 3];
+---
+
+<section class="ga" id="garden" data-garden data-instagram={INSTAGRAM}>
+  <div class="ga-wrap ga-form">
+    <div>
+      <h2>what would you build?</h2>
+      <p class="ga-lede">
+        Plant it here, next to what past cohorts grew. Then follow us on Instagram and we’ll tell
+        you when it’s time to start building.
+      </p>
+    </div>
+    <div data-gstep>
+      <form class="sign" data-idea>
+        <label for="ga-idea">Your half-formed idea</label>
+        <div class="row">
+          <input
+            id="ga-idea"
+            required
+            maxlength="48"
+            placeholder="a robot that waters my plants"
+            autocomplete="off"
+          />
+          <button class="btn">plant it</button>
+        </div>
+        <p class="note">
+          Up to 48 characters. Messy is fine. It stays private, saved only in this browser.
+        </p>
+      </form>
+    </div>
+  </div>
+  <div class="ga-wrap bed" data-bed>
+    {
+      beds.map(([name, o, e, h], i) => (
+        <div class="pl" style={`--h:${h}px;--r:${tilt[i % 4]}deg`}>
+          <b>{name}</b>
+          <Fragment
+            set:html={sprout({
+              ...o,
+              e,
+              m: e === 'shut' ? 'smile' : '',
+              l: [-370, -60],
+              r: [360, -300],
+            })}
+          />
+          <div class="st" />
+        </div>
+      ))
+    }
+  </div>
+  <div class="ground">Every idea starts as a seed.</div>
+</section>
+
+<script>
+  import { sprout } from './sprout-svg';
+
+  const root = document.querySelector<HTMLElement>('[data-garden]');
+  if (root) {
+    const bed = root.querySelector<HTMLElement>('[data-bed]')!;
+    const step = root.querySelector<HTMLElement>('[data-gstep]')!;
+    const form = root.querySelector<HTMLFormElement>('[data-idea]')!;
+    // Planted ideas are kept in this browser only (localStorage). They are never sent anywhere,
+    // so nobody else sees them.
+    const KEY = 'cseed-garden-ideas';
+    const load = (): string[] => {
+      try {
+        const v = JSON.parse(localStorage.getItem(KEY) || '[]');
+        return Array.isArray(v) ? v.filter((x) => typeof x === 'string').slice(0, 12) : [];
+      } catch {
+        return [];
+      }
+    };
+    const save = (list: string[]) => {
+      try {
+        localStorage.setItem(KEY, JSON.stringify(list));
+      } catch {
+        /* private mode or storage full: the idea just won't survive a reload */
+      }
+    };
+    const ideas = load();
+
+    const grow = (text: string, fresh: boolean) => {
+      const plant = document.createElement('div');
+      plant.className = fresh ? 'pl new' : 'pl';
+      plant.style.cssText = '--h:150px;--r:2deg';
+      const label = document.createElement('b');
+      label.textContent = text;
+      plant.append(label);
+      plant.insertAdjacentHTML(
+        'beforeend',
+        sprout({ c: '#14532D', b: '#2E7D4B', e: 'lol', m: '', l: [-370, -60], r: [360, -300] }) +
+          '<div class="st"></div>',
+      );
+      bed.insertBefore(plant, bed.children[window.innerWidth < 800 ? 2 : 3]);
+    };
+    ideas.forEach((t) => grow(t, false));
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = form.querySelector<HTMLInputElement>('input')!;
+      const text = input.value.trim().slice(0, 48);
+      if (!text) return;
+      grow(text, true);
+      ideas.unshift(text);
+      save(ideas.slice(0, 12));
+      step.innerHTML =
+        '<p class="planted">Planted. Only you can see it, and it stays in this browser. We’ll announce the next cohort on Instagram.</p><p><a class="btn" target="_blank" rel="noopener noreferrer"></a></p>';
+      const a = step.querySelector('a')!;
+      a.href = root.dataset.instagram!;
+      a.textContent = 'follow @cseeduw';
+    });
+  }
+</script>
+
+<style>
+  .ga {
+    position: relative;
+    overflow: hidden;
+    margin-top: var(--section-gap);
+    padding-top: var(--section-gap);
+    background: var(--bs-mint, #7adfbb);
+  }
+  .ga-wrap {
+    max-width: 1500px;
+    margin-inline: auto;
+    padding-inline: var(--page-inset);
+  }
+  .ga-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(24px, 5vw, 88px);
+    align-items: end;
+  }
+  h2 {
+    margin: 0;
+    font: 400 var(--size-heading) / 1.02 var(--font-display);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  .ga-lede {
+    max-width: 28em;
+    margin: 16px 0 0;
+    font-size: 1.1875rem;
+  }
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 500;
+  }
+  .row {
+    display: flex;
+    background: #fff;
+    box-shadow: inset 0 0 0 1.5px var(--cseed-ink);
+  }
+  .row input {
+    flex: 1;
+    min-height: 54px;
+    padding: 12px 16px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 1.0625rem;
+  }
+  .btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    padding: 10px 24px;
+    border: 0;
+    background: var(--cseed-ink);
+    color: #fff;
+    font: 500 1rem / 1 var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  .btn:hover {
+    background: var(--cseed-sun);
+    color: var(--cseed-ink);
+  }
+  .note {
+    min-height: 1.5em;
+    margin: 8px 0 0;
+    color: var(--text-muted);
+    font-size: 0.9375rem;
+  }
+  [data-gstep] :global(.planted) {
+    margin: 0 0 16px;
+    font: 400 clamp(21px, 1.8vw, 27px) / 1.25 var(--font-display);
+    letter-spacing: -0.025em;
+  }
+  [data-gstep] :global(.btn) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    padding: 10px 24px;
+    background: var(--cseed-ink);
+    color: #fff;
+    font: 500 1rem / 1 var(--font-body);
+    text-decoration: none;
+  }
+  .bed {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: clamp(4px, 1vw, 16px);
+    min-height: 300px;
+    margin-top: clamp(40px, 6vw, 88px);
+  }
+  /* The plants are made by the page and by the script, so style them from the bed. */
+  .bed :global(.pl) {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    max-width: 150px;
+  }
+  .bed :global(.pl b) {
+    max-width: 100%;
+    margin-bottom: 8px;
+    padding: 7px 10px;
+    background: #fff;
+    box-shadow: 0 4px 10px #0002;
+    font: 400 1rem / 1.2 var(--font-display);
+    text-align: center;
+    overflow-wrap: anywhere;
+    rotate: var(--r);
+  }
+  .bed :global(.pl svg) {
+    z-index: 1;
+    width: 64px;
+    height: 66px;
+    margin-bottom: -6px;
+    overflow: visible;
+  }
+  .bed :global(.pl .st) {
+    position: relative;
+    width: 7px;
+    height: var(--h);
+    background: #30881c;
+  }
+  .bed :global(.pl .st::before),
+  .bed :global(.pl .st::after) {
+    content: '';
+    position: absolute;
+    width: 28px;
+    height: 16px;
+    background: #80c41a;
+    top: 45%;
+  }
+  .bed :global(.pl .st::before) {
+    right: 6px;
+    border-radius: 100% 0;
+  }
+  .bed :global(.pl .st::after) {
+    left: 6px;
+    top: 28%;
+    border-radius: 0 100%;
+  }
+  .bed :global(.pl.new) {
+    animation: sprout 1.1s var(--ease-soft);
+  }
+  .bed :global(.pl.new b) {
+    background: var(--cseed-sun);
+  }
+  @keyframes sprout {
+    from {
+      transform: translateY(100%) scaleY(0.3);
+    }
+  }
+  .ground {
+    padding: 16px 0;
+    background: #14532d;
+    color: #fff;
+    font-size: 0.9375rem;
+    text-align: center;
+  }
+  @media (max-width: 800px) {
+    .ga-form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .bed :global(.pl:nth-child(n + 5)) {
+      display: none;
+    }
+    .bed :global(.pl b) {
+      padding: 6px 4px;
+      font-size: 0.8125rem;
+      overflow-wrap: break-word;
+    }
+  }
+  @media (max-width: 560px) {
+    .row {
+      flex-direction: column;
+    }
+    .row .btn {
+      width: 100%;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .bed :global(.pl.new) {
+      animation: none;
+    }
+  }
+</style>

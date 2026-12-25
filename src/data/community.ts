@@ -181,6 +181,13 @@ export const TEAM: TeamMember[] = [
     linkedin: 'https://www.linkedin.com/in/shuhuiyang-uofwa/',
   },
   {
+    name: 'Jia Ruparel',
+    photo: photo('jia-ruparel'),
+    role: 'Director',
+    teams: ['BuildHER'],
+    linkedin: 'https://www.linkedin.com/in/jia-ruparel-11a069273/',
+  },
+  {
     name: 'Sky Bisht',
     photo: photo('sky-bisht'),
     role: 'Special Projects',
