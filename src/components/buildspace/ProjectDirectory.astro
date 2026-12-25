@@ -1,676 +1,696 @@
 ---
 import projects from '../../data/buildspace-projects.json';
-import ProgramHeading from '../program/ProgramHeading.astro';
-import Reveal from '../core/Reveal.astro';
-import TextLink from '../core/TextLink.astro';
-import SearchIcon from '../journal/SearchIcon.astro';
+import { sprout, yellow } from './sprout-svg';
 
 /* The buildspace project directory: every project from past cohorts, as polaroid cards the
    visitor can search, filter by track and cohort, and open for the full story. The cards are
    plain HTML, so the list is readable without scripts; the script adds the filters, the
-   "show more" button and the details dialog. Data: src/data/buildspace-projects.json. */
+   "show more" button and the details dialog. Data: src/data/buildspace-projects.json.
+
+   Other sections talk to it with window events: "bs:filter" ({ track }) filters and scrolls
+   here, "bs:show" ({ name, names? }) opens a project, "bs:lucky" opens a random one. */
 type Project = (typeof projects)[number];
 
-const TRACK_LABEL: Record<string, string> = {
-  software: 'software',
-  hardware: 'hardware',
-  creatives: 'creatives',
-  wildcard: 'wildcard',
+const TRACKS: Record<string, [string, string, string]> = {
+  software: ['software', '#2f55e8', '#fff'],
+  hardware: ['hardware', '#ff8038', '#000'],
+  xr: ['extended reality', '#3b2077', '#fff'],
+  creatives: ['creatives', '#f26ca7', '#000'],
+  wildcard: ['wildcard', '#0e8a8a', '#fff'],
 };
-const tracks = ['software', 'hardware', 'creatives', 'wildcard'].filter((t) =>
-  projects.some((p) => p.track === t),
-);
+const IMAGES = '/images/buildspace/projects/';
+const count = (track: string) => projects.filter((p) => p.track === track).length;
 const cohorts = [...new Set(projects.map((p) => p.cohort))].sort((a, b) => b - a);
 
-// Featured projects first, then the newest cohort.
-const sorted = [...projects].sort(
-  (a, b) => Number(b.featured) - Number(a.featured) || b.cohort - a.cohort,
-);
-const tilts = [-1.2, 0.8, -0.5, 1.1, -0.9, 0.4];
-const shown = 6;
-
-const siteOf = (url: string) => new URL(url).hostname.replace(/^www\./, '');
+// The three featured projects lead, then everything in the data file's order (newest first).
+const STARS = ['AutoFetcher', 'HeartBeats', 'Jam Journal'];
+const isStar = (p: Project) => STARS.includes(p.name);
+const sorted = [...projects].sort((a, b) => Number(isStar(b)) - Number(isStar(a)));
+const tilts = [-1.2, 0.8, -0.6, 1.1];
 const demoLabel = (url: string) =>
   /\.(mp4|webm|png|jpe?g)$/i.test(url) ? 'watch the demo' : 'see it live';
+const data = sorted.map((p: Project) => ({
+  n: p.name,
+  by: p.by,
+  t: p.track,
+  c: p.cohort,
+  f: isStar(p),
+  d: p.blurb,
+  x: p.overview,
+  w: p.tech,
+  i: IMAGES + encodeURIComponent(p.image),
+  u: p.demo && /^https:\/\//.test(p.demo) ? p.demo : '',
+  l: p.demo ? demoLabel(p.demo) : '',
+}));
 const searchText = (p: Project) =>
-  [p.name, p.by, p.blurb, p.overview, p.tech.join(' '), p.track, `cohort ${p.cohort}`]
+  [p.name, p.by, p.blurb, p.overview, p.tech.join(' '), TRACKS[p.track]?.[0], `cohort ${p.cohort}`]
     .join(' ')
     .toLowerCase();
 ---
 
-<section class="program-section pd" id="projects" data-directory aria-labelledby="pd-heading">
-  <button
-    type="button"
-    class="pd-toggle"
-    data-pd-toggle
-    aria-expanded="true"
-    aria-controls="pd-body"
-    hidden
-  >
-    <span data-pd-toggle-label>close directory</span>
-    <svg
-      viewBox="0 0 24 24"
-      width="18"
-      height="18"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="2"
-      aria-hidden="true"
-    >
-      <path data-pd-toggle-icon d="M5 5 19 19M19 5 5 19"></path>
-    </svg>
-  </button>
-  <div id="pd-heading">
-    <ProgramHeading eyebrow="the project directory">what past cohorts built.</ProgramHeading>
-  </div>
-  <Reveal delay={120}>
-    <p class="pd-lede">
-      {projects.length} projects from past cohorts, from apps and robots to books and TikToks. Search
-      them, filter by track or cohort, and open any one for the whole story.
-    </p>
-  </Reveal>
+<section class="pd-wrap" id="projects" data-directory>
+  <div class="pd">
+    <div class="pd-head">
+      <h2 id="pd-heading">what past cohorts built</h2>
+      <button type="button" class="pd-btn pd-line" data-lucky hidden>surprise me</button>
+    </div>
 
-  <div id="pd-body" data-pd-body>
     <div class="pd-controls" data-pd-controls hidden>
-      <div class="pd-search" role="search">
-        <SearchIcon />
+      <div class="pd-find" role="search">
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 20 20"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="m13 13 6 6"></path></svg
+        >
         <input
           type="search"
           aria-label="Search projects"
-          placeholder="Search by project, builder or tool"
-          autocomplete="off"
+          placeholder="Search projects, people, tools"
           data-pd-search
         />
       </div>
-      <div class="pd-filter" role="group" aria-label="Filter by track" data-pd-group="track">
-        <span class="pd-filter-label">track</span>
-        <button type="button" data-value="" aria-pressed="true"><span>all</span></button>
+      <div class="pd-fl" role="group" aria-label="Filter by track">
+        <span>track</span>
+        <button type="button" data-pd-track="" aria-pressed="true">
+          all <small>{projects.length}</small>
+        </button>
         {
-          tracks.map((t) => (
-            <button type="button" data-value={t} aria-pressed="false">
-              <span>{TRACK_LABEL[t]}</span>
+          Object.entries(TRACKS).map(([key, [label, bg, fg]]) => (
+            <button
+              type="button"
+              data-pd-track={key}
+              aria-pressed="false"
+              style={`--c:${bg};--t:${fg}`}
+            >
+              {label} <small>{count(key)}</small>
             </button>
           ))
         }
       </div>
-      <div class="pd-filter" role="group" aria-label="Filter by cohort" data-pd-group="cohort">
-        <span class="pd-filter-label">cohort</span>
-        <button type="button" data-value="" aria-pressed="true"><span>all</span></button>
+      <div class="pd-fl" role="group" aria-label="Filter by cohort">
+        <span>cohort</span>
+        <button type="button" data-pd-cohort="" aria-pressed="true">all</button>
         {
           cohorts.map((c) => (
-            <button type="button" data-value={String(c)} aria-pressed="false">
-              <span>{c}</span>
+            <button type="button" data-pd-cohort={String(c)} aria-pressed="false">
+              {c}
             </button>
           ))
         }
       </div>
-      <p class="pd-count" role="status" data-pd-count></p>
     </div>
+
+    <p class="pd-count" role="status" data-pd-count>{projects.length} projects</p>
 
     <ul class="pd-grid" data-pd-grid>
       {
         sorted.map((p, i) => (
-          <li
-            class="pd-card"
-            style={`--tilt:${tilts[i % tilts.length]}deg`}
-            data-track={p.track}
-            data-cohort={p.cohort}
-            data-text={searchText(p)}
-            data-index={i}
-          >
-            <div class="pd-photo">
-              <img
-                src={`/images/buildspace/projects/${p.image}`}
-                alt=""
-                width="800"
-                height="600"
-                loading="lazy"
-                decoding="async"
-              />
-              <p class="pd-tags">
-                <span>{TRACK_LABEL[p.track]}</span>
-                <span>cohort {p.cohort}</span>
-                {p.featured && <span class="pd-featured">featured</span>}
-              </p>
-            </div>
-            <h3 class="pd-name">
-              <button type="button" class="pd-open" data-pd-open={i} aria-haspopup="dialog">
-                {p.name}
-              </button>
-            </h3>
-            <p class="pd-by">by {p.by}</p>
-            <p class="pd-blurb">{p.blurb}</p>
-            <p class="pd-tech" aria-label="Built with">
-              {p.tech.slice(0, 3).map((t) => (
-                <span>{t}</span>
-              ))}
-              {p.tech.length > 3 && <span>+{p.tech.length - 3}</span>}
-            </p>
-            <template data-pd-detail>
-              <img
-                class="pd-detail-image"
-                src={`/images/buildspace/projects/${p.image}`}
-                alt={`Screenshot of ${p.name}`}
-                width="800"
-                height="600"
-              />
-              <div class="pd-detail-body">
-                <p class="pd-tags">
-                  <span>{TRACK_LABEL[p.track]}</span>
+          <li data-pd-card data-i={i} data-search={searchText(p)}>
+            <button type="button" class="pd-card" data-pd-open>
+              <span class="pd-photo" style={`--r:${tilts[i % 4]}deg`}>
+                <span class="pd-im">
+                  <img
+                    src={IMAGES + encodeURIComponent(p.image)}
+                    alt=""
+                    width={p.w}
+                    height={p.h}
+                    loading="lazy"
+                  />
+                </span>
+                <span class="pd-tag" style={`--c:${TRACKS[p.track]?.[1]}`}>
+                  <i />
+                  {TRACKS[p.track]?.[0]}
                   <span>cohort {p.cohort}</span>
-                  {p.featured && <span class="pd-featured">featured</span>}
-                </p>
-                <h3 id={`pd-title-${i}`} class="pd-name pd-detail-name">
-                  {p.name}
-                </h3>
-                <p class="pd-by">by {p.by}</p>
-                <p class="pd-detail-text">{p.overview || p.blurb}</p>
-                <p class="pd-detail-label">built with</p>
-                <p class="pd-tech">
-                  {p.tech.map((t) => (
-                    <span>{t}</span>
-                  ))}
-                </p>
-                {p.demo && (
-                  <p class="pd-detail-link">
-                    <TextLink href={p.demo} external>
-                      {demoLabel(p.demo)}
-                    </TextLink>
-                    <span class="pd-site">{siteOf(p.demo)}</span>
-                  </p>
-                )}
-              </div>
-            </template>
+                  {isStar(p) && <span class="pd-hl">featured</span>}
+                </span>
+              </span>
+              <span class="pd-name">{p.name}</span>
+              <span class="pd-by">by {p.by}</span>
+              <span class="pd-blurb">{p.blurb}</span>
+            </button>
           </li>
         ))
       }
     </ul>
 
-    <p class="pd-none" data-pd-none hidden>
-      Nothing matches that yet. Try another word, or clear the filters.
-    </p>
-    <div class="pd-more" data-pd-more hidden>
-      <button type="button" class="pd-more-button" data-pd-more-button>show more projects</button>
+    <div class="pd-empty" data-pd-empty hidden>
+      <div
+        class="pd-empty-art"
+        data-empty-art="xr"
+        set:html={sprout({ c: '#3B2077', e: 'vr', m: 'smile', r: [350, -400] })}
+        hidden
+      />
+      <div
+        class="pd-empty-art"
+        data-empty-art="none"
+        set:html={sprout({ ...yellow, e: 'dot', m: 'smile', r: [330, 40] })}
+        hidden
+      />
+      <div>
+        <h3 data-pd-empty-title>Nothing matches that yet.</h3>
+        <p data-pd-empty-body>Try another word, or clear the filters.</p>
+        <p><button type="button" class="pd-btn pd-line" data-pd-clear>show all projects</button></p>
+      </div>
     </div>
+
+    <button type="button" class="pd-btn pd-line pd-more" data-pd-more hidden></button>
   </div>
 
-  <dialog class="pd-dialog" data-pd-dialog aria-labelledby="pd-dialog-title">
-    <form method="dialog" class="pd-close-wrap">
-      <button class="pd-close" aria-label="Close project details">close</button>
-    </form>
-    <div class="pd-dialog-content" data-pd-dialog-content></div>
+  <dialog class="pd-dlg" data-pd-dialog aria-labelledby="pd-dt">
+    <div class="pd-dlg-body" data-pd-dbody></div>
+    <div class="pd-dbar">
+      <button type="button" data-pd-prev>←<i> previous</i></button>
+      <button type="button" data-lucky>surprise me</button>
+      <button type="button" data-pd-next><i>next </i>→</button>
+      <button type="button" data-pd-close>close ×</button>
+    </div>
   </dialog>
+
+  <script type="application/json" id="bs-projects" set:html={JSON.stringify(data)} />
+  <script type="application/json" id="bs-tracks" set:html={JSON.stringify(TRACKS)} />
 </section>
 
-<script define:vars={{ pageSize: shown }}>
-  const root = document.querySelector('[data-directory]');
+<script>
+  type P = {
+    n: string;
+    by: string;
+    t: string;
+    c: number;
+    f: boolean;
+    d: string;
+    x: string;
+    w: string[];
+    i: string;
+    u: string;
+    l: string;
+  };
+  const root = document.querySelector<HTMLElement>('[data-directory]');
   if (root) {
-    const controls = root.querySelector('[data-pd-controls]');
-    const input = root.querySelector('[data-pd-search]');
-    const cards = [...root.querySelectorAll('.pd-card')];
-    const count = root.querySelector('[data-pd-count]');
-    const none = root.querySelector('[data-pd-none]');
-    const more = root.querySelector('[data-pd-more]');
-    const moreButton = root.querySelector('[data-pd-more-button]');
-    const dialog = root.querySelector('[data-pd-dialog]');
-    const content = root.querySelector('[data-pd-dialog-content]');
-    const state = { track: '', cohort: '', limit: pageSize };
-    controls.hidden = false;
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const all = <T extends Element>(s: string) => [...root.querySelectorAll<T>(s)];
+    const P: P[] = JSON.parse(document.getElementById('bs-projects')!.textContent!);
+    const TR: Record<string, [string, string, string]> = JSON.parse(
+      document.getElementById('bs-tracks')!.textContent!,
+    );
+    const esc = (s: unknown) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+    const cards = all<HTMLElement>('[data-pd-card]');
+    const dialog = q<HTMLDialogElement>('[data-pd-dialog]');
+    const search = q<HTMLInputElement>('[data-pd-search]');
 
-    // "Close directory" folds everything but the title and the line under it.
-    const toggle = root.querySelector('[data-pd-toggle]');
-    const body = root.querySelector('[data-pd-body]');
-    toggle.hidden = false;
-    toggle.addEventListener('click', () => {
-      const open = toggle.getAttribute('aria-expanded') !== 'true';
-      toggle.setAttribute('aria-expanded', String(open));
-      root.querySelector('[data-pd-toggle-label]').textContent = open
-        ? 'close directory'
-        : 'open directory';
-      // An X to close, a plus to open.
-      root
-        .querySelector('[data-pd-toggle-icon]')
-        .setAttribute('d', open ? 'M5 5 19 19M19 5 5 19' : 'M12 5v14M5 12h14');
-      body.hidden = !open;
-    });
+    // The controls only work with scripts, so they only show with scripts.
+    q('[data-pd-controls]').removeAttribute('hidden');
+    all('[data-lucky]').forEach((b) => b.removeAttribute('hidden'));
 
-    const groups = {};
-    root.querySelectorAll('[data-pd-group]').forEach((group) => {
-      const name = group.dataset.pdGroup;
-      groups[name] = [...group.querySelectorAll('button')];
-      groups[name].forEach((button) =>
-        button.addEventListener('click', () => {
-          state[name] = button.dataset.value;
-          state.limit = pageSize;
-          sync();
-        }),
-      );
-    });
+    const SHOWN = 6;
+    let track = '';
+    let cohort = '';
+    let shown = SHOWN;
 
-    const sync = () => {
-      for (const name of Object.keys(groups)) {
-        groups[name].forEach((b) =>
-          b.setAttribute('aria-pressed', String(b.dataset.value === state[name])),
+    const hits = () => {
+      const term = search.value.trim().toLowerCase();
+      return P.map((_, i) => i).filter((i) => {
+        const p = P[i];
+        return (
+          (!track || p.t === track) &&
+          (!cohort || String(p.c) === cohort) &&
+          (!term || cards[i].dataset.search!.includes(term))
         );
-      }
-      const words = input.value.toLowerCase().split(/\s+/).filter(Boolean);
-      let matches = 0;
-      let visible = 0;
-      for (const card of cards) {
-        const ok =
-          (!state.track || card.dataset.track === state.track) &&
-          (!state.cohort || card.dataset.cohort === state.cohort) &&
-          words.every((w) => card.dataset.text.includes(w));
-        if (ok) matches++;
-        const show = ok && visible < state.limit;
-        if (show) visible++;
-        card.hidden = !show;
-      }
-      none.hidden = matches > 0;
-      more.hidden = matches <= visible;
-      moreButton.textContent = `show ${Math.min(pageSize, matches - visible)} more (${matches - visible} left)`;
-      count.textContent =
-        matches === cards.length ? `${matches} projects` : `${matches} of ${cards.length} projects`;
-      // The choice stays in the address, so a reload or a shared link brings it back.
-      const url = new URL(location.href);
-      for (const k of ['q', 'track', 'cohort']) url.searchParams.delete(k);
-      if (input.value.trim()) url.searchParams.set('q', input.value.trim());
-      if (state.track) url.searchParams.set('track', state.track);
-      if (state.cohort) url.searchParams.set('cohort', state.cohort);
-      history.replaceState(null, '', url);
+      });
     };
 
-    input.addEventListener('input', () => {
-      state.limit = pageSize;
-      sync();
-    });
-    moreButton.addEventListener('click', () => {
-      state.limit += pageSize;
-      sync();
-    });
-
-    // The details dialog: the card's own <template>, shown over the page.
-    root.addEventListener('click', (event) => {
-      const open = event.target.closest('[data-pd-open]');
-      if (!open) return;
-      const template = open.closest('.pd-card').querySelector('template[data-pd-detail]');
-      content.replaceChildren(template.content.cloneNode(true));
-      dialog.setAttribute('aria-labelledby', content.querySelector('.pd-detail-name').id);
-      dialog.showModal();
-    });
-    // A click on the backdrop closes it.
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) dialog.close();
-    });
-
-    const params = new URLSearchParams(location.search);
-    input.value = params.get('q') ?? '';
-    for (const name of ['track', 'cohort']) {
-      const wanted = params.get(name) ?? '';
-      if (groups[name].some((b) => b.dataset.value === wanted)) state[name] = wanted;
+    function render() {
+      const h = hits();
+      const set = new Set(h.slice(0, shown));
+      cards.forEach((card, i) => (card.hidden = !set.has(i)));
+      all<HTMLElement>('[data-pd-track]').forEach((b) =>
+        b.setAttribute('aria-pressed', String(b.dataset.pdTrack === track)),
+      );
+      all<HTMLElement>('[data-pd-cohort]').forEach((b) =>
+        b.setAttribute('aria-pressed', String(b.dataset.pdCohort === cohort)),
+      );
+      q('[data-pd-count]').textContent = `${h.length} ${h.length === 1 ? 'project' : 'projects'}`;
+      const empty = !h.length;
+      q<HTMLElement>('[data-pd-empty]').hidden = !empty;
+      q<HTMLElement>('[data-pd-grid]').hidden = empty;
+      if (empty) {
+        const xr = track === 'xr';
+        all<HTMLElement>('[data-empty-art]').forEach(
+          (a) => (a.hidden = a.dataset.emptyArt !== (xr ? 'xr' : 'none')),
+        );
+        q('[data-pd-empty-title]').textContent = xr
+          ? 'This track is brand new.'
+          : 'Nothing matches that yet.';
+        q('[data-pd-empty-body]').textContent = xr
+          ? 'Yours could be the first project here.'
+          : 'Try another word, or clear the filters.';
+      }
+      const more = q<HTMLButtonElement>('[data-pd-more]');
+      more.hidden = h.length <= shown;
+      more.textContent = `show 9 more (${h.length - shown} left)`;
     }
-    sync();
+
+    const refocus = (sel: string) =>
+      root.querySelector<HTMLElement>(sel)?.focus({ preventScroll: true });
+    q('[data-pd-controls]').addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLElement>('button');
+      if (!b) return;
+      if (b.dataset.pdTrack !== undefined) {
+        track = b.dataset.pdTrack;
+        shown = SHOWN;
+        render();
+        refocus(`[data-pd-track="${track}"]`);
+      } else if (b.dataset.pdCohort !== undefined) {
+        cohort = b.dataset.pdCohort;
+        shown = SHOWN;
+        render();
+        refocus(`[data-pd-cohort="${cohort}"]`);
+      }
+    });
+    search.addEventListener('input', () => {
+      shown = SHOWN;
+      render();
+    });
+    q('[data-pd-more]').addEventListener('click', () => {
+      shown += 9;
+      render();
+    });
+    q('[data-pd-clear]').addEventListener('click', () => {
+      track = cohort = '';
+      search.value = '';
+      shown = SHOWN;
+      render();
+    });
+
+    /* ---------- the details dialog ---------- */
+    let cur = 0;
+    let list: number[] = P.map((_, i) => i);
+    const tag = (p: P) =>
+      `<span class="pd-tag" style="--c:${TR[p.t]?.[1]}"><i></i>${esc(TR[p.t]?.[0])}<span>cohort ${esc(p.c)}</span>${p.f ? '<span class="pd-hl">featured</span>' : ''}</span>`;
+    function show(i: number, l?: number[]) {
+      cur = i;
+      if (l) list = l;
+      const p = P[i];
+      const video = /\.mp4$/.test(p.u);
+      q('[data-pd-dbody]').innerHTML = `<div class="pd-media">${
+        video
+          ? `<video src="${esc(p.u)}" poster="${esc(p.i)}" controls playsinline preload="metadata"></video>`
+          : `<img src="${esc(p.i)}" alt="${esc(p.n)}">`
+      }</div><div>${tag(p)}<h3 id="pd-dt">${esc(p.n)}</h3><p>by ${esc(p.by)}</p><p class="pd-d">${esc(p.x || p.d)}</p><p class="pd-w">built with ${p.w.map(esc).join(' / ')}</p>${
+        p.u && !video
+          ? `<a class="pd-btn" href="${esc(p.u)}" target="_blank" rel="noopener noreferrer">${esc(p.l)}</a>`
+          : ''
+      }</div>`;
+      if (!dialog.open) dialog.showModal();
+      dialog.scrollTop = 0;
+    }
+    const step = (d: number) =>
+      show(list[(list.indexOf(cur) + d + list.length) % list.length], list);
+    const lucky = () => {
+      let i;
+      do i = Math.floor(Math.random() * P.length);
+      while (i === cur && P.length > 1);
+      show(
+        i,
+        P.map((_, k) => k),
+      );
+    };
+    q('[data-pd-grid]').addEventListener('click', (e) => {
+      const card = (e.target as HTMLElement).closest<HTMLElement>('[data-pd-card]');
+      if (card) show(Number(card.dataset.i), hits());
+    });
+    q('[data-pd-prev]').addEventListener('click', () => step(-1));
+    q('[data-pd-next]').addEventListener('click', () => step(1));
+    q('[data-pd-close]').addEventListener('click', () => dialog.close());
+    all('[data-lucky]').forEach((b) => b.addEventListener('click', lucky));
+    dialog.addEventListener('click', (e) => {
+      if (e.target === dialog) dialog.close();
+    });
+    dialog.addEventListener('close', () => (q('[data-pd-dbody]').innerHTML = ''));
+    dialog.addEventListener('keydown', (e) => {
+      if ((e.target as HTMLElement).tagName === 'VIDEO') return;
+      if (e.key === 'ArrowRight') step(1);
+      if (e.key === 'ArrowLeft') step(-1);
+    });
+
+    /* ---------- events from the other sections ---------- */
+    window.addEventListener('bs:filter', (e) => {
+      track = (e as CustomEvent).detail.track;
+      cohort = '';
+      search.value = '';
+      shown = SHOWN;
+      render();
+      root.scrollIntoView({ behavior: 'smooth' });
+    });
+    window.addEventListener('bs:show', (e) => {
+      const { name, names } = (e as CustomEvent).detail as { name: string; names?: string[] };
+      const idx = P.findIndex((p) => p.n === name);
+      if (idx < 0) return;
+      const l = names
+        ? names.map((n) => P.findIndex((p) => p.n === n)).filter((k) => k >= 0)
+        : undefined;
+      show(idx, l);
+    });
+    window.addEventListener('bs:lucky', lucky);
+
+    render();
   }
 </script>
 
 <style>
-  /* A white box with a paper-colored border on each side, so the directory reads as its own place on the paper-colored page. */
+  .pd-wrap {
+    max-width: 1500px;
+    margin-inline: auto;
+    padding: var(--section-gap) max(2.4vw, 8px);
+  }
   .pd {
-    margin: var(--section-gap) calc(var(--page-inset) / 2) 0;
-    padding: var(--section-gap) calc(var(--page-inset) / 2);
     background: var(--cseed-white);
+    padding: clamp(28px, 4vw, 64px) clamp(18px, 3vw, 48px);
   }
-  .pd {
-    position: relative;
-  }
-  .pd-toggle {
-    position: absolute;
-    top: clamp(1rem, 2.5vw, 2.25rem);
-    right: calc(var(--page-inset) / 2);
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.6rem;
-    min-height: 2.75rem;
-    padding: 0 0.25rem;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: var(--type-mono-cta);
-    cursor: pointer;
-  }
-  .pd-toggle[hidden] {
-    display: none;
-  }
-  .pd-toggle:hover {
-    background: var(--cseed-sun);
-  }
-  .pd-lede {
-    max-width: 34em;
-    margin: clamp(1rem, 2vw, 1.75rem) 0 0;
-    font: 300 var(--size-lede) / 1.5 var(--font-body);
-    text-wrap: pretty;
-  }
-
-  /* Search and filters: the journal's plain text controls, a rule under the search field and a
-     yellow underline on what is chosen. */
-  .pd-controls {
-    margin-top: clamp(2rem, 4vw, 3.5rem);
-  }
-  .pd-search {
-    display: flex;
-    align-items: center;
-    gap: 0.9rem;
-    border-bottom: 1px solid var(--rule-ink);
-  }
-  .pd-search:focus-within {
-    margin-bottom: -1px;
-    border-bottom-width: 2px;
-  }
-  .pd-search input {
-    flex: 1;
-    min-width: 0;
-    min-height: 3rem;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    background: none;
-    color: inherit;
-    font: 400 1.0625rem / 1.5 var(--font-body);
-    appearance: none;
-  }
-  .pd-search input:focus {
-    outline: 0;
-  }
-  .pd-search input::placeholder {
-    color: var(--text-muted);
-    opacity: 1;
-  }
-  .pd-search input::-webkit-search-cancel-button {
-    display: none;
-  }
-  .pd-filter {
+  .pd-head {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 1.1rem;
-    padding-top: 0.35rem;
+    justify-content: space-between;
+    align-items: end;
+    gap: 20px;
   }
-  .pd-filter-label {
-    min-width: 4.5rem;
-    font: 400 var(--size-small) / 1 var(--font-mono);
-    color: var(--text-muted);
+  .pd-head h2 {
+    margin: 0;
+    font: 400 var(--size-heading) / 1.02 var(--font-display);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
   }
-  .pd-filter button {
-    min-height: 2.75rem;
-    padding: 0;
+  .pd-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 50px;
+    padding: 10px 24px;
+    background: var(--cseed-ink);
+    color: #fff;
+    font: 500 1rem / 1 var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+    border: 0;
+    transition:
+      background 0.2s,
+      color 0.2s;
+  }
+  .pd-btn:hover {
+    background: var(--cseed-sun);
+    color: var(--cseed-ink);
+  }
+  .pd-line {
+    background: none;
+    color: var(--cseed-ink);
+    box-shadow: inset 0 0 0 1.5px var(--cseed-ink);
+  }
+  .pd-line:hover {
+    background: var(--cseed-ink);
+    color: #fff;
+  }
+  .pd-find {
+    display: flex;
+    align-items: center;
+    margin-top: 32px;
+    border-bottom: 1.5px solid var(--cseed-ink);
+  }
+  .pd-find input {
+    flex: 1;
+    min-height: 52px;
+    padding: 14px 10px;
     border: 0;
     background: none;
+    font: inherit;
+    font-size: 1.125rem;
+  }
+  .pd-find input:focus {
+    outline: 0;
+    background: #f5d14055;
+  }
+  .pd-fl {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .pd-fl > span {
+    width: 66px;
+    font-size: 0.9375rem;
     color: var(--text-muted);
-    font: 400 1rem / 1.3 var(--font-body);
+  }
+  .pd-fl button {
+    min-height: 44px;
+    padding: 6px 14px;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-size: 1rem;
     cursor: pointer;
   }
-  .pd-filter button:hover,
-  .pd-filter button[aria-pressed='true'] {
-    color: var(--text-body);
+  .pd-fl button:hover {
+    background: var(--cseed-paper);
   }
-  .pd-filter button[aria-pressed='true'] {
-    font-weight: 600;
+  .pd-fl button[aria-pressed='true'] {
+    background: var(--c, #000);
+    color: var(--t, #fff);
   }
-  .pd-filter button span {
-    display: inline-block;
-  }
-  .pd-filter button[aria-pressed='true'] span {
-    box-shadow: 0 3px 0 var(--cseed-sun);
+  .pd-fl small {
+    opacity: 0.75;
+    font-size: 0.875rem;
   }
   .pd-count {
-    margin: 0.75rem 0 0;
-    font: 400 var(--size-small) / 1 var(--font-mono);
+    margin: 18px 0 26px;
     color: var(--text-muted);
+    font-size: 0.9375rem;
   }
-
-  /* The cards: the page's polaroids. */
   .pd-grid {
     display: grid;
-    gap: 2.75rem clamp(1.5rem, 3vw, 3rem);
-    margin: clamp(2rem, 4vw, 3.5rem) 0 0;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(28px, 3vw, 48px) clamp(20px, 2.4vw, 40px);
+    margin: 0;
     padding: 0;
     list-style: none;
   }
+  .pd-grid[hidden],
+  [hidden] {
+    display: none !important;
+  }
   .pd-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    gap: 0.4rem;
-  }
-  .pd-card[hidden] {
-    display: none;
-  }
-  .pd-photo {
-    position: relative;
-    margin-bottom: 0.9rem;
-    padding: clamp(0.5rem, 0.9vw, 1rem);
-    background: var(--cseed-paper);
-    box-shadow:
-      0 14px 34px -16px rgba(40, 34, 20, 0.28),
-      0 2px 6px rgba(40, 34, 20, 0.06);
-    transform: rotate(var(--tilt, 0deg));
-    transition:
-      transform 500ms var(--ease-soft),
-      box-shadow 500ms var(--ease-soft);
-  }
-  .pd-photo img {
     display: block;
     width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+  }
+  .pd-photo {
+    display: block;
+    padding: clamp(8px, 0.9vw, 14px);
+    background: var(--cseed-paper);
+    box-shadow: 0 10px 26px #0000001f;
+    rotate: var(--r);
+    transition: rotate 0.3s var(--ease-soft);
+  }
+  .pd-card:hover .pd-photo {
+    rotate: 0deg;
+  }
+  .pd-im {
+    display: block;
     aspect-ratio: 4 / 3;
-    height: auto;
+    overflow: hidden;
+    background: #d4d3d0;
+  }
+  .pd-im img {
+    display: block;
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    object-position: top;
-    background: var(--cseed-white);
   }
-  .pd-tags {
+  .pd-tag,
+  .pd-dlg-body :global(.pd-tag) {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 0.9rem;
-    margin: 0;
-    font: 400 var(--size-small) / 1.3 var(--font-mono);
-    color: var(--text-muted);
+    gap: 10px;
+    align-items: center;
+    padding-top: 9px;
+    font-size: 0.875rem;
   }
-  .pd-photo .pd-tags {
-    margin-top: 0.7rem;
+  .pd-tag i,
+  .pd-dlg-body :global(.pd-tag i) {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--c);
   }
-  .pd-featured {
+  .pd-hl,
+  .pd-dlg-body :global(.pd-hl) {
     background: linear-gradient(
-      transparent 50%,
-      var(--cseed-sun) 50%,
+      transparent 45%,
+      var(--cseed-sun) 45%,
       var(--cseed-sun) 92%,
       transparent 92%
     );
-    color: var(--text-body);
   }
   .pd-name {
-    margin: 0.25rem 0 0;
-    font: 400 var(--size-subheading) / 1.05 var(--font-display);
+    display: block;
+    margin-top: 18px;
+    font: 400 clamp(24px, 2.1vw, 30px) / 1.15 var(--font-display);
     letter-spacing: -0.03em;
-    text-wrap: balance;
+    text-decoration: underline transparent;
+    text-underline-offset: 5px;
+    transition: text-decoration-color 0.2s;
   }
-  /* The whole card opens the details: the title's button covers it. */
-  .pd-open {
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    font: inherit;
-    letter-spacing: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-  .pd-open::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-  }
-  .pd-open:focus-visible {
-    outline: 0;
-  }
-  .pd-card:has(.pd-open:focus-visible) .pd-photo {
-    outline: 2px solid var(--cseed-ink);
-    outline-offset: 4px;
-  }
-  .pd-by,
-  .pd-blurb {
-    margin: 0;
-    font: 300 var(--size-body) / 1.5 var(--font-body);
+  .pd-card:hover .pd-name {
+    text-decoration-color: currentColor;
   }
   .pd-by {
+    display: block;
+    margin: 3px 0 8px;
     color: var(--text-muted);
-    font-size: var(--size-small);
+    font-size: 0.9375rem;
   }
   .pd-blurb {
-    text-wrap: pretty;
+    display: block;
+    font-size: 1rem;
+    line-height: 1.5;
   }
-  .pd-tech {
+  .pd-empty {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 0.9rem;
-    margin: 0.35rem 0 0;
-    font: 400 var(--size-small) / 1.3 var(--font-mono);
+    align-items: center;
+    gap: 28px;
+    padding: 20px 0;
   }
-  .pd-tech span:not(:first-child)::before {
-    content: '/ ';
-    color: var(--text-muted);
+  .pd-empty-art {
+    flex: none;
+    width: 130px;
   }
-  @media (hover: hover) {
-    .pd-card:hover .pd-photo {
-      transform: rotate(0deg) translateY(-10px);
-      box-shadow:
-        0 30px 56px -20px rgba(40, 34, 20, 0.4),
-        0 4px 12px rgba(40, 34, 20, 0.1);
-    }
-    .pd-card:hover .pd-name {
-      text-decoration: underline;
-      text-decoration-color: var(--cseed-sun);
-      text-decoration-thickness: 0.12em;
-      text-underline-offset: 0.12em;
-    }
+  .pd-empty-art :global(svg) {
+    width: 130px;
+    height: 132px;
+    overflow: visible;
   }
-
-  .pd-none {
-    margin: 2.5rem 0 0;
-    font: 400 var(--size-body) / 1.5 var(--font-body);
+  .pd-empty h3 {
+    margin: 0 0 8px;
+    font: 400 clamp(24px, 2.1vw, 30px) / 1.15 var(--font-display);
+    letter-spacing: -0.03em;
+  }
+  .pd-empty p {
+    margin: 0;
+  }
+  .pd-empty p + p {
+    margin-top: 14px;
   }
   .pd-more {
-    margin-top: clamp(2.5rem, 5vw, 4rem);
-  }
-  .pd-more-button {
-    min-height: 2.75rem;
-    padding: 0.55rem 0;
-    border: 0;
-    border-bottom: 1px solid var(--cseed-ink);
-    background: none;
-    color: inherit;
-    font: var(--type-mono-cta);
-    cursor: pointer;
-  }
-  .pd-more-button:hover {
-    background: var(--cseed-sun);
+    margin-top: 44px;
   }
 
-  /* The details, a sheet of paper over the page. */
-  .pd-dialog {
-    width: min(100% - 2rem, 62rem);
-    max-height: calc(100dvh - 2rem);
+  .pd-dlg {
+    width: min(1040px, 92vw);
+    max-height: 90vh;
     padding: 0;
     border: 0;
     background: var(--cseed-paper);
-    color: var(--text-body);
-    box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.5);
-    overflow: auto;
-  }
-  .pd-dialog::backdrop {
-    background: rgba(20, 18, 12, 0.55);
-  }
-  .pd-close-wrap {
-    position: sticky;
-    top: 0;
-    z-index: 1;
-    display: flex;
-    justify-content: flex-end;
-    margin: 0;
-    padding: 0.5rem 0.75rem 0;
-    pointer-events: none;
-  }
-  .pd-close {
-    min-height: 2.75rem;
-    padding: 0 0.9rem;
-    border: 0;
-    background: var(--cseed-sun);
     color: var(--cseed-ink);
-    font: var(--type-mono-cta);
-    pointer-events: auto;
+  }
+  .pd-dlg::backdrop {
+    background: #000a;
+  }
+  .pd-dlg-body {
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: clamp(20px, 3vw, 40px);
+    padding: clamp(18px, 3vw, 40px);
+  }
+  .pd-dlg-body :global(.pd-media) {
+    align-self: start;
+    padding: 10px;
+    background: #fff;
+  }
+  .pd-dlg-body :global(.pd-media > *) {
+    width: 100%;
+  }
+  .pd-dlg-body :global(h3) {
+    margin: 14px 0 8px;
+    font: 400 clamp(32px, 4vw, 54px) / 1 var(--font-display);
+    letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
+  }
+  .pd-dlg-body :global(.pd-d) {
+    margin: 18px 0;
+  }
+  .pd-dlg-body :global(.pd-w) {
+    margin: 0 0 24px;
+    font-family: var(--font-mono);
+    font-size: 0.9375rem;
+  }
+  .pd-dbar {
+    display: flex;
+    justify-content: space-between;
+    border-top: 1px solid #0004;
+  }
+  .pd-dbar button {
+    min-height: 52px;
+    padding: 0 22px;
+    border: 0;
+    background: none;
+    font: inherit;
+    white-space: nowrap;
     cursor: pointer;
   }
-  .pd-dialog-content {
-    display: grid;
-    gap: 1.5rem 2.5rem;
-    padding: 0 clamp(1.25rem, 3vw, 2.5rem) clamp(1.5rem, 3vw, 2.5rem);
-    margin-top: -1.5rem;
+  .pd-dbar button:hover {
+    background: var(--cseed-sun);
   }
-  .pd-dialog-content :global(.pd-detail-image) {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 4 / 3;
-    object-fit: cover;
-    object-position: top;
-    background: var(--cseed-white);
-  }
-  .pd-dialog-content :global(.pd-detail-body) {
-    display: grid;
-    align-content: start;
-    gap: 0.6rem;
-  }
-  .pd-dialog-content :global(.pd-detail-text) {
-    margin: 0.75rem 0 0;
-    font: 300 var(--size-body) / 1.5 var(--font-body);
-    text-wrap: pretty;
-  }
-  .pd-dialog-content :global(.pd-detail-label) {
-    margin: 1rem 0 0;
-    font: 400 var(--size-small) / 1 var(--font-mono);
-    color: var(--text-muted);
-  }
-  .pd-dialog-content :global(.pd-detail-link) {
-    margin: 1.25rem 0 0;
-  }
-  .pd-dialog-content :global(.pd-site) {
-    display: block;
-    margin-top: 0.35rem;
-    overflow-wrap: anywhere;
-    font: 400 var(--size-small) / 1 var(--font-mono);
-    color: var(--text-muted);
-  }
-  .pd-dialog-content :global(.pd-detail-name) {
-    font-size: var(--size-heading);
-    line-height: 1;
+  .pd-dbar i {
+    font-style: normal;
   }
 
-  @media (min-width: 40em) {
+  @media (max-width: 800px) {
     .pd-grid {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: 1fr 1fr;
+    }
+    .pd-dlg-body {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
-  @media (min-width: 64em) {
+  @media (max-width: 560px) {
     .pd-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 26px 14px;
     }
-    .pd-dialog-content {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      align-items: start;
+    .pd-blurb,
+    .pd-tag > span:not(.pd-hl) {
+      display: none;
     }
-  }
-  @media (min-width: 48em) {
-    .pd-filter-label {
-      min-width: 5.5rem;
+    .pd-tag {
+      flex-wrap: wrap;
+      gap: 6px;
+      font-size: 0.8125rem;
+    }
+    .pd-name {
+      margin-top: 12px;
+      font-size: 1.3125rem;
+      overflow-wrap: anywhere;
+    }
+    .pd-by {
+      font-size: 0.875rem;
+    }
+    .pd-fl > span {
+      width: 100%;
+    }
+    .pd-dbar button {
+      padding: 0 14px;
+    }
+    .pd-dbar i {
+      display: none;
+    }
+    .pd-empty {
+      flex-direction: column;
+      align-items: flex-start;
     }
   }
 </style>

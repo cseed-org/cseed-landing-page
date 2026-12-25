@@ -1,98 +1,52 @@
 ---
 import PageLayout from '../layouts/PageLayout.astro';
-import Reveal from '../components/core/Reveal.astro';
-import Rule from '../components/core/Rule.astro';
 import TextLink from '../components/core/TextLink.astro';
+import DreamIdeas from '../components/buildspace/DreamIdeas.astro';
+import GrowTimeline from '../components/buildspace/GrowTimeline.astro';
+import IdeaGarden from '../components/buildspace/IdeaGarden.astro';
 import ProjectDirectory from '../components/buildspace/ProjectDirectory.astro';
-import ProgramFacts from '../components/program/ProgramFacts.astro';
-import ProgramHeading from '../components/program/ProgramHeading.astro';
 import SproutHero from '../components/buildspace/SproutHero.astro';
-import ProgramSection from '../components/program/ProgramSection.astro';
+import TrackCards from '../components/buildspace/TrackCards.astro';
+import ProgramFacts from '../components/program/ProgramFacts.astro';
 
-const details = [
-  ['six weeks', 'One build night a week, in person, start to demo.'],
-  ['new skills', 'Learn by making, with mentors in the room.'],
-  ['mentor support', 'Paired with engineers, designers, and founders who guide you all six weeks.'],
-  ['real friendships', 'People who think differently than you, building next to you.'],
-  ['the gear', 'Access to the software and hardware you need to try it.'],
+const loveIt = [
+  'you’re obsessed with what you’re making, crochet pattern or neural network',
+  'you’re ready to push yourself, even when it’s messy',
+  'you light up when you talk about your project',
 ];
-
-// The scattered polaroids: left, top and width in % of the collage, tilt in degrees.
-const introPhotos = [
-  {
-    place: '--left:0; --top:11%; --width:29.5%; --tilt:-4deg',
-    ratio: '520 / 620',
-    src: '/images/buildspace/intro-hardware-build.webp',
-    alt: 'Members building an RC car chassis with Raspberry Pis and laptops at a build night',
-  },
-  {
-    place: '--left:26%; --top:2%; --width:32%; --tilt:3deg',
-    ratio: '3 / 2',
-    src: '/images/buildspace.webp',
-    alt: 'A buildspace cohort making the c hand sign together',
-  },
-  {
-    place: '--left:55%; --top:7%; --width:22%; --tilt:5deg',
-    ratio: '380 / 500',
-    src: '/images/buildspace/intro-talk.webp',
-    alt: 'A buildspace member in glasses talking with others during a session',
-  },
-  {
-    place: '--left:74.5%; --top:22%; --width:25.5%; --tilt:-3deg',
-    ratio: '460 / 560',
-    src: '/images/buildspace/intro-cohort3-poster.webp',
-    alt: 'Three buildspace members smiling in front of the cohort 3 poster',
-  },
+const notFor = [
+  'you’re here to pad your resume',
+  'you can’t commit to showing up and making progress',
+  'you’re overcommitted to a million things already',
 ];
-
-const steps = [
-  {
-    title: 'build your passion',
-    body: 'Commit to a project you’re passionate about, and report your weekly progress.',
-    src: '/images/buildspace/intro-laptops.webp',
-    alt: 'Members working together on laptops during a build night',
-    tilt: -2,
-  },
-  {
-    title: 'meet the community',
-    body: 'Connect with a space of other amazing people, and learn from experienced mentors.',
-    src: '/images/buildspace/what-community.webp',
-    alt: 'The buildspace community gathered together',
-    tilt: 1.5,
-  },
-  {
-    title: 'showcase your project',
-    body: 'At the end of the six weeks, show everyone what you made.',
-    src: '/images/buildspace/what-showcase.webp',
-    alt: 'A buildspace member showcasing their project',
-    tilt: -1,
-  },
-];
-
-const ideas = [
-  'Make the app you wish existed.',
-  'Take your favorite hobby a little further.',
-  'Turn a bold idea into a business.',
-  'Build your first startup prototype.',
-  'Share your perspective on YouTube.',
-  'See what you can create with AI.',
-  'Write the book only you could write.',
-];
-
-// Descriptions from the buildspace FAQ's tracks section.
-const tracks = [
-  ['software', 'Apps, AI, web dev, systems, all the code-y things.'],
+const faq = [
   [
-    'hardware',
-    'Robotics, light shows, mechatronics, sensors, drones, etc. We’re partnering with the animation fund and a few other supporters to fund hardware tools for free!',
+    'Who can apply?',
+    'Anyone at UW, any year, any major. We prioritize engineering, design and informatics folks, and seniors in their last quarter. If you’re from another major and ready to build, we’re interested.',
   ],
   [
-    'extended reality',
-    'AR/VR apps, immersive games, virtual worlds, mixed reality, and interactive 3D experiences. In partnership with XRA at UW, with Apple Vision Pro and Quest 3 headsets, mentors, and other resources provided.',
+    'Do I need an idea first?',
+    'It helps, because six weeks go by fast. You don’t need to have started on it. We also save a few spots for passionate people who are still figuring it out, and by week two everyone should have an idea and be building.',
   ],
   [
-    'creatives',
-    'Film, photography, content creation, writing, crochet, art. Includes design too: motion graphics, industrial design, Framer experiments, and more.',
+    'Can I work alone?',
+    'Yes, solo or in a group, whatever feels right. We don’t pair people up, but you might meet a collaborator at the kickoff.',
+  ],
+  [
+    'Do I have to come to every session?',
+    'Yes: six build nights, plus demo day. If you miss more than two without a solid reason, you’re out. It keeps the energy high and the community strong.',
+  ],
+  [
+    'How competitive is it?',
+    'Capacity constrained? Yes. Exclusive? Never. It comes down to how many people we can fit in the room. We pick people who put effort into their application and show us they care.',
+  ],
+  [
+    'What do mentors do?',
+    'They’re at every session to give advice and feedback, help you debug, and introduce you to new tools. They cover software, hardware, design and creative work.',
+  ],
+  [
+    'When does buildspace run?',
+    'Fall and spring are the main cohorts. Winter is usually a break for planning, rest and alumni events.',
   ],
 ];
 ---
@@ -122,87 +76,20 @@ const tracks = [
     </TextLink>
   </SproutHero>
 
-  <ProgramSection>
-    <div class="bs-split bs-intro">
-      <ProgramHeading>what do you <span class="bs-mark">dream</span> of making?</ProgramHeading>
-      <Reveal delay={140}>
-        <p class="bs-lede">
-          Bring a half-formed thought. You get one build night a week, in person, for six weeks, and
-          a demo at the end.
-        </p>
-      </Reveal>
-    </div>
-    <div class="bs-collage">
-      {
-        introPhotos.map((p, i) => (
-          <Reveal delay={i * 110} class="bs-collage-item" style={p.place}>
-            <div class="bs-photo">
-              <img src={p.src} alt={p.alt} style={`--ratio:${p.ratio}`} loading="lazy" />
-            </div>
-          </Reveal>
-        ))
-      }
-    </div>
-  </ProgramSection>
+  <DreamIdeas />
+  <GrowTimeline />
+  <TrackCards />
 
-  <ProgramSection>
-    <div class="bs-split">
-      <ProgramHeading>what is buildspace?</ProgramHeading>
-      <Reveal delay={120}>
-        <p class="bs-lede bs-what-copy">
-          buildspace is for you to come and build what you want. It’s a place where creators find{
-            ' '
-          }
-          <span class="bs-mark">passion</span>, <span class="bs-mark">community</span>, and{' '}
-          <span class="bs-mark">accountability</span>.
+  <section class="bs-wrap bs-ban-wrap">
+    <div class="bs-ban">
+      <div>
+        <h2>experimenting is empowering.</h2>
+        <p>
+          Buildspace is not a startup incubator. No revenue slides, no target markets. No project is
+          too big or too small, and every project is valid if you care.
         </p>
-      </Reveal>
-    </div>
-    <ol class="bs-steps">
-      {
-        steps.map((s, i) => (
-          <li>
-            <Reveal delay={i * 120}>
-              <div class="bs-photo" style={`--tilt:${s.tilt}deg`}>
-                <img src={s.src} alt={s.alt} style="aspect-ratio:3 / 2" loading="lazy" />
-              </div>
-              <Rule width="100%" weight={1} animate delay={i * 120} />
-              <h3 class="bs-subheading">
-                <span class="bs-step-number">{i + 1}.</span> {s.title}
-              </h3>
-              <p class="bs-body">{s.body}</p>
-            </Reveal>
-          </li>
-        ))
-      }
-    </ol>
-    <div class="bs-details" data-bs-details>
-      {
-        details.map(([k, v], i) => (
-          <Reveal delay={i * 120}>
-            <div class="bs-detail" data-bs-detail>
-              <Rule width="100%" weight={1} animate delay={i * 120} />
-              <h3 class="bs-subheading">{k}</h3>
-              <p class="bs-body">{v}</p>
-            </div>
-          </Reveal>
-        ))
-      }
-    </div>
-  </ProgramSection>
-
-  <ProgramSection>
-    <div class="bs-explode">
-      <div class="bs-explode-copy">
-        <ProgramHeading>experimenting is empowering.</ProgramHeading>
-        <Reveal delay={150}>
-          <p class="bs-lede">
-            We bring the software and hardware you need to try it. Mentors are in the room to help.
-          </p>
-        </Reveal>
       </div>
       <img
-        class="bs-cutout"
         src="/images/buildspace/explode-cutout.webp"
         alt="A cseed member presenting a hardware project"
         width="1342"
@@ -210,65 +97,40 @@ const tracks = [
         loading="lazy"
       />
     </div>
-  </ProgramSection>
-
-  <ProgramSection>
-    <div class="bs-endless">
+    <div class="bs-fit">
       <div>
-        <ProgramHeading>endless possibilities</ProgramHeading>
-        <ul class="bs-ideas">
-          {
-            ideas.map((line, i) => (
-              <li>
-                <Reveal delay={i * 80}>
-                  <Rule width="100%" weight={1} animate delay={i * 80} />
-                  <p class="bs-body">{line}</p>
-                </Reveal>
-              </li>
-            ))
-          }
-        </ul>
+        <h3>you’ll love it if</h3>
+        <ul>{loveIt.map((line) => <li>{line}</li>)}</ul>
       </div>
-      <Reveal delay={200}>
-        <div class="bs-photo" style="--tilt:3deg">
-          <img
-            src="/images/buildspace/endless.webp"
-            alt="The buildspace cohort 3 group photo at demo day"
-            style="aspect-ratio:3 / 2"
-            loading="lazy"
-          />
-        </div>
-      </Reveal>
+      <div>
+        <h3>it’s not for you if</h3>
+        <ul>{notFor.map((line) => <li>{line}</li>)}</ul>
+      </div>
     </div>
-  </ProgramSection>
-
-  <ProgramSection>
-    <ProgramHeading eyebrow="the buildspace tracks">pick your track</ProgramHeading>
-    <ul class="bs-tracks">
-      {
-        tracks.map(([name, body]) => (
-          <li class="bs-track">
-            <h3 class="bs-subheading">{name}</h3>
-            <p class="bs-body">{body}</p>
-          </li>
-        ))
-      }
-    </ul>
-    <Reveal>
-      <p class="bs-faq">
-        have more questions?{' '}
-        <TextLink
-          href="https://cseed.notion.site/public-buildspace-FAQ-19fe117c3bad80299a57c57d53c15920#19fe117c3bad80b2a296e6b93ec125b2"
-          external
-          class="bs-faq-link"
-        >
-          check out our faq
-        </TextLink>
-      </p>
-    </Reveal>
-  </ProgramSection>
+  </section>
 
   <ProjectDirectory />
+
+  <section class="bs-wrap bs-faq">
+    <div>
+      <h2>good questions</h2>
+      <p class="bs-ask">
+        Still wondering? Email <a href="mailto:questions@cseed.co">questions@cseed.co</a>
+      </p>
+    </div>
+    <div>
+      {
+        faq.map(([q, a], i) => (
+          <details open={i === 0}>
+            <summary>{q}</summary>
+            <p>{a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+
+  <IdeaGarden />
 
   <img
     class="bs-group"
@@ -280,297 +142,132 @@ const tracks = [
   />
 </PageLayout>
 
-<script>
-  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  /* ---------- Details tiles: auto-cycling yellow highlight ---------- */
-  function cycleDetails(container: HTMLElement) {
-    const tiles = [...container.querySelectorAll<HTMLElement>('[data-bs-detail]')];
-    if (!tiles.length || reduceMotion) return; // keep it static for reduced-motion users
-
-    const HOLD = 2000; // how long each tile stays highlighted, in ms
-    let i = 0;
-    let visible = true;
-    let timer = 0;
-
-    function tick() {
-      if (!visible || document.hidden) {
-        timer = 0;
-        return;
-      }
-      tiles.forEach((t, idx) => t.classList.toggle('is-highlighted', idx === i));
-      i = (i + 1) % tiles.length;
-      timer = window.setTimeout(tick, HOLD);
-    }
-
-    new IntersectionObserver((es) => {
-      visible = es.some((e) => e.isIntersecting);
-      if (visible && !document.hidden && !timer) tick();
-    }).observe(container);
-
-    document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && visible && !timer) tick();
-    });
-  }
-  /* ---------- Track rows: each gets a random pastel it fills with on hover ---------- */
-  const pastels = ['#ffd6e0', '#d6ecff', '#d9f5d0', '#e6dcff', '#ffe8c7', '#d0f4ee', '#fff3b8'];
-  const shuffled = [...pastels].sort(() => Math.random() - 0.5);
-  document.querySelectorAll<HTMLElement>('.bs-track').forEach((row, i) => {
-    row.style.setProperty('--track-color', shuffled[i % shuffled.length]);
-  });
-
-  const detailsEl = document.querySelector<HTMLElement>('[data-bs-details]');
-  if (detailsEl) cycleDetails(detailsEl);
-</script>
-
 <style>
   .bs-soon {
     font: italic 400 1.15em / 1 var(--font-display);
   }
-  .bs-body,
-  .bs-lede {
-    margin: 0;
-    font: 300 var(--size-body) / 1.5 var(--font-body);
-    text-wrap: pretty;
+  .bs-wrap.bs-ban-wrap {
+    padding-top: 0;
   }
-  .bs-lede {
-    max-width: 34em;
-    font-size: var(--size-lede);
+  .bs-wrap {
+    max-width: 1500px;
+    margin-inline: auto;
+    padding: var(--section-gap) var(--page-inset) 0;
   }
-  .bs-subheading {
+  .bs-wrap h2 {
     margin: 0;
-    font: 400 var(--size-subheading) / 1.05 var(--font-display);
+    font: 400 var(--size-heading) / 1.02 var(--font-display);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  .bs-wrap h3 {
+    margin: 0 0 16px;
+    font: 400 clamp(24px, 2.1vw, 30px) / 1.15 var(--font-display);
     letter-spacing: -0.03em;
   }
-  /* The site's yellow highlighter. */
-  .bs-mark {
-    background: linear-gradient(
-      transparent 50%,
-      var(--cseed-sun) 50%,
-      var(--cseed-sun) 92%,
-      transparent 92%
-    );
-  }
-  .bs-split {
-    display: grid;
-    gap: 1.5rem 4rem;
-  }
-  .bs-steps,
-  .bs-ideas,
-  .bs-tracks {
+  .bs-wrap ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  .bs-photo {
-    padding: clamp(0.5rem, 0.9vw, 1rem);
-    background: var(--cseed-white);
-    box-shadow:
-      0 14px 34px -16px rgba(40, 34, 20, 0.28),
-      0 2px 6px rgba(40, 34, 20, 0.06);
-    transform: rotate(var(--tilt, 0deg));
-    transition:
-      transform 500ms var(--ease-soft),
-      box-shadow 500ms var(--ease-soft);
-  }
-  .bs-photo img {
-    width: 100%;
-    height: auto;
-    object-fit: cover;
-  }
-  /* Hover-only, so a tapped photo doesn't stay lifted on touch screens. */
-  @media (hover: hover) {
-    .bs-photo:hover {
-      transform: rotate(0deg) translateY(-10px);
-      box-shadow:
-        0 30px 56px -20px rgba(40, 34, 20, 0.4),
-        0 4px 12px rgba(40, 34, 20, 0.1);
-    }
-  }
-
-  /* Phones: two wide photos, then two side by side. */
-  .bs-collage {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 1.25rem;
-    margin-top: 3rem;
-  }
-  .bs-collage > :global(:nth-child(-n + 2)) {
-    grid-column: 1 / -1;
-  }
-  .bs-collage img {
-    aspect-ratio: 4 / 5;
-  }
-  .bs-collage > :global(:nth-child(-n + 2)) img {
-    aspect-ratio: 3 / 2;
-  }
-
-  .bs-steps {
-    display: grid;
-    gap: 3.5rem clamp(1.5rem, 3vw, 3.5rem);
-    margin-top: clamp(3rem, 6vw, 6rem);
-  }
-  .bs-steps .bs-photo {
-    margin-bottom: 2rem;
-  }
-  .bs-steps .bs-subheading,
-  .bs-detail .bs-subheading {
-    margin: 1.25rem 0 0.75rem;
-  }
-  .bs-step-number {
-    font: 400 var(--size-small) / 1 var(--font-mono);
-    letter-spacing: 0;
-    color: var(--cseed-ink-soft);
-  }
-
-  .bs-details {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-    gap: 3rem clamp(1.5rem, 2.5vw, 3rem);
-    margin-top: clamp(4rem, 8vw, 8rem);
-  }
-  .bs-detail {
+  /* experimenting is empowering */
+  .bs-ban {
     position: relative;
-    transition: transform 500ms var(--ease-soft);
-  }
-  .bs-detail.is-highlighted {
-    transform: translateY(-0.75rem);
-  }
-  /* The yellow box behind the highlighted tile bleeds past the text without moving it. */
-  .bs-detail::before {
-    content: '';
-    position: absolute;
-    inset: -1rem -0.75rem;
-    z-index: -1;
-    background: var(--cseed-sun);
-    opacity: 0;
-    transition: opacity 450ms var(--ease-soft);
-  }
-  .bs-detail.is-highlighted::before {
-    opacity: 1;
-  }
-
-  .bs-explode {
-    position: relative;
-    padding: clamp(2.5rem, 6vw, 6rem) clamp(1.25rem, 5vw, 6rem) 0;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    overflow: hidden;
     background: var(--cseed-sun);
   }
-  .bs-explode-copy {
-    display: grid;
-    gap: 1.5rem;
+  .bs-ban > div {
+    align-self: center;
+    padding: clamp(28px, 4vw, 64px);
   }
-  .bs-cutout {
-    width: min(100%, 26rem);
-    height: auto;
-    margin: 2rem 0 0 auto;
+  .bs-ban p {
+    max-width: 29em;
+    margin: 26px 0 0;
+    font-size: clamp(17px, 1.4vw, 21px);
+  }
+  .bs-ban img {
+    align-self: end;
+    justify-self: center;
+    width: auto;
+    max-width: 100%;
+    max-height: 380px;
+    padding-top: 0;
+  }
+  .bs-fit {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: clamp(24px, 5vw, 88px);
+    margin-top: clamp(40px, 5vw, 72px);
+  }
+  .bs-fit li {
+    padding: 13px 0;
+    border-top: 1px solid #0004;
   }
 
-  .bs-endless {
-    display: grid;
-    align-items: center;
-    gap: 3.5rem clamp(2rem, 5vw, 5.5rem);
-  }
-  .bs-ideas {
-    margin-top: clamp(1.5rem, 3vw, 3rem);
-    border-bottom: 1px solid var(--rule-ink);
-  }
-  .bs-ideas .bs-body {
-    padding: 0.7em 0;
-  }
-
-  .bs-tracks {
-    margin-top: clamp(2rem, 4vw, 4.5rem);
-    border-bottom: 1px solid var(--rule-ink);
-  }
-  .bs-track {
-    --track-color: #d6ecff;
-    position: relative;
-    isolation: isolate;
-    display: grid;
-    gap: 0.75rem 3rem;
-    padding-block: clamp(1.25rem, 2vw, 2.25rem);
-    border-top: 1px solid var(--rule-ink);
-  }
-  .bs-track .bs-body {
-    max-width: 44em;
-  }
-  /* The pastel fill bleeds a little past the text, like the highlighted details tiles, without
-     moving the text or the rules. */
-  .bs-track::before {
-    content: '';
-    position: absolute;
-    inset: 0 -1rem;
-    z-index: -1;
-    background: var(--track-color);
-    opacity: 0;
-    transition: opacity 320ms var(--ease-soft);
-  }
-  /* Hover-only, so a tapped row doesn't stay colored on touch screens. */
-  @media (hover: hover) {
-    .bs-track:hover::before {
-      opacity: 1;
-    }
-  }
+  /* good questions */
   .bs-faq {
-    margin: 2rem 0 0;
-    font: 400 var(--size-body) / 1.5 var(--font-body);
+    display: grid;
+    grid-template-columns: 1fr 1.7fr;
+    gap: clamp(24px, 5vw, 88px);
   }
-  .bs-faq :global(.bs-faq-link) {
-    min-height: 2.75rem;
+  .bs-ask {
+    margin: 18px 0 0;
+  }
+  details {
+    border-top: 1px solid var(--cseed-ink);
+  }
+  details:last-child {
+    border-bottom: 1px solid var(--cseed-ink);
+  }
+  summary {
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 18px 0;
+    font: 400 clamp(21px, 1.8vw, 27px) / 1.25 var(--font-display);
+    letter-spacing: -0.025em;
+    list-style: none;
+    cursor: pointer;
+  }
+  summary::-webkit-details-marker {
+    display: none;
+  }
+  summary::after {
+    content: '+';
+    font: 300 28px / 1 var(--font-body);
+    transition: rotate 0.2s;
+  }
+  details[open] summary::after {
+    rotate: 45deg;
+  }
+  details p {
+    max-width: 42em;
+    margin: 0;
+    padding: 0 48px 22px 0;
   }
 
-  /* Stands on the footer's top edge. */
   .bs-group {
-    width: min(100% - 2 * var(--gutter), 68rem);
+    display: block;
+    width: min(1000px, 88%);
     height: auto;
-    margin: var(--section-gap) auto -2px;
+    margin: var(--section-gap) auto 0;
   }
 
-  @media (min-width: 48em) {
-    .bs-split {
-      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
-      align-items: end;
+  @media (max-width: 800px) {
+    .bs-ban,
+    .bs-fit,
+    .bs-faq {
+      grid-template-columns: minmax(0, 1fr);
     }
-    .bs-steps {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    .bs-ban img {
+      max-height: 320px;
+      padding-top: 0;
     }
-    .bs-endless {
-      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-    }
-    .bs-track {
-      grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-      align-items: baseline;
-    }
-    .bs-collage {
-      display: block;
-      position: relative;
-      aspect-ratio: 1883 / 800;
-    }
-    .bs-collage > :global(.bs-collage-item) {
-      position: absolute;
-      left: var(--left);
-      top: var(--top);
-      width: var(--width);
-    }
-    .bs-collage > :global(.bs-collage-item) img {
-      aspect-ratio: var(--ratio);
-    }
-    /* The cutout stands on the block's bottom edge and rises out of its top on purpose. */
-    .bs-explode {
-      margin-top: 5vw;
-      padding-block: clamp(4rem, 8vw, 8.5rem);
-    }
-    .bs-explode-copy {
-      max-width: 56%;
-    }
-    .bs-cutout {
-      position: absolute;
-      right: 3%;
-      bottom: 0;
-      width: 40%;
-      margin: 0;
+    details p {
+      padding-right: 0;
     }
   }
 </style>

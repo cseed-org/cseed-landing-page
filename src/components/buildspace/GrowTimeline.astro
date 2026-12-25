@@ -1,0 +1,599 @@
+---
+import { sprout, yellow, cream } from './sprout-svg';
+
+/* "six weeks to grow it": a pinned scroll section. As the visitor scrolls, a seed grows into a
+   plant (one week at a time) and blooms at demo day, with a crowd of sprouts cheering. The week
+   buttons jump to a week. The plant is drawn by the script from the scroll position; without
+   scripts the section shows week 1. */
+const weeks = [
+  [
+    'Kickoff',
+    'Meet the room and say your idea out loud. Looking for a teammate? This is where you’d find one.',
+  ],
+  [
+    'Commit and start',
+    'By now everyone has an idea and is building. The sooner you dive in, the more you get out.',
+  ],
+  [
+    'Make the ugly version',
+    'Get something working, however rough. Share your progress every week.',
+  ],
+  [
+    'Get unstuck',
+    'Mentors help you debug, give feedback, and show you tools you didn’t know about.',
+  ],
+  ['Make it yours', 'Keep the part you love most, and push it further.'],
+  ['Last build night', 'Finish it, polish it, and get ready to show it off.'],
+  ['Demo day', 'One extra night where everyone shares what they made.'],
+];
+const photos: [string, string][] = [
+  ['what-community', 'Cohort members cheering together in front of the buildspace kickoff slide'],
+  ['intro-cohort3-poster', 'Three buildspace members smiling in front of the Cohort 3 poster'],
+  ['intro-laptops', 'Two members working side by side on laptops during a build night'],
+  ['intro-talk', 'A member explaining their idea to the group during a session'],
+  ['intro-hardware-build', 'A hardware build night with a robot car kit and laptops on the table'],
+  ['what-showcase', 'A member presenting a face-detection project on the projector'],
+  ['endless', 'The whole Cohort 3 group making C shapes with their hands at demo day'],
+];
+type Pt = [number, number];
+type Fan = {
+  x: number;
+  o: Parameters<typeof sprout>[0];
+  e: 'lol' | 'up' | 'dot' | 'shut';
+  move: 'jump' | 'hop' | 'dance' | 'spin' | 'wiggle';
+  flip?: boolean;
+  l: Pt;
+  r: Pt;
+  t: number;
+};
+// A mixed crowd: different colors, faces, arm poses and ways of celebrating. The C opens to the
+// right, so a flipped one faces left (the design-system rule is relaxed on purpose here).
+const crowd: Fan[] = [
+  { x: 5, o: yellow, e: 'lol', move: 'jump', l: [-380, -360], r: [380, -380], t: 0 },
+  {
+    x: 14,
+    o: { c: '#3B2077', b: '#6A48B5' },
+    e: 'up',
+    move: 'dance',
+    flip: true,
+    l: [-380, -200],
+    r: [380, -380],
+    t: 0.3,
+  },
+  { x: 24, o: cream, e: 'shut', move: 'wiggle', l: [-380, -380], r: [380, -150], t: 0.1 },
+  {
+    x: 33,
+    o: { c: '#F26CA7', f: '#1B1B1B' },
+    e: 'lol',
+    move: 'spin',
+    l: [-380, -340],
+    r: [380, -340],
+    t: 0.5,
+  },
+  {
+    x: 43,
+    o: { c: '#2F55E8' },
+    e: 'dot',
+    move: 'hop',
+    flip: true,
+    l: [-370, -60],
+    r: [380, -390],
+    t: 0.2,
+  },
+  {
+    x: 87,
+    o: { c: '#FF8038', f: '#1B1B1B' },
+    e: 'up',
+    move: 'jump',
+    flip: true,
+    l: [-380, -380],
+    r: [380, -380],
+    t: 0.4,
+  },
+  {
+    x: 94,
+    o: { c: '#fff', f: '#1B1F5E', b: '#FFB3C7' },
+    e: 'lol',
+    move: 'dance',
+    l: [-380, -150],
+    r: [380, -380],
+    t: 0,
+  },
+];
+---
+
+<section class="gr" data-grow aria-label="How the six weeks work" data-no-mascot>
+  <div class="pin" data-pin>
+    <div class="gr-wrap">
+      <div class="gtext">
+        <h2>six weeks to grow it</h2>
+        <div class="wk" data-wk>
+          {
+            weeks.map((_, i) => (
+              <button
+                type="button"
+                data-i={i}
+                aria-label={i < 6 ? `Week ${i + 1}` : 'Demo day'}
+                aria-current={i === 0 ? 'step' : undefined}
+              >
+                {i < 6 ? i + 1 : 'demo'}
+              </button>
+            ))
+          }
+        </div>
+        <div aria-live="polite">
+          <p class="wt" data-wt>Week 1: {weeks[0][0].toLowerCase()}</p>
+          <p class="wd" data-wd>{weeks[0][1]}</p>
+        </div>
+      </div>
+    </div>
+    <div>
+      {
+        crowd.map((c) => (
+          <div class="crowd" style={`left:${c.x}%;--dl:-${c.t}s`} data-crowd>
+            <div class={`mv m-${c.move}`}>
+              <div class:list={['fl', { flip: c.flip }]}>
+                <Fragment set:html={sprout({ ...c.o, e: c.e, l: c.l, r: c.r })} />
+              </div>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+    <div class="shots" data-shots aria-hidden="false">
+      {
+        photos.map(([name, alt], i) => (
+          <img
+            class:list={{ on: i === 0 }}
+            src={`/images/buildspace/${name}.webp`}
+            alt={i === 0 ? alt : ''}
+            data-alt={alt}
+            loading={i === 0 ? 'eager' : 'lazy'}
+            decoding="async"
+          />
+        ))
+      }
+    </div>
+    <div class="soil"></div>
+    <svg class="plant" data-plant viewBox="-280 -560 560 560" aria-hidden="true"></svg>
+    <div class="gfacts">
+      <span>2 hours a week</span><span>mentors at every session</span><span
+        >work solo or as a group</span
+      >
+    </div>
+  </div>
+</section>
+
+<script>
+  import { sprout } from './sprout-svg';
+
+  const root = document.querySelector<HTMLElement>('[data-grow]');
+  if (root) {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const pin = q<HTMLElement>('[data-pin]');
+    const plant = q<SVGSVGElement>('[data-plant]');
+    const wt = q('[data-wt]');
+    const wd = q('[data-wd]');
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-wk] button')];
+    const crowd = [...root.querySelectorAll<HTMLElement>('[data-crowd]')];
+    const shots = [...root.querySelectorAll<HTMLImageElement>('[data-shots] img')];
+    const W: [string, string][] = [
+      [
+        'Kickoff',
+        'Meet the room and say your idea out loud. Looking for a teammate? This is where you’d find one.',
+      ],
+      [
+        'Commit and start',
+        'By now everyone has an idea and is building. The sooner you dive in, the more you get out.',
+      ],
+      [
+        'Make the ugly version',
+        'Get something working, however rough. Share your progress every week.',
+      ],
+      [
+        'Get unstuck',
+        'Mentors help you debug, give feedback, and show you tools you didn’t know about.',
+      ],
+      ['Make it yours', 'Keep the part you love most, and push it further.'],
+      ['Last build night', 'Finish it, polish it, and get ready to show it off.'],
+      ['Demo day', 'One extra night where everyone shares what they made.'],
+    ];
+    const cl = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+
+    const STEM = 'M0 0C-46 -80 52 -150 12 -230S-34 -330 0 -400';
+    const LEAF = 'M0 0C-34 -100 -120 -126 -250 -98C-198 -14 -112 22 0 0Z';
+    const petals = ['#F26CA7', '#FF8038', '#F5D140', '#FF5A3D', '#6A48B5', '#2F55E8'];
+    plant.innerHTML = `<g><path d="M-24 34C-26 6 -6 -6 0 -10C8 -4 28 8 24 34C20 56 -20 56 -24 34Z" fill="#F2A93B"/><path d="M-9 30Q-9 12 0 4" stroke="#fff8" stroke-width="5" stroke-linecap="round" fill="none"/></g><g stroke="#80C41A" stroke-width="5" fill="none" stroke-linecap="round" data-roots><path pathLength="1" d="M0 46Q-6 70 -40 78"/><path pathLength="1" d="M0 46Q4 74 34 86"/><path pathLength="1" d="M0 46V96"/></g><path data-stem pathLength="1" d="${STEM}" fill="none" stroke="#30881C" stroke-width="17" stroke-linecap="round" stroke-dasharray="1 2"/><g data-leaves></g><g data-bloom transform="translate(0 -400)">${petals
+      .concat(petals)
+      .map(
+        (c, i) =>
+          `<ellipse cx="0" cy="-92" rx="35" ry="62" fill="${c}" transform="rotate(${i * 30})"/>`,
+      )
+      .join('')}<circle r="74" fill="#FFF4DC"/></g>`;
+
+    const stem = plant.querySelector<SVGPathElement>('[data-stem]')!;
+    const leaves = plant.querySelector('[data-leaves]')!;
+    const bloom = plant.querySelector('[data-bloom]')!;
+    const roots = [...plant.querySelectorAll<SVGPathElement>('[data-roots] path')];
+    const len = stem.getTotalLength();
+    const lv = [0.14, 0.3, 0.46, 0.6, 0.74, 0.88].map((f, i) => {
+      const pt = stem.getPointAtLength(len * f);
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      g.setAttribute('d', LEAF);
+      g.setAttribute('fill', i % 2 ? '#80C41A' : '#2E9B34');
+      leaves.append(g);
+      return { f, g, x: pt.x, y: pt.y, s: i % 2 ? -1 : 1, z: 0.62 - 0.05 * i };
+    });
+
+    let week = -1;
+    function grow() {
+      const r = root!.getBoundingClientRect();
+      const navH = parseFloat(getComputedStyle(pin).top) || 0;
+      const run = root!.offsetHeight - pin.offsetHeight;
+      const p = cl((navH - r.top) / run);
+      const g = p * 6.4;
+      const st = cl(g / 4.6);
+      stem.setAttribute('stroke-dashoffset', String(1 - st));
+      stem.style.opacity = st > 0.004 ? '1' : '0';
+      roots.forEach((e) => {
+        e.setAttribute('stroke-dasharray', '1 2');
+        e.setAttribute('stroke-dashoffset', String(1 - cl(g / 1.2)));
+        e.style.opacity = g > 0.05 ? '1' : '0';
+      });
+      lv.forEach((l) => {
+        const k = cl((st - l.f) * 5.5) * l.z;
+        l.g.setAttribute('transform', `translate(${l.x} ${l.y}) scale(${l.s * k} ${k})`);
+      });
+      const b = cl((g - 4.3) / 0.9);
+      bloom.setAttribute('transform', `translate(0 -400) scale(${b}) rotate(${(1 - b) * -70})`);
+      const c = cl((g - 5.35) / 0.5);
+      crowd.forEach((e, i) => {
+        e.style.setProperty('--y', 110 - 104 * cl(c * 1.6 - i * 0.08) + '%');
+        e.classList.toggle('up', c >= 1);
+      });
+      const i = Math.min(6, Math.floor(g + 0.12));
+      if (i !== week) {
+        week = i;
+        wt.textContent =
+          (i < 6 ? `Week ${i + 1}: ` : '') + (i < 6 ? W[i][0].toLowerCase() : 'Demo day');
+        wd.textContent = W[i][1];
+        shots.forEach((im, j) => {
+          im.classList.toggle('on', j === i);
+          im.alt = j === i ? im.dataset.alt || '' : '';
+        });
+        buttons.forEach((btn, j) => {
+          btn.classList.toggle('past', j < i);
+          if (j === i) btn.setAttribute('aria-current', 'step');
+          else btn.removeAttribute('aria-current');
+        });
+      }
+    }
+
+    q('[data-wk]').addEventListener('click', (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLElement>('button');
+      if (!btn) return;
+      const navH = parseFloat(getComputedStyle(pin).top) || 0;
+      const run = root.offsetHeight - pin.offsetHeight;
+      const i = Number(btn.dataset.i);
+      const top =
+        window.scrollY +
+        root.getBoundingClientRect().top -
+        navH +
+        run * Math.min(1, (i === 6 ? 6.4 : i + 0.35) / 6.4);
+      window.scrollTo({ top });
+    });
+
+    let tick = 0;
+    const onScroll = () => {
+      if (!tick)
+        tick = requestAnimationFrame(() => {
+          tick = 0;
+          grow();
+        });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    grow();
+  }
+</script>
+
+<style>
+  .gr {
+    position: relative;
+    height: 300vh;
+    margin-top: var(--section-gap);
+    background: var(--bs-mint, #7adfbb);
+  }
+  .pin {
+    position: sticky;
+    top: var(--nav-height);
+    height: calc(100vh - var(--nav-height));
+    height: calc(100svh - var(--nav-height));
+    overflow: hidden;
+  }
+  .gr-wrap {
+    position: relative;
+    z-index: 3;
+    max-width: 1500px;
+    height: 100%;
+    margin-inline: auto;
+    padding-inline: var(--page-inset);
+    pointer-events: none;
+  }
+  .gr-wrap > * {
+    pointer-events: auto;
+  }
+  .gtext {
+    position: absolute;
+    top: clamp(28px, 7vh, 80px);
+    left: var(--page-inset);
+    width: min(46%, 600px);
+  }
+  h2 {
+    margin: 0 0 clamp(18px, 4vh, 44px);
+    font: 400 var(--size-heading) / 1.02 var(--font-display);
+    letter-spacing: -0.045em;
+    text-wrap: balance;
+  }
+  .wk {
+    display: flex;
+    gap: 6px;
+    margin-bottom: clamp(16px, 3.4vh, 34px);
+  }
+  .wk button {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    font: 400 1.25rem / 1 var(--font-display);
+    box-shadow: inset 0 0 0 1.5px var(--cseed-ink);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .wk button.past {
+    background: #14532d2b;
+  }
+  .wk button[aria-current='step'] {
+    background: var(--cseed-ink);
+    color: #fff;
+  }
+  .wt {
+    margin: 0;
+    font: 400 clamp(30px, 3.4vw, 50px) / 1.05 var(--font-display);
+    letter-spacing: -0.04em;
+  }
+  .wd {
+    max-width: 26em;
+    min-height: 4.8em;
+    margin: 12px 0 0;
+    font-size: clamp(17px, 1.4vw, 21px);
+  }
+  .plant {
+    position: absolute;
+    z-index: 2;
+    right: 6vw;
+    bottom: 17%;
+    width: min(46vw, 66vh);
+    aspect-ratio: 1;
+    overflow: visible;
+  }
+  .shots {
+    position: absolute;
+    z-index: 2;
+    left: var(--page-inset);
+    bottom: calc(17% + clamp(70px, 11vh, 120px));
+    height: clamp(150px, 32svh, 320px);
+    aspect-ratio: 4 / 3;
+    max-width: 42vw;
+    padding: 8px;
+    background: #fff;
+    box-shadow: 0 10px 26px #00000026;
+    rotate: -2deg;
+  }
+  .shots img {
+    position: absolute;
+    inset: 8px;
+    width: calc(100% - 16px);
+    height: calc(100% - 16px);
+    object-fit: cover;
+    opacity: 0;
+    transform: scale(1.04);
+    transition:
+      opacity 0.45s var(--ease-soft),
+      transform 0.6s var(--ease-soft);
+  }
+  .shots img.on {
+    opacity: 1;
+    transform: none;
+  }
+  .soil {
+    position: absolute;
+    inset: auto 0 0;
+    z-index: 1;
+    height: 17%;
+    background: #14532d;
+  }
+  .gfacts {
+    position: absolute;
+    z-index: 5;
+    left: var(--page-inset);
+    right: var(--page-inset);
+    bottom: 0;
+    display: flex;
+    align-items: center;
+    gap: clamp(18px, 4vw, 64px);
+    height: 17%;
+    color: #fff;
+  }
+  .gfacts span {
+    white-space: nowrap;
+  }
+  .crowd {
+    position: absolute;
+    bottom: 17%;
+    z-index: 0;
+    width: clamp(56px, 6.4vw, 104px);
+    height: clamp(56px, 6.4vw, 104px);
+    translate: 0 var(--y, 110%);
+  }
+  .mv,
+  .fl {
+    width: 100%;
+    height: 100%;
+  }
+  .fl.flip {
+    transform: scaleX(-1);
+  }
+  .crowd :global(svg) {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .crowd.up .mv {
+    animation-delay: var(--dl);
+    animation-iteration-count: infinite;
+    animation-timing-function: ease-in-out;
+    transform-origin: 50% 100%;
+  }
+  .crowd.up .m-jump {
+    animation-name: jump;
+    animation-duration: 1.1s;
+  }
+  .crowd.up .m-hop {
+    animation-name: hop;
+    animation-duration: 0.45s;
+  }
+  .crowd.up .m-dance {
+    animation-name: dance;
+    animation-duration: 1.4s;
+  }
+  .crowd.up .m-spin {
+    animation-name: spin;
+    animation-duration: 2.2s;
+  }
+  .crowd.up .m-wiggle {
+    animation-name: wiggle;
+    animation-duration: 0.5s;
+  }
+  @keyframes jump {
+    0%,
+    100% {
+      transform: translateY(0) scale(1.08, 0.9);
+    }
+    40% {
+      transform: translateY(-62%) scale(0.94, 1.08);
+    }
+    55% {
+      transform: translateY(-62%) scale(0.94, 1.08);
+    }
+  }
+  @keyframes hop {
+    0%,
+    100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-20%);
+    }
+  }
+  @keyframes dance {
+    0%,
+    100% {
+      transform: translateX(-9%) rotate(-9deg);
+    }
+    50% {
+      transform: translateX(9%) rotate(9deg) translateY(-8%);
+    }
+  }
+  @keyframes spin {
+    0%,
+    30% {
+      transform: translateY(0) scaleX(1);
+    }
+    45% {
+      transform: translateY(-35%) scaleX(0.05);
+    }
+    60%,
+    100% {
+      transform: translateY(0) scaleX(1);
+    }
+  }
+  @keyframes wiggle {
+    0%,
+    100% {
+      transform: rotate(-12deg);
+    }
+    50% {
+      transform: rotate(12deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .crowd.up .mv {
+      animation: none;
+    }
+  }
+  @media (max-width: 800px) {
+    .shots {
+      display: none;
+    }
+    .gr {
+      height: 250vh;
+    }
+    .gfacts {
+      display: none !important;
+    }
+    .gtext {
+      right: var(--page-inset);
+      top: 26px;
+      width: auto;
+    }
+    h2 {
+      margin-bottom: 16px;
+      font-size: 36px;
+    }
+    .wk {
+      gap: 4px;
+    }
+    .wk button {
+      flex: 1 1 0;
+      min-width: 0;
+      padding: 0 2px;
+      font-size: 18px;
+    }
+    .wk button:last-child {
+      flex: 1.7;
+    }
+    .wd {
+      min-height: 0;
+    }
+    .plant {
+      right: 50%;
+      translate: 50% 0;
+      width: min(78vw, 42vh);
+      bottom: 15%;
+    }
+    .soil {
+      height: 15%;
+    }
+    .crowd {
+      bottom: 15%;
+    }
+    .crowd:nth-child(2) {
+      left: 19% !important;
+    }
+    .crowd:nth-child(3),
+    .crowd:nth-child(5) {
+      display: none;
+    }
+    .crowd:nth-child(4) {
+      left: 69% !important;
+    }
+    .crowd:nth-child(6) {
+      left: 83% !important;
+    }
+    .crowd:nth-child(7) {
+      display: none;
+    }
+  }
+</style>
