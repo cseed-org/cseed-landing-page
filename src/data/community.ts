@@ -12,6 +12,9 @@
  *   x         the same, for X
  *
  * On the team wall, a card flips only when the person has both a role and a team.
+ *
+ * Alumni also take `years`, and their photos are 320x320 .webp in public/images/alumni/, as
+ * alum('file-name'), cropped close to the face.
  */
 interface Person {
   name: string;
@@ -44,6 +47,14 @@ export interface Advisor extends Person {
   teams?: string[];
 }
 
+export interface Alum extends Omit<Person, 'bio'> {
+  /** Without one, the page shows their initials. */
+  photo?: string;
+  /** When they were on the team, such as '2023 – 2025'. */
+  years?: string;
+}
+
+const alum = (file: string) => `/images/alumni/${file}.webp`;
 const photo = (file: string) => `/images/team/${file}.webp`;
 
 // Leaders first; the wall keeps this order.
@@ -172,6 +183,7 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
     people: [
       {
         name: 'Kurtis Heimerl',
+        photo: photo('kurtis-heimerl'),
         role: 'Professor and Faculty Advisor',
         teams: ['Allen School'],
         linkedin: 'https://www.linkedin.com/in/kurtis-heimerl-8421aa58/',
@@ -184,6 +196,7 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
       },
       {
         name: 'Linda Taing',
+        photo: photo('linda-taing'),
         role: 'Leader Development Specialist',
         teams: ['Allen School'],
         linkedin: 'https://www.linkedin.com/in/lindavt/',
@@ -202,5 +215,216 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
       },
       { name: 'Meiyao Li' },
     ],
+  },
+];
+
+// Past team members, most recent first. The page keeps this order, so add new people at the top.
+export const ALUMNI: Alum[] = [
+  {
+    name: 'Avni Rao',
+    photo: alum('avni-rao'),
+    role: 'Co-President',
+    linkedin: 'https://www.linkedin.com/in/avnirao/',
+  },
+  {
+    name: 'Ayesha Khan',
+    photo: alum('ayesha-khan'),
+    role: 'Head of Design',
+  },
+  {
+    name: 'Vera Chuang',
+    photo: alum('vera-chuang'),
+    role: 'Director of BuildHER',
+    linkedin: 'https://www.linkedin.com/in/veraachuang/',
+  },
+  {
+    name: 'Tim Avilov',
+    photo: alum('tim-avilov'),
+    role: 'Director of Outreach',
+    linkedin: 'https://www.linkedin.com/in/tim-avilov/',
+  },
+  {
+    name: 'Chendur Jayavelu',
+    photo: alum('chendur-jayavelu'),
+    role: 'Co-Director of Buildspace',
+  },
+  {
+    name: 'Akshat Mundra',
+    photo: alum('akshat-mundra'),
+    role: 'Buildspace Community Lead',
+  },
+  {
+    name: 'Arya Sanjay',
+    photo: alum('arya-sanjay'),
+    role: 'Buildspace Community Lead',
+  },
+  {
+    name: 'Prisha Ambekar',
+    photo: alum('prisha-ambekar'),
+    role: 'Buildspace Engagement Lead',
+  },
+  {
+    name: 'Bhavyahshree Navaneetha Krishnan',
+    photo: alum('bhavyahshree-navaneetha-krishnan'),
+    role: 'Buildspace Operations Lead',
+  },
+  {
+    name: 'Jia Ruparel',
+    role: 'BuildHER Project Lead',
+  },
+  {
+    name: 'Chloe Recupero',
+    role: 'BuildHER Project Lead',
+  },
+  {
+    name: 'Aditi Rana',
+    photo: alum('aditi-rana'),
+    role: 'BuildHER Project Lead',
+  },
+  {
+    name: 'Maya Rasche',
+    role: 'Visual Designer',
+  },
+  {
+    name: 'Jacqueline Flynn',
+    role: 'Visual Designer',
+  },
+  {
+    name: 'Allison Yung',
+    photo: alum('allison-yung'),
+    role: 'Creator Series Lead',
+  },
+  {
+    name: 'Karen Zhang',
+    photo: alum('karen-zhang'),
+    role: 'Creator Series Lead',
+  },
+  {
+    name: 'Hawa Drammeh',
+    role: 'Founder and President',
+    years: '2023 – 2025',
+    linkedin: 'https://www.linkedin.com/in/hawadrammeh/',
+  },
+  {
+    name: 'Manasa Lingireddy',
+    photo: alum('manasa-lingireddy'),
+    role: 'Founder and Director of Buildspace',
+    years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/manasa-lingireddy/',
+  },
+  {
+    name: 'Niyati Trivedi',
+    photo: alum('niyati-trivedi'),
+    role: 'Founder and Director of BuildHER',
+    years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/ntriv04/',
+  },
+  {
+    name: 'Harshitha Rebala',
+    photo: alum('harshitha-rebala'),
+    role: 'Founding Team, Director of Outreach',
+    years: '2023 – 2025',
+    linkedin: 'https://www.linkedin.com/in/harshitha-rebala/',
+  },
+  {
+    name: 'Yasmine Shubber',
+    photo: alum('yasmine-shubber'),
+    role: 'Founding Team, Director of Communications',
+    years: '2023 – 2025',
+    linkedin: 'https://www.linkedin.com/in/yshubber/',
+  },
+  {
+    name: 'Gurucharan Lingamallu',
+    photo: alum('gurucharan-lingamallu'),
+    role: 'Marketing and Creative Lead, Co-President',
+    years: '2023 – 2025',
+    linkedin: 'https://www.linkedin.com/in/gurul/',
+  },
+  {
+    name: 'Anaya Pandit',
+    role: 'Co-Director of Buildspace',
+    years: '2024 – 2025',
+  },
+  {
+    name: 'Samuel Purnama',
+    photo: alum('samuel-purnama'),
+    role: 'Operations Lead',
+    years: '2024 – 2025',
+  },
+  {
+    name: 'Jove Pendapotan',
+    photo: alum('jove-pendapotan'),
+    role: 'Co-Director of Buildspace',
+    years: '2024 – 2025',
+  },
+  {
+    name: 'Andrey Risukhin',
+    photo: alum('andrey-risukhin'),
+    role: 'Founding Advisor',
+    years: '2023 – 2025',
+    linkedin: 'https://www.linkedin.com/in/andreyrisukhin/',
+  },
+  {
+    name: 'Elias Belzberg',
+    role: 'Founding Team and Advisor',
+    years: '2023 – 2025',
+    linkedin: 'https://www.linkedin.com/in/eliasbelz/',
+  },
+  {
+    name: 'Thea Klein Balaji',
+    photo: alum('thea-klein-balaji'),
+    role: 'Buildspace Engagement Lead',
+    years: '2024 – 2025',
+  },
+  {
+    name: 'Dhanshika Vijayaraj',
+    photo: alum('dhanshika-vijayaraj'),
+    role: 'Communications and Marketing Lead',
+    years: '2024 – 2025',
+  },
+  {
+    name: 'Chaitanya Sekhar',
+    photo: alum('chaitanya-sekhar'),
+    role: 'Buildspace Operations Lead',
+    years: '2024 – 2025',
+  },
+  {
+    name: 'Vani Agarwal',
+    photo: alum('vani-agarwal'),
+    role: 'Buildspace Operations Lead',
+    years: '2024 – 2025',
+  },
+  {
+    name: 'Ankith Tunuguntla',
+    photo: alum('ankith-tunuguntla'),
+    role: 'Engagement Lead',
+    years: '2023 – 2025',
+  },
+  {
+    name: 'Trang Tran',
+    photo: alum('trang-tran'),
+    role: 'Social Communications Lead',
+    years: '2024 – 2025',
+  },
+  {
+    name: 'Judy Kang',
+    photo: alum('judy-kang'),
+    role: 'Co-Founder and Co-President',
+    years: '2023 – 2024',
+    linkedin: 'https://www.linkedin.com/in/judy-kang/',
+  },
+  {
+    name: 'Sthiti Patnaik',
+    photo: alum('sthiti-patnaik'),
+    role: 'Founding Team, Director of Communications',
+    years: '2023 – 2024',
+    linkedin: 'https://www.linkedin.com/in/sthiti-patnaik/',
+  },
+  {
+    name: 'Arman Mohammed',
+    photo: alum('arman-mohammed'),
+    role: 'Founding Team, Director of Outreach',
+    years: '2023 – 2024',
+    linkedin: 'https://www.linkedin.com/in/armanbmo/',
   },
 ];
