@@ -158,6 +158,8 @@ Pages use static Astro markup, scoped CSS, and small browser scripts for interac
 
 Every page is normal responsive CSS inside `PageLayout.astro` (home uses `BaseLayout.astro` directly). Sizes come from the `clamp()` tokens in `src/styles/tokens/`, home, about, and the program pages share the sections, headings, and button in `src/components/program/`, and program pages start with `src/components/program/ProgramHero.astro`, which alone decides the hero's height and spacing. The links in the nav and footer, and the date giving month leaves the nav, are in `src/data/navigation.mjs`. Fonts are self-hosted from `src/assets/fonts/`.
 
+A page with a dark, full-screen hero (home, buildspace, buildHER, saturdays) passes `heroTone`, the color of the hero's top edge, to its layout. On iPhones and iPads the page background takes that color until the hero has scrolled away, so Safari's bars blend into it, and on phones the hero also runs on behind the bottom bar (`src/styles/global.css`). If you change the hero's artwork, update the color. Playwright doesn't draw Safari's bars, so check on a real iPhone.
+
 `/saturdays/` is the exception: it is a painted scene, drawn on a board 1280px wide (390px on phones and portrait tablets, 720px on landscape tablets) and zoomed to fill the screen. The board widths and the small inline script that sets the zoom before the first paint are both in `src/pages/saturdays.astro`. Its hero still ends where the other program heroes do.
 
 Check both narrow and wide screens when changing section dimensions, and check phones and large iPads in both orientations.

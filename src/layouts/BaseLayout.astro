@@ -7,19 +7,23 @@ import SEO from '../components/core/SEO.astro';
 interface Props {
   title?: string;
   description?: string;
+  /** For a dark, full-screen hero: the color of its top edge, worn by Safari's bars (global.css). */
+  heroTone?: string;
 }
 
 const {
   title = 'cseed',
   description = 'cseed runs community programs for people who want to build something: buildspace, buildHER, launchpad, and saturdays.',
+  heroTone,
 } = Astro.props;
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-hero-tone={heroTone && 'on'} style={heroTone && `--hero-tone: ${heroTone}`}>
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- viewport-fit=cover lets the page show behind Safari's bottom bar. --gutter clears the notch. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <!-- The site has no dark theme; stop browsers (Samsung Internet, Chrome) recoloring it. -->
     <meta name="color-scheme" content="only light" />
     <!-- The headline and lede faces; everything else loads when used. -->
@@ -66,7 +70,9 @@ const {
         if (!hero || !nav) return;
         const onScroll = () => {
           const vh = window.innerHeight || 800;
-          nav.classList.toggle('is-visible', window.scrollY >= vh * 0.6);
+          const past = window.scrollY >= vh * 0.6;
+          nav.classList.toggle('is-visible', past);
+          document.documentElement.dataset.heroTone = past ? 'off' : 'on';
         };
         onScroll();
         window.addEventListener('scroll', onScroll, { passive: true });

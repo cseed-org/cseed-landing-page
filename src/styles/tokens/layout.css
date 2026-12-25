@@ -1,12 +1,19 @@
 :root {
-  --gutter: clamp(1.25rem, 0.25rem + 4.5vw, 6.25rem);
+  /* Never less than an iPhone's notch when it is held sideways (viewport-fit=cover, BaseLayout). */
+  --gutter: max(
+    clamp(1.25rem, 0.25rem + 4.5vw, 6.25rem),
+    env(safe-area-inset-left, 0px),
+    env(safe-area-inset-right, 0px)
+  );
   --content-max: 110rem;
   /* Use as padding-inline: the gutter, or more once the content reaches its maximum width. */
   --page-inset: max(var(--gutter), (100% - var(--content-max)) / 2);
   --section-gap: clamp(4.5rem, 3rem + 7vw, 12rem);
   --nav-height: clamp(3.25rem, 3rem + 1vw, 4.5rem);
   /* Every program hero ends here (ProgramHero.astro; npm run check:heroes). */
-  --hero-height: clamp(32rem, 100svh, 72rem);
+  --hero-height: clamp(32rem, 100svh + var(--hero-reach), 72rem);
+  /* How far a hero runs on behind Safari's bottom bar (global.css); only iPhones have any. */
+  --hero-reach: 0px;
 
   --rule-nav: 1px;
 }
