@@ -89,6 +89,9 @@ const palette = [
   }
   .sp-l {
     display: inline-block;
+    /* room for the p's tail: the gradient only paints inside the box */
+    padding: 0.12em 0 0.32em;
+    margin: -0.12em 0 -0.32em;
     transform-origin: 50% 100%;
     color: transparent;
     -webkit-text-fill-color: transparent;
