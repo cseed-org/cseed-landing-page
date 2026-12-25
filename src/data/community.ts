@@ -62,8 +62,18 @@ export const TEAM: TeamMember[] = [
     teams: ['Leadership'],
     linkedin: 'https://www.linkedin.com/in/vbenya/',
   },
-  { name: 'Angela Wu', photo: photo('angela-wu'), teams: ['Leadership'] },
-  { name: 'Shiloh Dhasan', photo: photo('shiloh-dhasan'), teams: ['Buildspace'] },
+  {
+    name: 'Angela Wu',
+    photo: photo('angela-wu'),
+    teams: ['Leadership'],
+    linkedin: 'https://www.linkedin.com/in/angela-s-wu/',
+  },
+  {
+    name: 'Shiloh Dhasan',
+    photo: photo('shiloh-dhasan'),
+    teams: ['Buildspace'],
+    linkedin: 'https://www.linkedin.com/in/shiloh-dh/',
+  },
   {
     name: 'Talal Kheiry',
     photo: photo('talal-kheiry'),
@@ -71,8 +81,18 @@ export const TEAM: TeamMember[] = [
     teams: ['Buildspace'],
     linkedin: 'https://www.linkedin.com/in/talal-kheiry/',
   },
-  { name: 'Angela Yang', photo: photo('angela-yang') },
-  { name: 'Aarav Gupta', photo: photo('aarav-gupta') },
+  {
+    name: 'Angela Yang',
+    photo: photo('angela-yang'),
+    role: 'Director of Design',
+    teams: ['Design'],
+    linkedin: 'https://www.linkedin.com/in/angelaxy/',
+  },
+  {
+    name: 'Aarav Gupta',
+    photo: photo('aarav-gupta'),
+    linkedin: 'https://www.linkedin.com/in/aarav-gupta-016055310/',
+  },
   {
     name: 'Adam Esayas',
     photo: photo('adam-esayas'),
@@ -87,8 +107,16 @@ export const TEAM: TeamMember[] = [
     teams: ['Saturdays'],
     linkedin: 'https://www.linkedin.com/in/avi-agola/',
   },
-  { name: 'Maia Womack', photo: photo('maia-womack') },
-  { name: 'Maya Ma', photo: photo('maya-ma') },
+  {
+    name: 'Maia Womack',
+    photo: photo('maia-womack'),
+    linkedin: 'https://www.linkedin.com/in/maia-womack/',
+  },
+  {
+    name: 'Maya Ma',
+    photo: photo('maya-ma'),
+    linkedin: 'https://www.linkedin.com/in/yushang-ma/',
+  },
   {
     name: 'Nel Alaimaleata',
     photo: photo('nel-alaimaleata'),
@@ -109,14 +137,26 @@ export const TEAM: TeamMember[] = [
     teams: ['Design'],
     linkedin: 'https://www.linkedin.com/in/rileyfang/',
   },
-  { name: 'Shuhui Yang', photo: photo('shuhui-yang') },
-  { name: 'Amy Lu', photo: photo('amy-lu') },
+  {
+    name: 'Shuhui Yang',
+    photo: photo('shuhui-yang'),
+    linkedin: 'https://www.linkedin.com/in/shuhuiyang-uofwa/',
+  },
+  {
+    name: 'Amy Lu',
+    photo: photo('amy-lu'),
+    linkedin: 'https://www.linkedin.com/in/amyluyx/',
+  },
   {
     name: 'Sky Bisht',
     photo: photo('sky-bisht'),
     linkedin: 'https://www.linkedin.com/in/lakshitabisht/',
   },
-  { name: 'Surya Duraivenkatesh', photo: photo('surya-duraivenkatesh') },
+  {
+    name: 'Surya Duraivenkatesh',
+    photo: photo('surya-duraivenkatesh'),
+    linkedin: 'https://www.linkedin.com/in/suryaduraivenkatesh/',
+  },
   {
     name: 'Victoria Tchervenski',
     photo: photo('victoria-tchervenski'),
