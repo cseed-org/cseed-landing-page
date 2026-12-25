@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "npm run build:sprout && astro dev",
+    "build": "npm run build:sprout && astro build",
     "preview": "astro preview",
     "check": "astro check",
     "check:seo": "node scripts/verify-seo.mjs",
@@ -19,7 +19,8 @@
     "test:navigation": "node --test scripts/navigation.test.mjs",
     "lint": "prettier --check .",
     "format": "prettier --write .",
-    "astro": "astro"
+    "astro": "astro",
+    "build:sprout": "node scripts/build-sprout.mjs"
   },
   "dependencies": {
     "astro": "^7.4.14",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "esbuild": "^0.28.2",
     "playwright": "^1.63.0",
     "prettier": "^3.9.6",
     "prettier-plugin-astro": "^0.14.1",

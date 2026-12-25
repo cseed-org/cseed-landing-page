@@ -1,7 +1,9 @@
-dist
 .astro
 .mobile-check
 .wrangler
+dist
+docs
 node_modules
 package-lock.json
-docs
+public/scripts
+src/mascot

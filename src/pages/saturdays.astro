@@ -224,7 +224,7 @@ const signs = [
 ];
 ---
 
-<PageLayout title="cseed | saturdays">
+<PageLayout title="cseed | saturdays" heroTone="var(--sat-sky)">
   <script is:inline>
     /* Scales the board to the screen. Inline and ahead of the page below, so it is in place
        before the first paint; any later and phones would show the unscaled board first. */
@@ -940,6 +940,10 @@ const signs = [
   /* The width the page is drawn at; the script above zooms it to the screen. */
   :global(:root) {
     --sat-board: 1280px;
+    --sat-sky: #1460b3; /* the top of the hero's painting */
+  }
+  :global(html[data-sat-time='night']) {
+    --sat-sky: #070c29;
   }
 
   /* ---------- theme: day by default, night when the sun is down in Seattle ---------- */
@@ -1751,22 +1755,26 @@ const signs = [
     :global(:root) {
       --sat-board: 390px;
     }
+    .sat {
+      /* Clears the notch of a phone held sideways. */
+      --sat-side: max(20px, env(safe-area-inset-left, 0px) / var(--sat-zoom, 1));
+    }
     .sat-row {
       flex-direction: column;
       align-items: stretch;
       gap: 44px;
-      padding: 72px 20px;
+      padding: 72px var(--sat-side);
     }
     .sat-process {
       flex-direction: column-reverse;
-      padding: 40px 20px 40px;
+      padding: 40px var(--sat-side) 40px;
     }
     .sat-col--photo {
       align-self: center;
       width: 86%;
     }
     .sat-wrap {
-      padding: 0 20px 24px;
+      padding: 0 var(--sat-side) 24px;
     }
     .sat-h2 {
       font-size: 42px;

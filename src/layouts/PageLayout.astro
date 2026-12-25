@@ -8,11 +8,13 @@ import Footer from '../components/landing/Footer.astro';
 interface Props {
   title: string;
   description?: string;
+  /** See BaseLayout. */
+  heroTone?: string;
 }
-const { title, description } = Astro.props;
+const { title, description, heroTone } = Astro.props;
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout title={title} description={description} heroTone={heroTone}>
   <div class="page-nav"><NavBar /></div>
   <main id="top">
     <slot />
@@ -28,7 +30,10 @@ const { title, description } = Astro.props;
   if (hero && nav) {
     const update = () => {
       const navBottom = nav.getBoundingClientRect().bottom;
-      nav.classList.toggle('is-on-dark', hero.getBoundingClientRect().bottom > navBottom);
+      const onDark = hero.getBoundingClientRect().bottom > navBottom;
+      nav.classList.toggle('is-on-dark', onDark);
+      const { dataset } = document.documentElement;
+      if (dataset.heroTone) dataset.heroTone = onDark ? 'on' : 'off';
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
