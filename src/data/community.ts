@@ -384,6 +384,13 @@ export const ALUMNI: Alum[] = [
     linkedin: 'https://www.linkedin.com/in/gurul/',
   },
   {
+    name: 'Farrel Sudrajat',
+    sprout: 'beret',
+    role: 'Head of Design',
+    years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/farrels/',
+  },
+  {
     name: 'Anaya Pandit',
     photo: alum('anaya-pandit'),
     role: 'Co-Director of Buildspace',
