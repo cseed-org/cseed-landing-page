@@ -217,14 +217,17 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
   {
     group: 'Community advisors',
     people: [
-      { name: 'Hawa Drammeh' },
+      {
+        name: 'Hawa Drammeh',
+        role: 'Founder',
+        linkedin: 'https://www.linkedin.com/in/hawadrammeh/',
+      },
       {
         name: 'Navneeth D',
-        role: 'Advisor',
-        teams: ['cseed leadership'],
+        role: 'Operations Advisor',
         linkedin: 'https://www.linkedin.com/in/navneethd/',
       },
-      { name: 'Meiyao Li' },
+      { name: 'Meiyao Li', role: 'Design and Community Advisor' },
     ],
   },
 ];
@@ -241,6 +244,7 @@ export const ALUMNI: Alum[] = [
     name: 'Ayesha Khan',
     photo: alum('ayesha-khan'),
     role: 'Head of Design',
+    linkedin: 'https://www.linkedin.com/in/ayeshakhan25/',
   },
   {
     name: 'Vera Chuang',
@@ -258,11 +262,13 @@ export const ALUMNI: Alum[] = [
     name: 'Chendur Jayavelu',
     photo: alum('chendur-jayavelu'),
     role: 'Co-Director of Buildspace',
+    linkedin: 'https://www.linkedin.com/in/chendurj/',
   },
   {
     name: 'Akshat Mundra',
     photo: alum('akshat-mundra'),
     role: 'Buildspace Community Lead',
+    linkedin: 'https://www.linkedin.com/in/akshat-mundra-185b5b237/',
   },
   {
     name: 'Arya Sanjay',
@@ -280,25 +286,15 @@ export const ALUMNI: Alum[] = [
     role: 'Buildspace Operations Lead',
   },
   {
-    name: 'Jia Ruparel',
-    role: 'BuildHER Project Lead',
-  },
-  {
     name: 'Chloe Recupero',
+    photo: alum('chloe-recupero'),
     role: 'BuildHER Project Lead',
+    linkedin: 'https://www.linkedin.com/in/chloe-recupero-764842260/',
   },
   {
     name: 'Aditi Rana',
     photo: alum('aditi-rana'),
     role: 'BuildHER Project Lead',
-  },
-  {
-    name: 'Maya Rasche',
-    role: 'Visual Designer',
-  },
-  {
-    name: 'Jacqueline Flynn',
-    role: 'Visual Designer',
   },
   {
     name: 'Allison Yung',
@@ -353,20 +349,24 @@ export const ALUMNI: Alum[] = [
   },
   {
     name: 'Anaya Pandit',
+    photo: alum('anaya-pandit'),
     role: 'Co-Director of Buildspace',
     years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/anaya-pandit/',
   },
   {
     name: 'Samuel Purnama',
     photo: alum('samuel-purnama'),
     role: 'Operations Lead',
     years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/samuel-purnama-705b872a6/',
   },
   {
     name: 'Jove Pendapotan',
     photo: alum('jove-pendapotan'),
     role: 'Co-Director of Buildspace',
     years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/jove-pendapotan/',
   },
   {
     name: 'Andrey Risukhin',
@@ -377,6 +377,7 @@ export const ALUMNI: Alum[] = [
   },
   {
     name: 'Elias Belzberg',
+    photo: alum('elias-belzberg'),
     role: 'Founding Team and Advisor',
     years: '2023 – 2025',
     linkedin: 'https://www.linkedin.com/in/eliasbelz/',
@@ -386,30 +387,35 @@ export const ALUMNI: Alum[] = [
     photo: alum('thea-klein-balaji'),
     role: 'Buildspace Engagement Lead',
     years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/thea-shanthi-klein-balajee-94176b274/',
   },
   {
     name: 'Dhanshika Vijayaraj',
     photo: alum('dhanshika-vijayaraj'),
     role: 'Communications and Marketing Lead',
     years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/dhanshika-vijayaraj/',
   },
   {
     name: 'Chaitanya Sekhar',
     photo: alum('chaitanya-sekhar'),
     role: 'Buildspace Operations Lead',
     years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/chaitanya-chandra-sekhar/',
   },
   {
     name: 'Vani Agarwal',
     photo: alum('vani-agarwal'),
     role: 'Buildspace Operations Lead',
     years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/vaniagarwal-/',
   },
   {
     name: 'Ankith Tunuguntla',
     photo: alum('ankith-tunuguntla'),
     role: 'Engagement Lead',
     years: '2023 – 2025',
+    linkedin: 'https://www.linkedin.com/in/ankith-tunuguntla/',
   },
   {
     name: 'Trang Tran',
