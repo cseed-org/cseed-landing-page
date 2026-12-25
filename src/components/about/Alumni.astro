@@ -3,6 +3,7 @@
    leaf from one build to the next. The people are in data/community.ts. */
 import { ALUMNI } from '../../data/community';
 import PersonLinks from './PersonLinks.astro';
+import SproutPortrait from './SproutPortrait.astro';
 
 /* Leaf outlines in a 0 to 1 box, so they scale with the photo, and the ways each can face. */
 const FLIP_X = 'translate(1 0) scale(-1 1)';
@@ -27,12 +28,6 @@ const people = ALUMNI.map((person) => {
   const turn = (seed >>> 8) % LEAVES[leaf].turns.length;
   return { person, clip: `clip-path: url(#leaf-${leaf}-${turn})` };
 });
-const initials = (name: string) =>
-  name
-    .split(' ')
-    .map((word) => word[0])
-    .slice(0, 2)
-    .join('');
 
 /* How many show before "show all", by number of columns; the styles below hide the rest. */
 const count = ALUMNI.length;
@@ -69,8 +64,8 @@ const count = ALUMNI.length;
               decoding="async"
             />
           ) : (
-            <span class="alum-photo alum-initials" style={clip} aria-hidden="true">
-              {initials(person.name)}
+            <span class="alum-photo alum-sprout" style={clip}>
+              <SproutPortrait look={person.sprout} />
             </span>
           )}
           <div class="alum-text">
@@ -173,10 +168,7 @@ const count = ALUMNI.length;
     filter: grayscale(1);
     transition: filter var(--dur-hover) var(--ease-soft);
   }
-  .alum-initials {
-    display: grid;
-    place-items: center;
-    font: 400 1.5rem / 1 var(--font-display);
+  .alum-sprout {
     background: color-mix(in srgb, var(--cseed-paper), var(--cseed-ink) 8%);
   }
   @media (hover: hover) {

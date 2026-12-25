@@ -15,6 +15,9 @@
  *
  * Alumni also take `years`, and their photos are 320x320 .webp in public/images/alumni/, as
  * alum('file-name'), cropped close to the face.
+ *
+ * Advisors and alumni with no photo yet get a cseed sprout. Give each person a different `sprout`,
+ * and take it out when their photo arrives.
  */
 interface Person {
   name: string;
@@ -41,16 +44,21 @@ export interface TeamMember extends Person {
   teams?: (typeof TEAM_NAMES)[number][];
 }
 
+/** Mascots that stand in for a missing photo, drawn in components/about/SproutPortrait.astro. */
+export type SproutLook = 'flower' | 'glasses' | 'headset' | 'beret';
+
 export interface Advisor extends Person {
-  /** Without one, the page shows their initials. */
+  /** Without one, the page shows a sprout; `sprout` picks which. */
   photo?: string;
+  sprout?: SproutLook;
   /** Where they are from, in any words. */
   teams?: string[];
 }
 
 export interface Alum extends Omit<Person, 'bio'> {
-  /** Without one, the page shows their initials. */
+  /** Without one, the page shows a sprout; `sprout` picks which. */
   photo?: string;
+  sprout?: SproutLook;
   /** When they were on the team, such as '2023 – 2025'. */
   years?: string;
 }
@@ -64,21 +72,21 @@ export const TEAM: TeamMember[] = [
     name: 'Leonard Paya',
     photo: photo('leonard'),
     role: 'President',
-    teams: ['Leadership'],
+    teams: ['Leadership', 'Core', 'Buildspace', 'Saturdays'],
     linkedin: 'https://www.linkedin.com/in/lspaya/',
   },
   {
     name: 'Benya Vahdat',
     photo: photo('benya-vahdat'),
     role: 'President',
-    teams: ['Leadership'],
+    teams: ['Leadership', 'Core'],
     linkedin: 'https://www.linkedin.com/in/vbenya/',
   },
   {
     name: 'Angela Wu',
     photo: photo('angela-wu'),
     role: 'Vice President',
-    teams: ['Core', 'BuildHER'],
+    teams: ['Leadership', 'Core', 'BuildHER'],
     linkedin: 'https://www.linkedin.com/in/angela-s-wu/',
   },
   {
@@ -201,6 +209,7 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
       },
       {
         name: 'Kay Beck-Benton',
+        sprout: 'glasses',
         role: 'Director of External Relations',
         teams: ['Allen School'],
         linkedin: 'https://www.linkedin.com/in/kay-beck-benton-435b86/',
@@ -219,15 +228,17 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
     people: [
       {
         name: 'Hawa Drammeh',
+        sprout: 'flower',
         role: 'Founder',
         linkedin: 'https://www.linkedin.com/in/hawadrammeh/',
       },
       {
         name: 'Navneeth D',
+        sprout: 'headset',
         role: 'Operations Advisor',
         linkedin: 'https://www.linkedin.com/in/navneethd/',
       },
-      { name: 'Meiyao Li', role: 'Design and Community Advisor' },
+      { name: 'Meiyao Li', sprout: 'beret', role: 'Design and Community Advisor' },
     ],
   },
 ];
@@ -327,6 +338,7 @@ export const ALUMNI: Alum[] = [
   },
   {
     name: 'Hawa Drammeh',
+    sprout: 'flower',
     role: 'Founder and President',
     years: '2023 – 2025',
     linkedin: 'https://www.linkedin.com/in/hawadrammeh/',
