@@ -408,6 +408,19 @@ const filters = [
       gap: clamp(2rem, 3vw, 3.5rem) clamp(1rem, 2vw, 2.25rem);
     }
   }
+  /* Desktop monitors: five smaller cards a row, with the words on the backs sized to match. */
+  @media (min-width: 100em) {
+    .team-people {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      column-gap: 1.75rem;
+    }
+    .card-back {
+      padding: 1.125rem;
+    }
+    .card-role {
+      font-size: 1.5rem;
+    }
+  }
   /* Swap the sides without turning. */
   @media (prefers-reduced-motion: reduce) {
     .card-turn,
