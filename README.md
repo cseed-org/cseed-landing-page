@@ -149,7 +149,7 @@ npm test
 
 ### People and photos on the about page
 
-- **Team, advisors and alumni:** `src/data/community.ts`. The comment at the top explains how to add a photo, role, team, bio, or link. Anything left out is simply not shown.
+- **Team, advisors and alumni:** `src/data/community.ts`. The comment at the top explains how to add a photo, role, team, bio, or link. Anything left out is simply not shown. Advisors and alumni without a photo get a cseed sprout, drawn in `src/components/about/SproutPortrait.astro`.
 - **Photo wall:** `src/data/photo-wall.ts` lists the two photos in each spot. Point an entry at any file in `public/images/`; the build makes the smaller copies visitors download.
 
 ### How layouts work

@@ -3,13 +3,7 @@
    The people are in data/community.ts. */
 import { ADVISORS } from '../../data/community';
 import PersonLinks from './PersonLinks.astro';
-
-const initials = (name: string) =>
-  name
-    .split(' ')
-    .map((word) => word[0])
-    .slice(0, 2)
-    .join('');
+import SproutPortrait from './SproutPortrait.astro';
 ---
 
 <div class="advisors">
@@ -31,7 +25,7 @@ const initials = (name: string) =>
                     decoding="async"
                   />
                 ) : (
-                  <span aria-hidden="true">{initials(person.name)}</span>
+                  <SproutPortrait look={person.sprout} />
                 )}
               </div>
               <div class="advisor-text">
@@ -81,8 +75,6 @@ const initials = (name: string) =>
     place-items: center;
     aspect-ratio: 1;
     overflow: hidden;
-    font: 400 clamp(2rem, 1.2rem + 2.6vw, 4.5rem) / 1 var(--font-display);
-    letter-spacing: -0.03em;
     background: color-mix(in srgb, var(--cseed-paper), var(--cseed-ink) 8%);
   }
   .advisor-photo img {

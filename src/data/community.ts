@@ -15,6 +15,9 @@
  *
  * Alumni also take `years`, and their photos are 320x320 .webp in public/images/alumni/, as
  * alum('file-name'), cropped close to the face.
+ *
+ * Advisors and alumni with no photo yet get a cseed sprout. Give each person a different `sprout`,
+ * and take it out when their photo arrives.
  */
 interface Person {
   name: string;
@@ -41,16 +44,21 @@ export interface TeamMember extends Person {
   teams?: (typeof TEAM_NAMES)[number][];
 }
 
+/** Mascots that stand in for a missing photo, drawn in components/about/SproutPortrait.astro. */
+export type SproutLook = 'flower' | 'glasses' | 'headset' | 'beret';
+
 export interface Advisor extends Person {
-  /** Without one, the page shows their initials. */
+  /** Without one, the page shows a sprout; `sprout` picks which. */
   photo?: string;
+  sprout?: SproutLook;
   /** Where they are from, in any words. */
   teams?: string[];
 }
 
 export interface Alum extends Omit<Person, 'bio'> {
-  /** Without one, the page shows their initials. */
+  /** Without one, the page shows a sprout; `sprout` picks which. */
   photo?: string;
+  sprout?: SproutLook;
   /** When they were on the team, such as '2023 – 2025'. */
   years?: string;
 }
@@ -64,21 +72,21 @@ export const TEAM: TeamMember[] = [
     name: 'Leonard Paya',
     photo: photo('leonard'),
     role: 'President',
-    teams: ['Leadership'],
+    teams: ['Leadership', 'Core', 'Buildspace', 'BuildHER', 'Saturdays'],
     linkedin: 'https://www.linkedin.com/in/lspaya/',
   },
   {
     name: 'Benya Vahdat',
     photo: photo('benya-vahdat'),
     role: 'President',
-    teams: ['Leadership'],
+    teams: ['Leadership', 'Core'],
     linkedin: 'https://www.linkedin.com/in/vbenya/',
   },
   {
     name: 'Angela Wu',
     photo: photo('angela-wu'),
     role: 'Vice President',
-    teams: ['Core', 'BuildHER'],
+    teams: ['Leadership', 'Core', 'BuildHER'],
     linkedin: 'https://www.linkedin.com/in/angela-s-wu/',
   },
   {
@@ -201,6 +209,7 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
       },
       {
         name: 'Kay Beck-Benton',
+        sprout: 'glasses',
         role: 'Director of External Relations',
         teams: ['Allen School'],
         linkedin: 'https://www.linkedin.com/in/kay-beck-benton-435b86/',
@@ -219,15 +228,17 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
     people: [
       {
         name: 'Hawa Drammeh',
+        sprout: 'flower',
         role: 'Founder',
         linkedin: 'https://www.linkedin.com/in/hawadrammeh/',
       },
       {
         name: 'Navneeth D',
+        sprout: 'headset',
         role: 'Operations Advisor',
         linkedin: 'https://www.linkedin.com/in/navneethd/',
       },
-      { name: 'Meiyao Li', role: 'Design and Community Advisor' },
+      { name: 'Meiyao Li', sprout: 'beret', role: 'Design and Community Advisor' },
     ],
   },
 ];
@@ -238,82 +249,96 @@ export const ALUMNI: Alum[] = [
     name: 'Avni Rao',
     photo: alum('avni-rao'),
     role: 'Co-President',
+    years: '2024 – 2026',
     linkedin: 'https://www.linkedin.com/in/avnirao/',
   },
   {
     name: 'Ayesha Khan',
     photo: alum('ayesha-khan'),
     role: 'Head of Design',
+    years: '2025 – 2026',
     linkedin: 'https://www.linkedin.com/in/ayeshakhan25/',
   },
   {
     name: 'Vera Chuang',
     photo: alum('vera-chuang'),
     role: 'Director of BuildHER',
+    years: '2024 – 2026',
     linkedin: 'https://www.linkedin.com/in/veraachuang/',
   },
   {
     name: 'Tim Avilov',
     photo: alum('tim-avilov'),
     role: 'Director of Outreach',
+    years: '2024 – 2026',
     linkedin: 'https://www.linkedin.com/in/tim-avilov/',
   },
   {
     name: 'Chendur Jayavelu',
     photo: alum('chendur-jayavelu'),
     role: 'Co-Director of Buildspace',
+    years: '2025 – 2026',
     linkedin: 'https://www.linkedin.com/in/chendurj/',
   },
   {
     name: 'Akshat Mundra',
     photo: alum('akshat-mundra'),
     role: 'Buildspace Community Lead',
+    years: '2025 – 2026',
     linkedin: 'https://www.linkedin.com/in/akshat-mundra-185b5b237/',
   },
   {
     name: 'Arya Sanjay',
     photo: alum('arya-sanjay'),
     role: 'Buildspace Community Lead',
+    years: '2025 – 2026',
     linkedin: 'https://www.linkedin.com/in/arya-sanjay-cs/',
   },
   {
     name: 'Prisha Ambekar',
     photo: alum('prisha-ambekar'),
     role: 'Buildspace Engagement Lead',
+    years: '2025 – 2026',
     linkedin: 'https://www.linkedin.com/in/prisha-ambekar/',
   },
   {
     name: 'Bhavyahshree Navaneetha Krishnan',
     photo: alum('bhavyahshree-navaneetha-krishnan'),
     role: 'Buildspace Operations Lead',
+    years: '2025 – 2026',
     linkedin: 'https://www.linkedin.com/in/bhavyahshree-navaneetha-krishnan/',
   },
   {
     name: 'Chloe Recupero',
     photo: alum('chloe-recupero'),
     role: 'BuildHER Project Lead',
+    years: '2025 – 2026',
     linkedin: 'https://www.linkedin.com/in/chloe-recupero-764842260/',
   },
   {
     name: 'Aditi Rana',
     photo: alum('aditi-rana'),
     role: 'BuildHER Project Lead',
+    years: '2025 – 2026',
     linkedin: 'https://www.linkedin.com/in/aditirrr/',
   },
   {
     name: 'Allison Yung',
     photo: alum('allison-yung'),
     role: 'Creator Series Lead',
+    years: '2025 – 2026',
     linkedin: 'https://www.linkedin.com/in/allison-yung/',
   },
   {
     name: 'Karen Zhang',
     photo: alum('karen-zhang'),
     role: 'Creator Series Lead',
+    years: '2025 – 2026',
     linkedin: 'https://www.linkedin.com/in/karen-zhang-538416225/',
   },
   {
     name: 'Hawa Drammeh',
+    sprout: 'flower',
     role: 'Founder and President',
     years: '2023 – 2025',
     linkedin: 'https://www.linkedin.com/in/hawadrammeh/',
