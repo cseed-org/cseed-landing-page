@@ -385,7 +385,7 @@ export const ALUMNI: Alum[] = [
   },
   {
     name: 'Farrel Sudrajat',
-    sprout: 'beret',
+    photo: alum('farrel-sudrajat'),
     role: 'Head of Design',
     years: '2024 – 2025',
     linkedin: 'https://www.linkedin.com/in/farrels/',
