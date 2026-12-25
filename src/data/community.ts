@@ -274,16 +274,19 @@ export const ALUMNI: Alum[] = [
     name: 'Arya Sanjay',
     photo: alum('arya-sanjay'),
     role: 'Buildspace Community Lead',
+    linkedin: 'https://www.linkedin.com/in/arya-sanjay-cs/',
   },
   {
     name: 'Prisha Ambekar',
     photo: alum('prisha-ambekar'),
     role: 'Buildspace Engagement Lead',
+    linkedin: 'https://www.linkedin.com/in/prisha-ambekar/',
   },
   {
     name: 'Bhavyahshree Navaneetha Krishnan',
     photo: alum('bhavyahshree-navaneetha-krishnan'),
     role: 'Buildspace Operations Lead',
+    linkedin: 'https://www.linkedin.com/in/bhavyahshree-navaneetha-krishnan/',
   },
   {
     name: 'Chloe Recupero',
@@ -295,16 +298,19 @@ export const ALUMNI: Alum[] = [
     name: 'Aditi Rana',
     photo: alum('aditi-rana'),
     role: 'BuildHER Project Lead',
+    linkedin: 'https://www.linkedin.com/in/aditirrr/',
   },
   {
     name: 'Allison Yung',
     photo: alum('allison-yung'),
     role: 'Creator Series Lead',
+    linkedin: 'https://www.linkedin.com/in/allison-yung/',
   },
   {
     name: 'Karen Zhang',
     photo: alum('karen-zhang'),
     role: 'Creator Series Lead',
+    linkedin: 'https://www.linkedin.com/in/karen-zhang-538416225/',
   },
   {
     name: 'Hawa Drammeh',
@@ -422,6 +428,7 @@ export const ALUMNI: Alum[] = [
     photo: alum('trang-tran'),
     role: 'Social Communications Lead',
     years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/trangtran10/',
   },
   {
     name: 'Judy Kang',
