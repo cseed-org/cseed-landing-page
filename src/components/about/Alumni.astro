@@ -168,8 +168,10 @@ const count = ALUMNI.length;
     filter: grayscale(1);
     transition: filter var(--dur-hover) var(--ease-soft);
   }
+  /* Darker than the page, so the leaf shape still shows in black and white. */
   .alum-sprout {
     background: color-mix(in srgb, var(--cseed-paper), var(--cseed-ink) 8%);
+    filter: grayscale(1) brightness(0.88);
   }
   @media (hover: hover) {
     .alum:hover .alum-photo {
