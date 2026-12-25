@@ -10,8 +10,8 @@ const PROGRAMS = [
 const ABOUT = { label: 'about us', href: '/about-us/' };
 const JOIN = { label: 'join', href: '/join/' };
 const JOURNAL = { label: 'journal', href: '/journal/' };
-// The giving month page is the sponsors page in the nav.
-const SPONSORS = { label: 'sponsors', href: '/giving-month/' };
+// The giving month page is labeled give in the nav.
+const SPONSORS = { label: 'give', href: '/giving-month/' };
 
 /** `journal` is whether the journal has any entries; without them nothing links to it. */
 export function navigation(_now = new Date(), { journal = false } = {}) {

@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { navigation } from '../src/data/navigation.mjs';
 
-test('sponsors is a plain nav link and join is the highlighted last item', () => {
+test('give is a plain nav link and join is the highlighted last item', () => {
   const nav = navigation();
   assert.equal(nav.highlight?.href, '/join/');
-  assert.ok(nav.links.some((link) => link.href === '/giving-month/' && link.label === 'sponsors'));
+  assert.ok(nav.links.some((link) => link.href === '/giving-month/' && link.label === 'give'));
   assert.ok(!nav.links.some((link) => link.href === '/join/'));
 });
 
