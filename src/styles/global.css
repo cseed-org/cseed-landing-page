@@ -52,8 +52,8 @@ body {
     background: var(--surface-page);
   }
   /* Phones: the hero runs on behind the floating bottom bar. Even 100lvh stops short of the
-     screen's edge there, hence the extra. */
-  @media (max-width: 47.99em) and (orientation: portrait) {
+     screen's edge there, hence the extra. 30em leaves out iPad mini. */
+  @media (max-width: 30em) and (orientation: portrait) {
     html[data-hero-tone] {
       --hero-reach: calc(100lvh - 100svh + 4rem);
     }
