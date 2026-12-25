@@ -1,7 +1,8 @@
 ---
-/* Stands in for a missing photo on /about-us/: the C-sprout mascot, with something of its own per
-   look. The shapes and faces are the ones in src/mascot/c-sprout-guy.js. To add a look, name it in
-   SproutLook (data/community.ts) and draw it here: flat shapes, no outlines or gradients. */
+/* Stands in for a missing photo on /about-us/: the C-sprout mascot, with a pose and something of its
+   own per look. Shapes and poses are from the C-sprout design kit: flat, limbs of one even
+   thickness, round hands, oval feet, and never mirrored, or it stops being a C. To add a look, name
+   it in SproutLook (data/community.ts) and give it a ground, a pose and a detail here. */
 import type { SproutLook } from '../../data/community';
 
 interface Props {
@@ -16,118 +17,160 @@ const GROUNDS: Record<SproutLook, string> = {
   beret: '#f3d2c8',
 };
 const EYES = [-105, 105];
+
+/* The kit's arms, each a line and the hand at its end. */
+const UP_LEFT = { line: 'M-220 -140L-385 -238', hand: [-392, -244] };
+const UP_RIGHT = { line: 'M190 -190L358 -324', hand: [364, -329] };
+const ON_HIP = { line: 'M-250 -70Q-420 -10 -385 60Q-360 112 -236 112', hand: [-232, 112] };
+const SWUNG_OUT = { line: 'M-235 -100Q-350 -80 -395 20', hand: [-398, 28] };
+/* And its legs: a line, then the foot's place and turn. */
+const STANDING = [
+  { line: 'M-88 270L-104 385', foot: 'translate(-122 396)' },
+  { line: 'M88 270L104 385', foot: 'translate(122 396)' },
+];
+const KICKING = [
+  { line: 'M-80 270L-60 385', foot: 'translate(-76 398) rotate(-9)' },
+  { line: 'M95 265L215 325', foot: 'translate(245 322) rotate(-60)' },
+];
+const POSES = {
+  flower: { arms: [UP_LEFT, UP_RIGHT], legs: STANDING, tilt: 0 },
+  glasses: { arms: [ON_HIP, UP_RIGHT], legs: STANDING, tilt: 0 },
+  headset: { arms: [SWUNG_OUT, UP_RIGHT], legs: KICKING, tilt: 9 },
+  beret: { arms: [SWUNG_OUT, UP_RIGHT], legs: STANDING, tilt: 0 },
+};
+const { arms, legs, tilt } = POSES[look ?? 'flower'];
 ---
 
 <svg
   class="sprout"
   style={look && `background: ${GROUNDS[look]}`}
-  viewBox={look === 'beret' ? '-430 -600 820 920' : '-400 -540 760 860'}
+  viewBox={look === 'beret' ? '-500 -640 1000 1110' : '-500 -540 1000 1030'}
   aria-hidden="true"
 >
-  <path
-    d="M238.3 -143.2A278 278 0 1 0 213.0 178.7L110.9 93.7A110 118 0 1 1 98.7 -30.6Z"
-    fill="#14532d"
-    stroke="#14532d"
-    stroke-width="44"
-    stroke-linejoin="round"></path>
-  {
-    look === 'beret' && (
-      <g fill="#ff7a6b" transform="rotate(-10 -50 -300)">
-        <path d="M-262 -318C-262 -396 -150 -416 -40 -416S172 -392 172 -318C172 -282 120 -272 -45 -272S-262 -282 -262 -318Z" />
-        <rect x="-190" y="-298" width="290" height="44" rx="22" fill="#e8604f" />
-      </g>
-    )
-  }
-  <g transform={`translate(0 ${look === 'beret' ? -392 : -290}) scale(0.7)`}>
-    <path d="M0 14V-82" stroke="#23964a" stroke-width="28" stroke-linecap="round"></path>
-    <g fill="#23964a" stroke="#23964a" stroke-width="12" stroke-linejoin="round">
-      <path d="M0 -78C-34 -178 -120 -204 -250 -176C-198 -92 -112 -56 0 -78Z"></path>
-      <path d="M0 -78C6 -204 92 -256 240 -216C196 -124 108 -78 0 -78Z"></path>
+  <g transform={`rotate(${tilt})`}>
+    <g fill="none" stroke="#14532d" stroke-width="46" stroke-linecap="round">
+      {[...arms, ...legs].map(({ line }) => <path d={line} />)}
     </g>
-    <g fill="none" stroke="#ffc933" stroke-width="11" stroke-linecap="round">
-      <path d="M-46 -98Q-104 -142 -172 -154"></path>
-      <path d="M44 -112Q92 -166 166 -190"></path>
+    <g fill="#14532d">
+      {arms.map(({ hand: [cx, cy] }) => <circle cx={cx} cy={cy} r="46" />)}
+      {legs.map(({ foot }) => <ellipse rx="60" ry="35" transform={foot} />)}
     </g>
-  </g>
-  {
-    look === 'flower' && (
-      <g transform="translate(0 -372)">
-        {[0, 72, 144, 216, 288].map((turn) => (
-          <circle cy="-46" r="38" fill="#ff7a6b" transform={`rotate(${turn})`} />
-        ))}
-        <circle r="30" fill="#ffc933" />
-      </g>
-    )
-  }
-  <g fill="#2e7d4b">
-    <ellipse cx="-172" cy="-122" rx="27" ry="18"></ellipse>
-    <ellipse cx="172" cy="-122" rx="27" ry="18"></ellipse>
-  </g>
-  {
-    look === 'flower' || look === 'glasses' ? (
-      EYES.map((x) => (
-        <>
-          <circle cx={x} cy="-195" r="38" fill="#fff" />
-          <circle cx={x} cy="-197" r="15" fill="#14532d" />
-        </>
-      ))
-    ) : (
-      <g fill="none" stroke="#fff" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
-        {look === 'beret' ? (
-          <path d="M-150 -185Q-105 -225 -60 -185" />
-        ) : (
-          <path d="M-138 -222L-72 -190L-138 -158" />
-        )}
-        {look === 'headset' ? (
-          <path d="M60 -185Q105 -225 150 -185" />
-        ) : (
-          <path d="M138 -222L72 -190L138 -158" />
-        )}
-      </g>
-    )
-  }
-  {
-    look === 'glasses' ? (
-      <>
-        <g fill="none" stroke="#ffc933" stroke-width="17" stroke-linecap="round">
-          {EYES.map((x) => (
-            <circle cx={x} cy="-195" r="62" />
-          ))}
-          <path d="M-43 -200Q0 -226 43 -200" />
+    {
+      look === 'beret' && (
+        <g transform="translate(364 -329) rotate(16)">
+          <path d="M0 70V-86" stroke="#ffc933" stroke-width="22" stroke-linecap="round" />
+          <rect x="-17" y="-128" width="34" height="44" rx="6" fill="#fff" />
+          <path d="M-19 -128C-32 -166 -10 -188 4 -214C12 -188 32 -166 19 -128Z" fill="#23964a" />
+          <circle r="46" fill="#14532d" />
         </g>
-        <path
-          d="M-46 -112Q0 -74 46 -112"
+      )
+    }
+    <path
+      d="M238.3 -143.2A278 278 0 1 0 213.0 178.7L110.9 93.7A110 118 0 1 1 98.7 -30.6Z"
+      fill="#14532d"
+      stroke="#14532d"
+      stroke-width="44"
+      stroke-linejoin="round"></path>
+    {
+      look === 'beret' && (
+        <g fill="#ff7a6b" transform="rotate(-10 -50 -300)">
+          <path d="M-262 -318C-262 -396 -150 -416 -40 -416S172 -392 172 -318C172 -282 120 -272 -45 -272S-262 -282 -262 -318Z" />
+          <rect x="-190" y="-298" width="290" height="44" rx="22" fill="#e8604f" />
+        </g>
+      )
+    }
+    <g transform={`translate(0 ${look === 'beret' ? -392 : -290}) scale(0.7)`}>
+      <path d="M0 14V-82" stroke="#23964a" stroke-width="28" stroke-linecap="round"></path>
+      <g fill="#23964a" stroke="#23964a" stroke-width="12" stroke-linejoin="round">
+        <path d="M0 -78C-34 -178 -120 -204 -250 -176C-198 -92 -112 -56 0 -78Z"></path>
+        <path d="M0 -78C6 -204 92 -256 240 -216C196 -124 108 -78 0 -78Z"></path>
+      </g>
+      <g fill="none" stroke="#ffc933" stroke-width="11" stroke-linecap="round">
+        <path d="M-46 -98Q-104 -142 -172 -154"></path>
+        <path d="M44 -112Q92 -166 166 -190"></path>
+      </g>
+    </g>
+    {
+      look === 'flower' && (
+        <g transform="translate(0 -372)">
+          {[0, 72, 144, 216, 288].map((turn) => (
+            <circle cy="-46" r="38" fill="#ff7a6b" transform={`rotate(${turn})`} />
+          ))}
+          <circle r="30" fill="#ffc933" />
+        </g>
+      )
+    }
+    <g fill="#2e7d4b">
+      <ellipse cx="-172" cy="-122" rx="27" ry="18"></ellipse>
+      <ellipse cx="172" cy="-122" rx="27" ry="18"></ellipse>
+    </g>
+    {
+      look === 'flower' || look === 'glasses' ? (
+        EYES.map((x) => <ellipse cx={x} cy="-192" rx="26" ry="36" fill="#fff" />)
+      ) : (
+        <g
           fill="none"
           stroke="#fff"
-          stroke-width="21"
+          stroke-width="25"
           stroke-linecap="round"
-        />
-      </>
-    ) : (
-      <>
-        <path
-          d="M-66 -152H66Q74 -152 74 -143C72 -98 40 -72 0 -72S-72 -98 -74 -143Q-74 -152 -66 -152Z"
-          fill="#fff"
-        />
-        <path d="M-38 -93C-26 -114 26 -114 38 -93Q20 -83 0 -83T-38 -93Z" fill="#ff7a6b" />
-      </>
-    )
-  }
-  {
-    look === 'headset' && (
-      <>
-        <g fill="none" stroke="#ffc933" stroke-width="26" stroke-linecap="round">
-          <path d="M-300 -110A318 318 0 0 1 284 -140" />
-          <path d="M-300 -60Q-290 40 -170 -40" stroke-width="16" />
+          stroke-linejoin="round"
+        >
+          {look === 'beret' ? (
+            <path d="M-150 -185Q-105 -225 -60 -185" />
+          ) : (
+            <path d="M-138 -222L-72 -190L-138 -158" />
+          )}
+          {look === 'headset' ? (
+            <path d="M60 -185Q105 -225 150 -185" />
+          ) : (
+            <path d="M138 -222L72 -190L138 -158" />
+          )}
         </g>
-        <g fill="#ff7a6b">
-          <rect x="-338" y="-150" width="72" height="124" rx="34" />
-          <rect x="244" y="-176" width="72" height="124" rx="34" />
-          <circle cx="-164" cy="-44" r="21" />
-        </g>
-      </>
-    )
-  }
+      )
+    }
+    {
+      look === 'glasses' ? (
+        <>
+          <g fill="none" stroke="#ffc933" stroke-width="17" stroke-linecap="round">
+            {EYES.map((x) => (
+              <circle cx={x} cy="-195" r="62" />
+            ))}
+            <path d="M-43 -200Q0 -226 43 -200" />
+          </g>
+          <path
+            d="M-46 -112Q0 -74 46 -112"
+            fill="none"
+            stroke="#fff"
+            stroke-width="21"
+            stroke-linecap="round"
+          />
+        </>
+      ) : (
+        <>
+          <path
+            d="M-66 -152H66Q74 -152 74 -143C72 -98 40 -72 0 -72S-72 -98 -74 -143Q-74 -152 -66 -152Z"
+            fill="#fff"
+          />
+          <path d="M-38 -93C-26 -114 26 -114 38 -93Q20 -83 0 -83T-38 -93Z" fill="#ff7a6b" />
+        </>
+      )
+    }
+    {
+      look === 'headset' && (
+        <>
+          <g fill="none" stroke="#ffc933" stroke-width="26" stroke-linecap="round">
+            <path d="M-300 -110A318 318 0 0 1 284 -140" />
+            <path d="M-300 -60Q-290 40 -170 -40" stroke-width="16" />
+          </g>
+          <g fill="#ff7a6b">
+            <rect x="-338" y="-150" width="72" height="124" rx="34" />
+            <rect x="244" y="-176" width="72" height="124" rx="34" />
+            <circle cx="-164" cy="-44" r="21" />
+          </g>
+        </>
+      )
+    }
+  </g>
 </svg>
 
 <style>
