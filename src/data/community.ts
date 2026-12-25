@@ -198,6 +198,22 @@ export const TEAM: TeamMember[] = [
 
 export const ADVISORS: { group: string; people: Advisor[] }[] = [
   {
+    group: 'Community advisors',
+    people: [
+      {
+        name: 'Hawa Drammeh',
+        sprout: 'flower',
+        linkedin: 'https://www.linkedin.com/in/hawadrammeh/',
+      },
+      {
+        name: 'Navneeth D',
+        sprout: 'headset',
+        linkedin: 'https://www.linkedin.com/in/navneethd/',
+      },
+      { name: 'Meiyao Li', sprout: 'beret' },
+    ],
+  },
+  {
     group: 'Faculty & staff',
     people: [
       {
@@ -221,24 +237,6 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
         teams: ['Allen School'],
         linkedin: 'https://www.linkedin.com/in/lindavt/',
       },
-    ],
-  },
-  {
-    group: 'Community advisors',
-    people: [
-      {
-        name: 'Hawa Drammeh',
-        sprout: 'flower',
-        role: 'Founder',
-        linkedin: 'https://www.linkedin.com/in/hawadrammeh/',
-      },
-      {
-        name: 'Navneeth D',
-        sprout: 'headset',
-        role: 'Operations Advisor',
-        linkedin: 'https://www.linkedin.com/in/navneethd/',
-      },
-      { name: 'Meiyao Li', sprout: 'beret', role: 'Design and Community Advisor' },
     ],
   },
 ];
