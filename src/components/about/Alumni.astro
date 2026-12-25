@@ -1,0 +1,311 @@
+---
+/* Past team members on /about-us/: a quiet list, each photo cut to a leaf. Everyone keeps their
+   leaf from one build to the next. The people are in data/community.ts. */
+import { ALUMNI } from '../../data/community';
+import PersonLinks from './PersonLinks.astro';
+
+/* Leaf outlines in a 0 to 1 box, so they scale with the photo, and the ways each can face. */
+const FLIP_X = 'translate(1 0) scale(-1 1)';
+const FLIP_Y = 'translate(0 1) scale(1 -1)';
+const FLIP_BOTH = 'translate(1 1) scale(-1 -1)';
+const LEAVES = [
+  { path: 'M0 0H.5A.5 .5 0 0 1 1 .5V1H.5A.5 .5 0 0 1 0 .5Z', turns: ['', FLIP_X] },
+  { path: 'M0 0H.5A.5 .5 0 1 1 0 .5Z', turns: ['', FLIP_X, FLIP_Y, FLIP_BOTH] },
+  {
+    path: 'M1 0C.97 .3 1.04 .62 .85 .82C.65 1.03 .32 .96 0 1C.03 .7 -.04 .38 .15 .18C.35 -.03 .68 .04 1 0Z',
+    turns: ['', FLIP_X],
+  },
+];
+
+/* From the name alone, so it looks random but adding or moving people never changes anyone's leaf.
+   The starting number is one that seldom puts the same leaf side by side. */
+const hash = (text: string) =>
+  [...text].reduce((sum, char) => (Math.imul(sum, 31) + char.codePointAt(0)!) >>> 0, 877);
+const people = ALUMNI.map((person) => {
+  const seed = hash(person.name);
+  const leaf = seed % LEAVES.length;
+  const turn = (seed >>> 8) % LEAVES[leaf].turns.length;
+  return { person, clip: `clip-path: url(#leaf-${leaf}-${turn})` };
+});
+const initials = (name: string) =>
+  name
+    .split(' ')
+    .map((word) => word[0])
+    .slice(0, 2)
+    .join('');
+
+/* How many show before "show all", by number of columns; the styles below hide the rest. */
+const count = ALUMNI.length;
+---
+
+<div class="alumni" data-alumni data-no-mascot>
+  <svg class="alumni-leaves" width="0" height="0" aria-hidden="true">
+    <defs>
+      {
+        LEAVES.flatMap(({ path, turns }, leaf) =>
+          turns.map((turn, i) => (
+            <clipPath id={`leaf-${leaf}-${i}`} clipPathUnits="objectBoundingBox">
+              <path d={path} transform={turn || undefined} />
+            </clipPath>
+          )),
+        )
+      }
+    </defs>
+  </svg>
+  <h2 class="alumni-title">Alumni</h2>
+  <ul class="alumni-list" id="alumni-list">
+    {
+      people.map(({ person, clip }) => (
+        <li class="alum">
+          {person.photo ? (
+            <img
+              class="alum-photo"
+              style={clip}
+              src={person.photo}
+              alt=""
+              width="320"
+              height="320"
+              loading="lazy"
+              decoding="async"
+            />
+          ) : (
+            <span class="alum-photo alum-initials" style={clip} aria-hidden="true">
+              {initials(person.name)}
+            </span>
+          )}
+          <div class="alum-text">
+            <h3 class="alum-name" tabindex="-1">
+              {person.name}
+            </h3>
+            {person.role && (
+              <p>
+                {/* "Co-President" stays on one line. */}
+                {person.role
+                  .split(/(\S+-\S+)/)
+                  .map((part, i) => (i % 2 ? <span class="alum-word">{part}</span> : part))}
+              </p>
+            )}
+            <div class="alum-end">
+              {person.years && <span>{person.years}</span>}
+              <PersonLinks person={person} />
+            </div>
+          </div>
+        </li>
+      ))
+    }
+  </ul>
+  <button
+    class:list={[
+      'alumni-more',
+      count <= 8 && 'fits-1',
+      count <= 12 && 'fits-2',
+      count <= 15 && 'fits-3',
+      count <= 25 && 'fits-5',
+    ]}
+    type="button"
+    aria-expanded="false"
+    aria-controls="alumni-list"
+    data-all={`show all ${count}`}>show all {count}</button
+  >
+  {/* Without scripts everyone shows. */}
+  <noscript>
+    <style is:inline>
+      .alumni-list > li {
+        display: flex !important;
+      }
+      .alumni-more {
+        display: none !important;
+      }
+    </style>
+  </noscript>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-alumni]').forEach((alumni) => {
+    const button = alumni.querySelector<HTMLButtonElement>('.alumni-more')!;
+    button.addEventListener('click', () => {
+      const top = button.getBoundingClientRect().top;
+      const firstHidden = [...alumni.querySelectorAll('.alum')].find(
+        (person) => !person.getClientRects().length,
+      );
+      const all = alumni.classList.toggle('is-all');
+      button.setAttribute('aria-expanded', String(all));
+      button.textContent = all ? 'show fewer' : button.dataset.all!;
+      // Opening: go on from the first new person, or the keyboard would skip them all.
+      if (all) firstHidden?.querySelector<HTMLElement>('.alum-name')?.focus();
+      // Closing shortens the page above the button; keep the button where the reader left it.
+      if (!all) window.scrollBy(0, button.getBoundingClientRect().top - top);
+    });
+  });
+</script>
+
+<style>
+  .alumni-leaves {
+    position: absolute;
+  }
+  .alumni-title {
+    margin: 0;
+    font: 400 clamp(1.5rem, 1.2rem + 1vw, 2.25rem) / 1.15 var(--font-display);
+    letter-spacing: -0.03em;
+  }
+  .alumni-list {
+    --photo: 5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 1.25rem;
+    margin: 1.5rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .alum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.875rem;
+    align-content: start;
+    padding: 0.875rem 0 1rem;
+    border-top: 1px solid color-mix(in srgb, var(--rule-ink) 27%, transparent);
+  }
+  .alum-photo {
+    flex: none;
+    width: var(--photo);
+    height: var(--photo);
+    object-fit: cover;
+    filter: grayscale(1);
+    transition: filter var(--dur-hover) var(--ease-soft);
+  }
+  .alum-initials {
+    display: grid;
+    place-items: center;
+    font: 400 1.5rem / 1 var(--font-display);
+    background: color-mix(in srgb, var(--cseed-paper), var(--cseed-ink) 8%);
+  }
+  @media (hover: hover) {
+    .alum:hover .alum-photo {
+      filter: none;
+    }
+  }
+  .alum:has(:focus-visible) .alum-photo {
+    filter: none;
+  }
+  /* In em, so much larger text moves below the photo instead of squeezing beside it. */
+  .alum-text {
+    flex: 1 1 6.5em;
+    min-width: 0;
+  }
+  .alum-name {
+    margin: 0;
+    font: 400 1.1875rem / 1.2 var(--font-display);
+    letter-spacing: -0.02em;
+    overflow-wrap: break-word;
+  }
+  .alum-text p {
+    margin: 0.15rem 0 0;
+  }
+  .alum-word {
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+  .alum-text p,
+  .alum-end {
+    font: 400 0.875rem / 1.4 var(--font-body);
+  }
+  .alum-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    min-height: 1.5rem;
+    margin-top: 0.15rem;
+    color: var(--text-muted);
+  }
+  /* With no years before it, the icon lines up with the text above, not its tap area. */
+  .alum-end > :global(.person-links:first-child) {
+    margin-left: -0.375rem;
+  }
+  .alumni-more {
+    min-height: 2.75rem;
+    margin-top: 1rem;
+    padding: 0.55rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--cseed-ink);
+    font: 400 1rem / 1.4 var(--font-body);
+    color: inherit;
+    background: none;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    .alumni-more:hover {
+      background: var(--cseed-sun);
+    }
+  }
+
+  /* One column on phones, up to five; past the first rows, people wait behind the button. */
+  @media (max-width: 29.99em) {
+    .alumni:not(.is-all) .alum:nth-child(n + 9),
+    .fits-1 {
+      display: none;
+    }
+  }
+  @media (min-width: 30em) and (max-width: 47.99em) {
+    .alumni-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .alumni:not(.is-all) .alum:nth-child(n + 13),
+    .fits-2 {
+      display: none;
+    }
+  }
+  @media (min-width: 48em) and (max-width: 74.99em) {
+    .alumni-list {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .alumni:not(.is-all) .alum:nth-child(n + 16),
+    .fits-3 {
+      display: none;
+    }
+  }
+  @media (min-width: 75em) {
+    .alumni-list {
+      --photo: 3.75rem;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .alumni:not(.is-all) .alum:nth-child(n + 26),
+    .fits-5 {
+      display: none;
+    }
+  }
+  @media (min-width: 75em) and (max-width: 89.99em) {
+    .alum {
+      gap: 0.625rem;
+    }
+    .alum-name {
+      font-size: 1.125rem;
+    }
+  }
+  @media (min-width: 90em) {
+    .alumni-list {
+      --photo: 4.5rem;
+    }
+  }
+  @media (min-width: 100em) {
+    .alumni-list {
+      --photo: 5rem;
+    }
+  }
+  @media (min-width: 112.5em) {
+    .alumni-list {
+      --photo: 6.5rem;
+    }
+    .alum {
+      gap: 1rem;
+    }
+    .alum-name {
+      font-size: 1.3125rem;
+    }
+    .alum-text p,
+    .alum-end {
+      font-size: 0.9375rem;
+    }
+  }
+</style>

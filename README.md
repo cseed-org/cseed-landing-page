@@ -25,7 +25,7 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | Route               | What you will find                                           |
 | ------------------- | ------------------------------------------------------------ |
 | `/`                 | Photo hero, program collage, community section, and partners |
-| `/about-us/`        | Photo wall, community stats, team, and advisors              |
+| `/about-us/`        | Photo wall, community stats, team, advisors, and alumni      |
 | `/buildspace/`      | Cohort program, tracks, and projects                         |
 | `/buildher/`        | Pond-themed program page, community, and mentorship          |
 | `/launchpad/`       | buildHER's yearly six-week cohort                            |
@@ -118,7 +118,7 @@ npm test
 .
 ├── src/
 │   ├── components/
-│   │   ├── about/         Photo wall, team cards, and advisors
+│   │   ├── about/         Photo wall, team cards, advisors, and alumni
 │   │   ├── core/          Typography, links, images, reveals, SEO, and wordmark
 │   │   ├── navigation/    Shared navigation
 │   │   ├── sections/      Hero, mission, and sponsor sections
@@ -149,7 +149,7 @@ npm test
 
 ### People and photos on the about page
 
-- **Team and advisors:** `src/data/community.ts`. The comment at the top explains how to add a photo, role, team, bio, or link. Anything left out is simply not shown.
+- **Team, advisors and alumni:** `src/data/community.ts`. The comment at the top explains how to add a photo, role, team, bio, or link. Anything left out is simply not shown.
 - **Photo wall:** `src/data/photo-wall.ts` lists the two photos in each spot. Point an entry at any file in `public/images/`; the build makes the smaller copies visitors download.
 
 ### How layouts work
@@ -205,7 +205,7 @@ He talks about cseed in his own voice, so his lines go stale when the site does.
 | Saturdays time, place, schedule                                | The saturdays lines ("12 to 3 PM", Foundations in Capitol Hill, pizza at 1 PM)                                                                                       |
 | Giving month goal, deadline or amount                          | The giving lines ($30,000 by March 31, 2027). The page itself has him off; the lines show up if he ever walks there                                                  |
 | Membership steps, time to fill in, who may join                | The membership lines ("about 2 minutes", "open to all majors")                                                                                                       |
-| The about page: stats, team cards, advisors                    | The about lines ("300+ projects", the yellow corner that means a card flips, advisors at the bottom of the page)                                                     |
+| The about page: stats, team cards, advisors, alumni            | The about lines ("300+ projects", the yellow corner that means a card flips, advisors and alumni at the bottom)                                                      |
 | The events link or calendar                                    | The events lines                                                                                                                                                     |
 | Class names or markup of labels, captions, stats, badges       | The `opts.accept` filter and the `.t-eyebrow` and class-name rules near it, so he doesn't walk on new non-paragraph text                                             |
 | The top block of a page (hero)                                 | Nothing if it is the first child of `<main>` or has `data-hero`, and under 1.3 screens tall. If it can be taller, as on the about page, put `data-mascot-hero` on it |
