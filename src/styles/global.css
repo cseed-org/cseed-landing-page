@@ -38,7 +38,8 @@ body {
 /*
  * Safari on iPhone and iPad fills the space behind its bars from the body's color. A page with a
  * dark, full-screen hero names that hero's top edge color (`heroTone` in BaseLayout), and the
- * body wears it until the hero has scrolled away. Only iOS supports -webkit-touch-callout.
+ * body wears it until the nav turns to paper: on home once 60% of the hero has scrolled by, on
+ * program pages when the hero's end passes the nav. Only iOS supports -webkit-touch-callout.
  */
 @supports (-webkit-touch-callout: none) {
   html[data-hero-tone='on'],

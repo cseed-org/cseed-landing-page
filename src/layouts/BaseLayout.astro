@@ -69,8 +69,8 @@ const {
         const nav = document.querySelector<HTMLElement>('[data-navbar-wrap]');
         if (!hero || !nav) return;
         const onScroll = () => {
-          const vh = window.innerHeight || 800;
-          const past = window.scrollY >= vh * 0.6;
+          // The hero's height, not the window's, which changes as Safari's bars come and go.
+          const past = window.scrollY >= hero.offsetHeight * 0.6;
           nav.classList.toggle('is-visible', past);
           document.documentElement.dataset.heroTone = past ? 'off' : 'on';
         };

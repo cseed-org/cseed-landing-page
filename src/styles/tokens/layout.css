@@ -12,7 +12,7 @@
   --nav-height: clamp(3.25rem, 3rem + 1vw, 4.5rem);
   /* Every program hero ends here (ProgramHero.astro; npm run check:heroes). */
   --hero-height: clamp(32rem, 100svh + var(--hero-reach), 72rem);
-  /* How far a hero runs on behind Safari's bottom bar (global.css); only iPhones have any. */
+  /* How far a dark hero runs on behind Safari's bottom bar (global.css); only iPhones have any. */
   --hero-reach: 0px;
 
   --rule-nav: 1px;
