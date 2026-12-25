@@ -3,7 +3,7 @@ import { navigation } from '../../data/navigation.mjs';
 
 /* A real-size bar outside the scaled canvas. Links sit in one row when they fit and fold
    into a menu when they don't, whatever the reason: a narrow window, browser zoom, or
-   enlarged text. Giving month, while it runs, stays in the bar either way. */
+   enlarged text. The highlighted link (join) stays in the bar either way. */
 const { links, highlight } = navigation();
 ---
 
@@ -170,7 +170,7 @@ const { links, highlight } = navigation();
       opacity: 0.45;
     }
   }
-  /* Giving month: black type on a yellow highlight, so it reads as the call to action. */
+  /* The highlighted link (join): black type on a yellow highlight, so it reads as the call to action. */
   .nav-bar-link--give {
     padding: 0 0.35rem;
     color: var(--cseed-ink);
