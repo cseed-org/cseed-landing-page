@@ -185,6 +185,7 @@ export const TEAM: TeamMember[] = [
     photo: photo('jia-ruparel'),
     role: 'Special Projects',
     teams: ['BuildHER'],
+    linkedin: 'https://www.linkedin.com/in/jia-ruparel-11a069273/',
   },
   {
     name: 'Sky Bisht',
