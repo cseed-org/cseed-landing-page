@@ -976,6 +976,10 @@ const signs = [
     --sat-trail-halo: #04211f;
     --sat-sign-filter: none;
     --sat-plank-filter: none;
+    --sat-hero-h: calc(var(--hero-height) / var(--sat-zoom, 1));
+    /* The part of the hero above Safari's bottom bar, where the copy and photo go, and the rest. */
+    --sat-view-h: calc(clamp(32rem, 100svh, 72rem) / var(--sat-zoom, 1));
+    --sat-behind: calc(var(--sat-hero-h) - var(--sat-view-h));
 
     width: var(--sat-board);
     zoom: var(--sat-zoom, 1);
@@ -1192,8 +1196,7 @@ const signs = [
      scale is divided out). --u is one design px, smaller when the hero is shorter
      than the 940px it was drawn at, so the copy and photo shrink together and always fit. */
   .sat-hero {
-    --sat-hero-h: calc(var(--hero-height) / var(--sat-zoom, 1));
-    --u: min(1px, var(--sat-hero-h) / 940);
+    --u: min(1px, var(--sat-view-h) / 940);
     /* How much of the 900px painting doesn't fit. */
     --sat-crop: max(0px, 900px - var(--sat-hero-h));
     position: relative;
@@ -1298,10 +1301,11 @@ const signs = [
       0 2px 14px var(--sat-hero-halo);
   }
   .sat-polaroid--hero {
-    /* Hangs over the hero's end by 70px. */
+    /* Hangs over the end of the first screen by 70px. */
+    --hang: 70px;
     align-self: center;
     width: calc(520 * var(--u));
-    margin: auto 0 -70px;
+    margin: auto 0 calc(var(--sat-behind) - var(--hang));
     z-index: 3;
   }
 
@@ -1756,8 +1760,11 @@ const signs = [
       --sat-board: 390px;
     }
     .sat {
-      /* Clears the notch of a phone held sideways. */
-      --sat-side: max(20px, env(safe-area-inset-left, 0px) / var(--sat-zoom, 1));
+      /* Clears the notch of a phone held sideways, whichever side it is on. */
+      --sat-side: max(
+        20px,
+        max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) / var(--sat-zoom, 1)
+      );
     }
     .sat-row {
       flex-direction: column;
@@ -1789,7 +1796,7 @@ const signs = [
       letter-spacing: 0.16em;
     }
     .sat-hero {
-      --u: min(1px, var(--sat-hero-h) / 620);
+      --u: min(1px, var(--sat-view-h) / 620);
     }
     .sat-hero-copy {
       padding: calc(104 * var(--u)) 16px calc(30 * var(--u));
@@ -1814,13 +1821,14 @@ const signs = [
     }
     .sat-polaroid--hero {
       width: calc(300 * var(--u));
-      margin-bottom: -60px;
+      --hang: 60px;
     }
     .sat-polaroid figcaption {
       font-size: 22px;
     }
     .sat-marquee {
-      padding: 80px 0 12px;
+      /* Room for the photo, unless it ends higher up. */
+      padding: max(24px, 80px - var(--sat-behind)) 0 12px;
       font-size: 26px;
     }
     .sat-sig {
@@ -1882,6 +1890,15 @@ const signs = [
     }
     .sat-join .sat-sprinkle {
       display: none;
+    }
+  }
+
+  /* An iPhone held sideways: two signs to a row still fit between the safe edges. */
+  @supports (-webkit-touch-callout: none) {
+    @media (max-height: 30em) and (orientation: landscape) {
+      .sat-sign {
+        zoom: 0.54;
+      }
     }
   }
 
