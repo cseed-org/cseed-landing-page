@@ -35,6 +35,35 @@ body {
   overflow-wrap: break-word;
 }
 
+/*
+ * Safari on iPhone and iPad fills the space behind its bars from the body's color. A page with a
+ * dark, full-screen hero names that hero's top edge color (`heroTone` in BaseLayout), and the
+ * body wears it until the hero has scrolled away. Only iOS supports -webkit-touch-callout.
+ */
+@supports (-webkit-touch-callout: none) {
+  html[data-hero-tone='on'],
+  html[data-hero-tone='on'] body {
+    background: var(--hero-tone);
+  }
+  /* Everything below the hero keeps the paper it used to get from the body. */
+  html[data-hero-tone] main {
+    isolation: isolate;
+    background: var(--surface-page);
+  }
+  /* Phones: the hero runs on behind the floating bottom bar. Even 100lvh stops short of the
+     screen's edge there, hence the extra. */
+  @media (max-width: 47.99em) and (orientation: portrait) {
+    html[data-hero-tone] {
+      --hero-reach: calc(100lvh - 100svh + 4rem);
+    }
+  }
+  @media (max-height: 30em) and (orientation: landscape) {
+    html[data-hero-tone] {
+      --hero-reach: calc(100lvh - 100svh + 1.5rem);
+    }
+  }
+}
+
 img,
 svg {
   display: block;

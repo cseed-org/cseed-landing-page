@@ -52,10 +52,18 @@ import { EVENTS_URL } from '../../data/socials';
     justify-content: space-between;
     gap: 2rem;
     /* min-height, not height: enlarged text makes the hero grow, never clip. */
-    min-height: 100svh;
-    padding: clamp(1.75rem, 1.2rem + 1.4vw, 4rem) var(--gutter) clamp(1rem, 4svh, 3rem);
+    min-height: calc(100svh + var(--hero-reach));
+    /* The part behind Safari's bottom bar is photo only. */
+    padding: clamp(1.75rem, 1.2rem + 1.4vw, 4rem) var(--gutter)
+      calc(clamp(1rem, 4svh, 3rem) + var(--hero-reach));
     overflow: hidden;
     background: var(--surface-photo);
+  }
+  /* The photo fades in from the same color as Safari's bars. */
+  @supports (-webkit-touch-callout: none) {
+    .hero {
+      background: var(--hero-tone);
+    }
   }
   .hero-photo {
     position: absolute;

@@ -122,7 +122,8 @@ const columns: { title: string; links: { label: string; href: string }[] }[] = [
     opacity: 1;
   }
   .site-footer {
-    padding: clamp(2.5rem, 1.5rem + 2.5vw, 5rem) var(--gutter) 1.5rem;
+    padding: clamp(2.5rem, 1.5rem + 2.5vw, 5rem) var(--gutter)
+      calc(1.5rem + env(safe-area-inset-bottom, 0px));
     background: var(--cseed-sun);
     color: var(--cseed-ink);
     font: 400 var(--size-small) / 1.5 var(--font-body);
