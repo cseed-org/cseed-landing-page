@@ -84,6 +84,8 @@ export const TEAM: TeamMember[] = [
   {
     name: 'Angela Yang',
     photo: photo('angela-yang'),
+    role: 'Director of Design',
+    teams: ['Design'],
     linkedin: 'https://www.linkedin.com/in/angelaxy/',
   },
   {
