@@ -1,0 +1,931 @@
+---
+/*
+ * buildspace's hero: a huge "buildspace" title with little C-sprouts working on it. One paints
+ * the letters with a roller from a ladder, one swings a hammer at the "b", one dangles off the
+ * top of the "b", one sits on the "a", one cranks a gear on top of the "l".
+ *
+ * It wraps ProgramHero, so the page keeps the program-hero contract. The big letters are
+ * artwork (hidden from readers); the h1 is real text, hidden visually, and a spacer in the h1
+ * reserves the room the artwork takes so the copy sits below it. lede, facts and actions pass
+ * straight through to ProgramHero.
+ */
+import ProgramHero from '../program/ProgramHero.astro';
+
+const word = 'buildspace'.split('');
+// Letters start in these colors; the painter recolors them over time.
+const palette = [
+  '#2F55E8',
+  '#FF5A3D',
+  '#14532D',
+  '#F2A93B',
+  '#6A48B5',
+  '#0E8A8A',
+  '#F26CA7',
+  '#23964A',
+  '#2F55E8',
+  '#FF5A3D',
+];
+---
+
+<ProgramHero tone="light" fit>
+  <div slot="artwork" class="sp-stage" data-sp-stage>
+    <div class="sp-gears" data-sp-gears></div>
+    <div class="sp-word" data-sp-word>
+      {
+        word.map((ch, i) => (
+          <span class="sp-l" style={`--old:${palette[i]};--new:${palette[i]}`}>
+            {ch}
+          </span>
+        ))
+      }<i class="sp-probe"></i>
+    </div>
+    <div class="sp-actors" data-sp-actors></div>
+  </div>
+  <Fragment slot="title">
+    <span class="sp-sr">buildspace, new cohort coming soon.</span>
+    <span class="sp-spacer" aria-hidden="true"></span>
+  </Fragment>
+  <Fragment slot="lede"><slot name="lede" /></Fragment>
+  <Fragment slot="facts"><slot name="facts" /></Fragment>
+  <Fragment slot="actions"><slot name="actions" /></Fragment>
+</ProgramHero>
+
+<style is:global>
+  .sp-stage {
+    --F: clamp(3rem, calc((100vw - 2 * var(--page-inset)) / 5.6), 16rem);
+    position: absolute;
+    top: calc(var(--nav-height) + clamp(1.5rem, 14svh - 2rem, 9rem));
+    left: var(--page-inset);
+    right: var(--page-inset);
+    height: calc(var(--F) * 1.7);
+    user-select: none;
+  }
+  .sp-spacer {
+    display: block;
+    height: var(
+      --sp-h,
+      calc(clamp(3rem, calc((100vw - 2 * var(--page-inset)) / 5.6), 16rem) * 1.7)
+    );
+  }
+  .sp-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .sp-word {
+    position: absolute;
+    top: calc(var(--F) * 0.35);
+    left: 0;
+    padding-left: calc(var(--F) * 0.46);
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: var(--F);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
+  }
+  .sp-l {
+    display: inline-block;
+    /* room for the p's tail: the gradient only paints inside the box */
+    padding: 0.12em 0 0.32em;
+    margin: -0.12em 0 -0.32em;
+    transform-origin: 50% 100%;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    background: linear-gradient(180deg, var(--new) 50%, var(--old) 50%) 0 100% / 100% 200%;
+    -webkit-background-clip: text;
+    background-clip: text;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+  .sp-probe {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    vertical-align: baseline;
+  }
+  .sp-actors,
+  .sp-gears {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .sp-actor {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 0;
+    height: 0;
+    will-change: transform;
+  }
+  .sp-pop {
+    position: absolute;
+    font: 400 calc(var(--F) * 0.16) / 1 var(--font-hand);
+    color: #1b1b1b;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .sp-star {
+    position: absolute;
+    pointer-events: none;
+  }
+</style>
+
+<script is:inline>
+  (function () {
+    var stage = document.querySelector('[data-sp-stage]');
+    if (!stage) return;
+    var hero = stage.closest('[data-program-hero]');
+    var word = stage.querySelector('[data-sp-word]');
+    var actorsEl = stage.querySelector('[data-sp-actors]');
+    var gearsEl = stage.querySelector('[data-sp-gears]');
+    var probe = word.querySelector('.sp-probe');
+    var letters = Array.prototype.slice.call(word.querySelectorAll('.sp-l'));
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var NS = 'http://www.w3.org/2000/svg';
+    var PAL = [
+      '#2F55E8',
+      '#FF5A3D',
+      '#14532D',
+      '#F2A93B',
+      '#6A48B5',
+      '#0E8A8A',
+      '#F26CA7',
+      '#23964A',
+      '#FF8038',
+    ];
+    var cols = letters.map(function (l) {
+      return getComputedStyle(l).getPropertyValue('--old').trim();
+    });
+
+    function sv(tag, attrs, parent) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      if (parent) parent.appendChild(e);
+      return e;
+    }
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+    function clamp(t) {
+      return Math.max(0, Math.min(1, t));
+    }
+    function inOut(t) {
+      t = clamp(t);
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+    function easeOut(t) {
+      t = clamp(t);
+      return 1 - Math.pow(1 - t, 3);
+    }
+    function easeIn(t) {
+      t = clamp(t);
+      return t * t * t;
+    }
+
+    /* ---------- one C-sprout, built to the design system's character rules ---------- */
+    function sprout(c, eyes) {
+      var svg = sv('svg', { viewBox: '-520 -560 1040 1060' });
+      var back = sv('g', {}, svg);
+      var limbs = sv(
+        'g',
+        {
+          fill: 'none',
+          stroke: c.body,
+          'stroke-width': 46,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+        },
+        svg,
+      );
+      var arm = [
+        [-220, -140],
+        [190, -190],
+      ].map(function (sh) {
+        return {
+          sh: sh,
+          p: sv('path', {}, limbs),
+          e: sv('circle', { r: 46, fill: c.body, stroke: 'none' }, limbs),
+        };
+      });
+      var leg = [
+        [-88, 270],
+        [88, 270],
+      ].map(function (sh) {
+        return {
+          sh: sh,
+          p: sv('path', {}, limbs),
+          e: sv('ellipse', { rx: 60, ry: 35, fill: c.body, stroke: 'none' }, limbs),
+        };
+      });
+      var props = sv('g', {}, svg);
+      var leaves = sv('g', { transform: 'translate(0 -290)' }, svg);
+      sv(
+        'path',
+        {
+          d: 'M0 -78C-34 -178 -120 -204 -250 -176C-198 -92 -112 -56 0 -78Z M0 -78C6 -204 92 -256 240 -216C196 -124 108 -78 0 -78Z',
+          fill: c.leaf,
+          stroke: c.leaf,
+          'stroke-width': 16,
+          'stroke-linejoin': 'round',
+        },
+        leaves,
+      );
+      sv(
+        'path',
+        {
+          d: 'M0 14V-74Q-60 -138 -158 -150M0 -74Q56 -156 152 -186',
+          fill: 'none',
+          stroke: c.vein,
+          'stroke-width': 26,
+          'stroke-linecap': 'round',
+        },
+        leaves,
+      );
+      sv(
+        'path',
+        {
+          d: 'M238.3 -143.2A278 278 0 1 0 213.0 178.7L110.9 93.7A110 118 0 1 1 98.7 -30.6Z',
+          fill: c.body,
+          stroke: c.body,
+          'stroke-width': 44,
+          'stroke-linejoin': 'round',
+        },
+        svg,
+      );
+      var ey = sv(
+        'g',
+        {
+          fill: 'none',
+          stroke: c.face,
+          'stroke-width': 25,
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round',
+        },
+        svg,
+      );
+      var mouth = sv('g', {}, svg);
+      var EYES = {
+        chev: ['M-138 -222L-72 -190L-138 -158', 'M138 -222L72 -190L138 -158'],
+        happy: ['M-140 -172Q-104 -232 -68 -172', 'M68 -172Q104 -232 140 -172'],
+        squint: ['M-140 -190H-66', 'M66 -190H140'],
+        wink: ['M-140 -172Q-104 -232 -68 -172', 'M138 -222L72 -190L138 -158'],
+        dot: ['dot', 'dot'],
+        wide: ['wide', 'wide'],
+      };
+      var MOUTHS = {
+        smile: [
+          [
+            'M-66 -152H66Q74 -152 74 -143C72 -98 40 -72 0 -72S-72 -98 -74 -143Q-74 -152 -66 -152Z',
+            'f',
+          ],
+          ['M-38 -93C-26 -114 26 -114 38 -93Q20 -83 0 -83T-38 -93Z', 't'],
+        ],
+        yell: [
+          [
+            'M-80 -162H80Q90 -162 90 -150C88 -84 44 -40 0 -40S-88 -84 -90 -150Q-90 -162 -80 -162Z',
+            'f',
+          ],
+          ['M-48 -80C-34 -112 34 -112 48 -80Q24 -62 0 -62T-48 -80Z', 't'],
+        ],
+        o: [
+          [
+            'M0 -150C34 -150 44 -122 44 -100C44 -78 24 -64 0 -64S-44 -78 -44 -100C-44 -122 -34 -150 0 -150Z',
+            'f',
+          ],
+        ],
+        flat: [['M-56 -108H56', 's']],
+        grin: [['M-74 -138Q0 -58 74 -138', 's']],
+      };
+      var cur = '';
+      function face(e, m) {
+        var key = e + '/' + m;
+        if (key === cur) return;
+        cur = key;
+        ey.textContent = '';
+        mouth.textContent = '';
+        EYES[e].forEach(function (d, i) {
+          var x = i ? 104 : -104;
+          if (d === 'dot')
+            sv('ellipse', { cx: x, cy: -190, rx: 26, ry: 36, fill: c.face, stroke: 'none' }, ey);
+          else if (d === 'wide')
+            sv('ellipse', { cx: x, cy: -192, rx: 36, ry: 46, fill: c.face, stroke: 'none' }, ey);
+          else sv('path', { d: d }, ey);
+        });
+        MOUTHS[m].forEach(function (part) {
+          if (part[1] === 's')
+            sv(
+              'path',
+              {
+                d: part[0],
+                fill: 'none',
+                stroke: c.face,
+                'stroke-width': 25,
+                'stroke-linecap': 'round',
+              },
+              mouth,
+            );
+          else sv('path', { d: part[0], fill: part[1] === 't' ? c.tongue : c.face }, mouth);
+        });
+      }
+      face(eyes === 'happy' ? 'happy' : 'chev', 'smile');
+      sv('ellipse', { cx: -172, cy: -122, rx: 27, ry: 18, fill: c.cheek }, svg);
+      sv('ellipse', { cx: 172, cy: -122, rx: 27, ry: 18, fill: c.cheek }, svg);
+      return {
+        svg: svg,
+        back: back,
+        props: props,
+        leaves: leaves,
+        face: face,
+        setArm: function (i, x, y) {
+          var a = arm[i];
+          a.p.setAttribute('d', 'M' + a.sh[0] + ' ' + a.sh[1] + 'L' + x + ' ' + y);
+          a.e.setAttribute('cx', x);
+          a.e.setAttribute('cy', y);
+        },
+        setLeg: function (i, x, y, rot) {
+          var l = leg[i];
+          l.p.setAttribute('d', 'M' + l.sh[0] + ' ' + l.sh[1] + 'L' + x + ' ' + (y - 11));
+          l.e.setAttribute('cx', x);
+          l.e.setAttribute('cy', y);
+          l.e.setAttribute('transform', 'rotate(' + (rot || 0) + ' ' + x + ' ' + y + ')');
+        },
+      };
+    }
+
+    function gearPath(cx, cy, ro, ri, n) {
+      var d = '';
+      var w = Math.PI / n;
+      for (var i = 0; i < n; i++) {
+        var a = i * 2 * w;
+        var pts = [
+          [ri, a - w * 0.5],
+          [ro, a - w * 0.28],
+          [ro, a + w * 0.28],
+          [ri, a + w * 0.5],
+        ];
+        for (var j = 0; j < 4; j++) {
+          d +=
+            (d ? 'L' : 'M') +
+            (cx + Math.cos(pts[j][1]) * pts[j][0]).toFixed(1) +
+            ' ' +
+            (cy + Math.sin(pts[j][1]) * pts[j][0]).toFixed(1);
+        }
+      }
+      return d + 'Z';
+    }
+
+    /* ---------- layout ---------- */
+    var F = 100,
+      u = 0.1,
+      base = 0,
+      W = 0,
+      info = [],
+      ink = [];
+    var rigs = [];
+    var ctx = document.createElement('canvas').getContext('2d');
+
+    function measure() {
+      W = stage.clientWidth;
+      stage.style.setProperty('--F', '100px');
+      var wn =
+        (letters[letters.length - 1].getBoundingClientRect().right -
+          letters[0].getBoundingClientRect().left) /
+        100;
+      F = Math.max(W / (wn + 0.46), 30);
+      stage.style.setProperty('--F', F + 'px');
+      hero.style.setProperty('--sp-h', F * 1.7 + 'px');
+      u = Math.max(0.42 * F, 44) / 930;
+      var cs = getComputedStyle(word);
+      ctx.font = cs.fontWeight + ' 100px ' + cs.fontFamily;
+      var sr = stage.getBoundingClientRect();
+      base = probe.getBoundingClientRect().bottom - sr.top;
+      info = letters.map(function (el, i) {
+        var r = el.getBoundingClientRect();
+        var asc = ctx.measureText(el.textContent).actualBoundingBoxAscent / 100;
+        return {
+          l: r.left - sr.left,
+          r: r.right - sr.left,
+          cx: (r.left + r.right) / 2 - sr.left,
+          top: base - asc * F,
+        };
+      });
+    }
+
+    function setLetter(i, oldC, newC, p) {
+      var el = letters[i];
+      el.style.setProperty('--old', oldC);
+      el.style.setProperty('--new', newC);
+      el.style.backgroundPositionY = 100 - p * 100 + '%';
+    }
+    function settle(i, c) {
+      cols[i] = c;
+      setLetter(i, c, c, 0);
+      letters[i].style.backgroundPositionY = '100%';
+    }
+    function pick(cur, n) {
+      var c = PAL[(n * 4 + 2) % PAL.length];
+      return c === cur ? PAL[(n * 4 + 3) % PAL.length] : c;
+    }
+
+    function actor(c, eyes, host, uu) {
+      uu = uu || u;
+      var wrap = document.createElement('div');
+      wrap.className = 'sp-actor';
+      var s = sprout(c, eyes);
+      s.svg.style.cssText =
+        'position:absolute;overflow:visible;max-width:none;max-height:none;left:' +
+        -520 * uu +
+        'px;top:' +
+        -560 * uu +
+        'px;width:' +
+        1040 * uu +
+        'px;height:' +
+        1060 * uu +
+        'px';
+      wrap.appendChild(s.svg);
+      (host || actorsEl).appendChild(wrap);
+      s.wrap = wrap;
+      s.place = function (x, y, rot, ox, oy, flip) {
+        wrap.style.transformOrigin = (ox || 0) * uu + 'px ' + (oy || 0) * uu + 'px';
+        wrap.style.transform =
+          'translate(' +
+          x +
+          'px,' +
+          y +
+          'px) rotate(' +
+          (rot || 0) +
+          'deg)' +
+          (flip ? ' scale(-1,1)' : '');
+      };
+      return s;
+    }
+
+    function burst(x, y, label) {
+      var i;
+      for (i = 0; i < 6; i++) {
+        var st = sv('svg', {
+          viewBox: '-1 -1 2 2',
+          width: F * 0.1,
+          height: F * 0.1,
+          class: 'sp-star',
+        });
+        st.style.left = x - F * 0.05 + 'px';
+        st.style.top = y - F * 0.05 + 'px';
+        sv(
+          'path',
+          {
+            d: 'M0 -1L.28 -.28L1 0L.28 .28L0 1L-.28 .28L-1 0L-.28 -.28Z',
+            fill: i % 2 ? '#F5D140' : '#FF5A3D',
+          },
+          st,
+        );
+        stage.appendChild(st);
+        var ang = -Math.PI * (0.15 + i * 0.14);
+        var dist = F * (0.28 + (i % 3) * 0.08);
+        var a = st.animate(
+          [
+            { transform: 'translate(0,0) scale(.4) rotate(0)', opacity: 1 },
+            {
+              transform:
+                'translate(' +
+                Math.cos(ang) * dist +
+                'px,' +
+                Math.sin(ang) * dist +
+                'px) scale(1) rotate(180deg)',
+              opacity: 0,
+            },
+          ],
+          { duration: 650, easing: 'cubic-bezier(.2,.7,.3,1)' },
+        );
+        a.onfinish = (function (n) {
+          return function () {
+            n.remove();
+          };
+        })(st);
+      }
+      var pop = document.createElement('span');
+      pop.className = 'sp-pop';
+      pop.textContent = label;
+      pop.style.left = x - F * 0.2 + 'px';
+      pop.style.top = y - F * 0.34 + 'px';
+      stage.appendChild(pop);
+      var pa = pop.animate(
+        [
+          { transform: 'translateY(0) rotate(-8deg) scale(.6)', opacity: 0 },
+          { transform: 'translateY(-6px) rotate(-8deg) scale(1.1)', opacity: 1, offset: 0.25 },
+          { transform: 'translateY(-' + F * 0.12 + 'px) rotate(-8deg) scale(1)', opacity: 0 },
+        ],
+        { duration: 900, easing: 'ease-out' },
+      );
+      pa.onfinish = function () {
+        pop.remove();
+      };
+    }
+    function squash(i) {
+      letters[i].animate(
+        [
+          { transform: 'scale(1,1)' },
+          { transform: 'scale(1.1,.86)', offset: 0.25 },
+          { transform: 'scale(.97,1.05)', offset: 0.6 },
+          { transform: 'scale(1,1)' },
+        ],
+        { duration: 460, easing: 'ease-out' },
+      );
+    }
+
+    /* ---------- the crew ---------- */
+    function build() {
+      actorsEl.textContent = '';
+      gearsEl.textContent = '';
+      var ups = [];
+
+      // Background gears, turning slowly behind the letters.
+      var g1 = { x: W - F * 0.2, y: F * 0.34, r: F * 0.3, n: 12, c: '#F5D140', dir: 1 };
+      var g2 = { x: W - F * 0.2 - F * 0.5, y: F * 0.2, r: F * 0.19, n: 8, c: '#FF8038', dir: -1 };
+      [g1, g2].forEach(function (g) {
+        var s = sv('svg', { width: g.r * 2.4, height: g.r * 2.4, viewBox: '-1.2 -1.2 2.4 2.4' });
+        s.style.cssText =
+          'position:absolute;left:' +
+          (g.x - g.r * 1.2) +
+          'px;top:' +
+          (g.y - g.r * 1.2) +
+          'px;overflow:visible';
+        var grp = sv('g', {}, s);
+        sv('path', { d: gearPath(0, 0, 1, 0.82, g.n), fill: g.c }, grp);
+        sv('circle', { r: 0.3, fill: '#e4e3e1' }, grp);
+        gearsEl.appendChild(s);
+        g.el = grp;
+      });
+      ups.push(function (t) {
+        g1.el.setAttribute('transform', 'rotate(' + t * 14 + ')');
+        g2.el.setAttribute('transform', 'rotate(' + (-t * 14 * (g1.n / g2.n) + 11) + ')');
+      });
+
+      /* painter: a ladder that scoots from letter to letter, rolling on a new color each time */
+      (function () {
+        var C = {
+          body: '#14532D',
+          face: '#FFFFFF',
+          leaf: '#80C41A',
+          vein: '#30881C',
+          cheek: '#2E7D4B',
+          tongue: '#FF7A6B',
+        };
+        var s = actor(C);
+        var lean = 0.06,
+          gy = 760,
+          P = 1000;
+        var rail = function (sx) {
+          return 'M' + sx + ' ' + gy + 'L' + (sx + lean * (gy + 250)) + ' -250';
+        };
+        sv(
+          'path',
+          {
+            d: rail(-420) + rail(420),
+            stroke: '#FF8038',
+            'stroke-width': 38,
+            'stroke-linecap': 'round',
+            fill: 'none',
+          },
+          s.back,
+        );
+        [450, 120, -210].forEach(function (y) {
+          sv(
+            'path',
+            {
+              d: 'M' + (-420 + lean * (gy - y)) + ' ' + y + 'H' + (420 + lean * (gy - y)),
+              stroke: '#FF8038',
+              'stroke-width': 34,
+              'stroke-linecap': 'round',
+            },
+            s.back,
+          );
+        });
+        var pole = sv('g', {}, s.props);
+        sv(
+          'path',
+          {
+            d: 'M-140 0H' + P,
+            stroke: '#1B1B1B',
+            'stroke-width': 30,
+            'stroke-linecap': 'round',
+            fill: 'none',
+          },
+          pole,
+        );
+        var head = sv('g', { transform: 'translate(' + P + ' 0)' }, pole);
+        var roll = sv(
+          'rect',
+          { x: -50, y: -175, width: 100, height: 350, rx: 50, fill: PAL[0] },
+          head,
+        );
+        sv(
+          'rect',
+          { x: -22, y: -140, width: 20, height: 280, rx: 10, fill: '#fff', opacity: 0.35 },
+          head,
+        );
+        var T = 3.8,
+          seq = [1, 2, 4, 5, 6, 8, 9],
+          cur = -1,
+          nc = PAL[0];
+        var hx = function (k) {
+          return info[k].cx - 996 * u;
+        };
+        ups.push(function (t) {
+          var n = Math.floor(t / T),
+            ph = t - n * T;
+          var k = seq[n % seq.length],
+            pk = n === 0 ? k : seq[(n - 1) % seq.length];
+          if (cur !== n) {
+            if (cur >= 0) settle(seq[cur % seq.length], nc);
+            cur = n;
+            nc = pick(cols[k], n);
+            roll.setAttribute('fill', nc);
+          }
+          var mv = clamp(ph / 0.9),
+            e = inOut(mv);
+          var x = lerp(hx(pk), hx(k), e);
+          var moving = mv > 0 && mv < 1 ? 1 : 0;
+          var hop = moving * Math.abs(Math.sin(mv * Math.PI * 3)) * F * 0.025;
+          var theta = 78;
+          var p = 0;
+          if (ph >= 1.2 && ph < 2.2) {
+            p = (ph - 1.2) / 1.0;
+            theta = lerp(78, 14, inOut(p));
+          } else if (ph >= 2.2 && ph < 2.9) {
+            p = 1;
+            theta = lerp(14, 78, inOut((ph - 2.2) / 0.7));
+          } else if (ph >= 2.9) {
+            theta = 78 + Math.sin(t * 5) * 1.5;
+          }
+          if (ph >= 1.2) setLetter(k, cols[k], nc, ph < 2.2 ? inOut(p) : 1);
+          s.setArm(1, 300, -210);
+          s.setArm(0, -366, -140);
+          pole.setAttribute('transform', 'translate(300 -210) rotate(' + -theta + ')');
+          var wig = moving ? Math.sin(mv * Math.PI * 6) * 30 : 0;
+          s.setLeg(0, -104 + wig, 385, 0);
+          if (moving) s.face('chev', 'o');
+          else if (ph >= 1.2 && ph < 2.2) s.face('dot', 'grin');
+          else if (ph >= 2.2 && ph < 3.2) s.face('happy', 'smile');
+          else s.face('wide', 'smile');
+          s.setLeg(1, 104 - wig, 385, 0);
+          s.place(x, base - gy * u - hop, moving ? Math.sin(mv * Math.PI * 6) * 1.2 : 0, 0, gy);
+        });
+      })();
+
+      /* hammer: bonks the "b" from the margin */
+      (function () {
+        var C = {
+          body: '#F5D140',
+          face: '#1B1B1B',
+          leaf: '#2E9B34',
+          vein: '#14532D',
+          cheek: '#F2A93B',
+          tongue: '#FF7A6B',
+        };
+        var s = actor(C);
+        var ham = sv('g', {}, s.props);
+        sv(
+          'path',
+          {
+            d: 'M-60 0H520',
+            stroke: '#FF8038',
+            'stroke-width': 40,
+            'stroke-linecap': 'round',
+            fill: 'none',
+          },
+          ham,
+        );
+        sv('rect', { x: 440, y: -120, width: 150, height: 240, rx: 30, fill: '#1B1B1B' }, ham);
+        sv(
+          'rect',
+          { x: 460, y: -96, width: 28, height: 190, rx: 14, fill: '#fff', opacity: 0.25 },
+          ham,
+        );
+        var T = 2.8,
+          hit = -1,
+          hits = 0;
+        var ox = info[0].l + 0.03 * F - 905 * u;
+        ups.push(function (t) {
+          var n = Math.floor(t / T),
+            ph = t - n * T,
+            x,
+            y,
+            a,
+            lean = 0;
+          if (ph < 1.3) {
+            var e = easeOut(ph / 1.3);
+            x = lerp(330, 300, e);
+            y = lerp(-300, -470, e);
+            a = lerp(-30, -82, e);
+            lean = lerp(0, -4, e);
+          } else if (ph < 1.5) {
+            x = 300 + Math.sin(ph * 70) * 5;
+            y = -470;
+            a = -82;
+            lean = -4;
+          } else if (ph < 1.62) {
+            var q = easeIn((ph - 1.5) / 0.12);
+            x = lerp(300, 392, q);
+            y = lerp(-470, -170, q);
+            a = lerp(-82, 6, q);
+            lean = lerp(-4, 5, q);
+          } else {
+            var r = easeOut((ph - 1.62) / 1.18);
+            x = lerp(392, 330, r);
+            y = lerp(-170, -300, r);
+            a = lerp(6, -30, r);
+            lean = lerp(5, 0, r);
+          }
+          if (ph >= 1.62 && hit !== n) {
+            hit = n;
+            hits++;
+            squash(0);
+            burst(info[0].l + 0.04 * F, base - 0.2 * F, ['bonk!', 'clang!', 'whack!'][hits % 3]);
+            if (hits % 2 === 0) {
+              var c = pick(cols[0], hits + 3);
+              settle(0, c);
+            }
+          }
+          s.setArm(1, x, y);
+          s.setArm(0, -330, 20);
+          ham.setAttribute('transform', 'translate(' + x + ' ' + y + ') rotate(' + a + ')');
+          s.setLeg(0, -104, 385, 0);
+          if (ph < 1.3) s.face('squint', 'grin');
+          else if (ph < 1.5) s.face('chev', 'flat');
+          else if (ph < 1.75) s.face('chev', 'yell');
+          else if (ph < 2.3) s.face('wide', 'o');
+          else s.face('happy', 'smile');
+          s.setLeg(1, 104, 385, 0);
+          s.place(ox, base - 431 * u, lean, 0, 431);
+        });
+      })();
+
+      /* climber: hanging off the bottom of the "e", facing left */
+      (function () {
+        var C = {
+          body: '#FFF4DC',
+          face: '#1B1B1B',
+          leaf: '#14532D',
+          vein: '#A9DB4E',
+          cheek: '#FFC09A',
+          tongue: '#FF7A6B',
+        };
+        var s = actor(C);
+        var gx = info[9].cx - 0.03 * F,
+          gyy = base - 0.01 * F;
+        ups.push(function (t) {
+          var sw = Math.sin(t * 2.4);
+          s.setArm(1, 300, -470);
+          s.setArm(0, 150, -480);
+          s.setLeg(0, -90 + sw * 40, 400, sw * 18);
+          if (Math.abs(sw) > 0.85) s.face('chev', 'yell');
+          else if (sw > 0) s.face('wide', 'o');
+          else s.face('dot', 'o');
+          s.setLeg(1, 110 + sw * 40, 380, sw * 18 + 8);
+          s.place(gx - 300 * u, gyy + 470 * u, sw * 9, 300, -470, true);
+        });
+      })();
+
+      /* sitter: legs swinging off the top of the "a", waving now and then */
+      (function () {
+        var C = {
+          body: '#3B2077',
+          face: '#FFFFFF',
+          leaf: '#80C41A',
+          vein: '#30881C',
+          cheek: '#6A48B5',
+          tongue: '#FF7A6B',
+        };
+        var s = actor(C, 'happy');
+        ups.push(function (t) {
+          var sw = Math.sin(t * 3);
+          var wave = t % 5 < 1.8;
+          s.setArm(1, wave ? 390 : 330, wave ? -390 + Math.sin(t * 9) * 60 : 130);
+          s.setArm(0, -320, 240);
+          s.setLeg(0, -120 + sw * 30, 560, 10 + sw * 12);
+          if (wave) s.face('wink', 'smile');
+          else if (t % 7 > 5.5) s.face('dot', 'o');
+          else s.face('happy', 'smile');
+          s.setLeg(1, 110 - sw * 30, 540, 10 - sw * 12);
+          s.place(info[7].cx, info[7].top - 300 * u, 0, 0, 0);
+        });
+      })();
+
+      /* tinkerer: cranks a gear on top of the "l" while holding up a wrench */
+      (function () {
+        var C = {
+          body: '#FFFFFF',
+          face: '#16235E',
+          leaf: '#80C41A',
+          vein: '#1E6A14',
+          cheek: '#FFBFD0',
+          tongue: '#FF7A6B',
+        };
+        var s = actor(C);
+        var gc = [500, -80];
+        var gg = sv('g', {}, s.props);
+        var gear = sv('g', {}, gg);
+        sv('path', { d: gearPath(0, 0, 210, 170, 10), fill: '#FF8038' }, gear);
+        sv('circle', { r: 60, fill: '#1B1B1B' }, gear);
+        sv('circle', { cx: 112, cy: 0, r: 26, fill: '#1B1B1B' }, gear);
+        gg.setAttribute('transform', 'translate(' + gc[0] + ' ' + gc[1] + ')');
+        var wr = sv('g', {}, s.props);
+        sv(
+          'path',
+          {
+            d: 'M0 0H330',
+            stroke: '#2F55E8',
+            'stroke-width': 44,
+            'stroke-linecap': 'round',
+            fill: 'none',
+          },
+          wr,
+        );
+        sv(
+          'path',
+          {
+            d: 'M440 -80A105 105 0 1 0 440 80',
+            stroke: '#2F55E8',
+            'stroke-width': 44,
+            'stroke-linecap': 'round',
+            fill: 'none',
+          },
+          wr,
+        );
+        ups.push(function (t) {
+          var ang = t * 1.7;
+          gear.setAttribute('transform', 'rotate(' + ang * 57.3 + ')');
+          s.setArm(1, gc[0] + Math.cos(ang) * 112, gc[1] + Math.sin(ang) * 112);
+          var wy = -420 + Math.sin(t * 2) * 18;
+          s.setArm(0, -380, wy);
+          wr.setAttribute(
+            'transform',
+            'translate(-380 ' + wy + ') rotate(' + (-62 + Math.sin(t * 2) * 8) + ')',
+          );
+          s.setLeg(0, -104, 385, 0);
+          if (t % 6 < 1) s.face('wide', 'grin');
+          else if (t % 6 < 2) s.face('dot', 'smile');
+          else s.face('squint', 'flat');
+          s.setLeg(1, 104, 385, 0);
+          s.place(info[3].cx, info[3].top - 431 * u, Math.sin(t * 1.7) * 1.2, 0, 431);
+        });
+      })();
+
+      rigs = ups;
+    }
+
+    /* ---------- run ---------- */
+    var t0 = performance.now(),
+      raf = 0,
+      visible = true;
+    function frame(now) {
+      raf = 0;
+      var t = (now - t0) / 1000;
+      for (var i = 0; i < rigs.length; i++) rigs[i](t);
+      if (visible && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+    function start() {
+      if (reduce) {
+        for (var i = 0; i < rigs.length; i++) rigs[i](1.45);
+        return;
+      }
+      if (!raf && visible && !document.hidden) raf = requestAnimationFrame(frame);
+    }
+    function init() {
+      measure();
+      build();
+      start();
+    }
+
+    letters.forEach(function (el, i) {
+      el.addEventListener('click', function () {
+        settle(i, pick(cols[i], Math.floor(Math.random() * 9)));
+        squash(i);
+      });
+    });
+    new IntersectionObserver(function (es) {
+      visible = es[0].isIntersecting;
+      start();
+    }).observe(stage);
+    document.addEventListener('visibilitychange', start);
+    var lastW = 0,
+      rt = 0;
+    new ResizeObserver(function () {
+      if (stage.clientWidth === lastW) return;
+      lastW = stage.clientWidth;
+      clearTimeout(rt);
+      rt = setTimeout(init, 80);
+    }).observe(stage);
+    (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(
+      function () {
+        lastW = stage.clientWidth;
+        init();
+      },
+    );
+  })();
+</script>
