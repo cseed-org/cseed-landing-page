@@ -873,69 +873,6 @@ const palette = [
         });
       })();
 
-      /* jumper: a small sprout on the line above "next cohort", leaping and cheering */
-      (function () {
-        var art = stage.parentElement;
-        var old = art.querySelector('.sp-top');
-        if (old) old.remove();
-        var facts = hero.querySelectorAll('.program-hero-facts > div');
-        var tgt = facts[facts.length - 1];
-        if (!tgt) return;
-        var host = document.createElement('div');
-        host.className = 'sp-top';
-        host.style.cssText = 'position:absolute;inset:0;pointer-events:none';
-        art.appendChild(host);
-        var uu = Math.max(27, Math.min(0.15 * F, 39)) / 930;
-        var C = {
-          body: '#F26CA7',
-          face: '#FFFFFF',
-          leaf: '#80C41A',
-          vein: '#30881C',
-          cheek: '#FFC2D8',
-          tongue: '#FF7A6B',
-        };
-        var s = actor(C, 'happy', host, uu);
-        var pop = document.createElement('span');
-        pop.className = 'sp-pop';
-        pop.textContent = 'yippie!';
-        pop.style.cssText = 'font-size:1.1rem;opacity:0';
-        host.appendChild(pop);
-        var T = 2.9;
-        ups.push(function (t) {
-          var ar = art.getBoundingClientRect();
-          var r = tgt.getBoundingClientRect();
-          var x = r.left - ar.left + r.width * 0.42;
-          var line = r.top - ar.top;
-          var ph = t % T,
-            lift = 0,
-            sq = 0,
-            air = false;
-          if (ph >= 0.8 && ph < 1.0) sq = (ph - 0.8) / 0.2;
-          else if (ph >= 1.0 && ph < 1.9) {
-            var p = (ph - 1.0) / 0.9;
-            lift = 4 * p * (1 - p) * 40;
-            air = true;
-          } else if (ph >= 1.9 && ph < 2.1) sq = 1 - (ph - 1.9) / 0.2;
-          if (air) {
-            s.setArm(0, -300, -470 + Math.sin(t * 22) * 25);
-            s.setArm(1, 300, -470 - Math.sin(t * 22) * 25);
-            s.setLeg(0, -210, 330, -35);
-            s.setLeg(1, 210, 330, 35);
-            s.face('happy', 'yell');
-          } else {
-            s.setArm(0, -330, sq ? -40 : 20);
-            s.setArm(1, 330, sq ? -40 : 20);
-            s.setLeg(0, -104 - sq * 60, 385 - sq * 90, 0);
-            s.setLeg(1, 104 + sq * 60, 385 - sq * 90, 0);
-            s.face(ph > 2.1 || ph < 0.8 ? 'happy' : 'wide', 'smile');
-          }
-          s.place(x, line - 431 * uu - lift + sq * 36 * uu * 4, 0, 0, 431, true);
-          pop.style.left = x + 24 + 'px';
-          pop.style.top = line - 431 * uu * 2.4 - lift - 6 + 'px';
-          pop.style.opacity = air ? '1' : '0';
-        });
-      })();
-
       rigs = ups;
     }
 
