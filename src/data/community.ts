@@ -109,7 +109,13 @@ export const TEAM: TeamMember[] = [
     teams: ['Design'],
     linkedin: 'https://www.linkedin.com/in/rileyfang/',
   },
-  // { name: 'Shuhui Yang', photo: photo('shuhui-yang') }, // hidden for now
+  { name: 'Shuhui Yang', photo: photo('shuhui-yang') },
+  { name: 'Amy Lu', photo: photo('amy-lu') },
+  {
+    name: 'Sky Bisht',
+    photo: photo('sky-bisht'),
+    linkedin: 'https://www.linkedin.com/in/lakshitabisht/',
+  },
   { name: 'Surya Duraivenkatesh', photo: photo('surya-duraivenkatesh') },
   {
     name: 'Victoria Tchervenski',

@@ -4,6 +4,7 @@ import Reveal from '../components/core/Reveal.astro';
 import Rule from '../components/core/Rule.astro';
 import TextLink from '../components/core/TextLink.astro';
 import Galaxy from '../components/buildspace/Galaxy.astro';
+import ProjectDirectory from '../components/buildspace/ProjectDirectory.astro';
 import ProgramFacts from '../components/program/ProgramFacts.astro';
 import ProgramHeading from '../components/program/ProgramHeading.astro';
 import ProgramHero from '../components/program/ProgramHero.astro';
@@ -269,6 +270,8 @@ const tracks = [
     </Reveal>
   </ProgramSection>
 
+  <ProjectDirectory />
+
   <img
     class="bs-group"
     src="/images/buildspace/group-cutout.webp"
@@ -311,6 +314,13 @@ const tracks = [
       if (!document.hidden && visible && !timer) tick();
     });
   }
+  /* ---------- Track rows: each gets a random pastel it fills with on hover ---------- */
+  const pastels = ['#ffd6e0', '#d6ecff', '#d9f5d0', '#e6dcff', '#ffe8c7', '#d0f4ee', '#fff3b8'];
+  const shuffled = [...pastels].sort(() => Math.random() - 0.5);
+  document.querySelectorAll<HTMLElement>('.bs-track').forEach((row, i) => {
+    row.style.setProperty('--track-color', shuffled[i % shuffled.length]);
+  });
+
   const detailsEl = document.querySelector<HTMLElement>('[data-bs-details]');
   if (detailsEl) cycleDetails(detailsEl);
 </script>
@@ -474,13 +484,33 @@ const tracks = [
     border-bottom: 1px solid var(--rule-ink);
   }
   .bs-track {
+    --track-color: #d6ecff;
+    position: relative;
+    isolation: isolate;
     display: grid;
     gap: 0.75rem 3rem;
-    padding: clamp(1.25rem, 2vw, 2.25rem) 0;
+    padding-block: clamp(1.25rem, 2vw, 2.25rem);
     border-top: 1px solid var(--rule-ink);
   }
   .bs-track .bs-body {
     max-width: 44em;
+  }
+  /* The pastel fill bleeds a little past the text, like the highlighted details tiles, without
+     moving the text or the rules. */
+  .bs-track::before {
+    content: '';
+    position: absolute;
+    inset: 0 -1rem;
+    z-index: -1;
+    background: var(--track-color);
+    opacity: 0;
+    transition: opacity 320ms var(--ease-soft);
+  }
+  /* Hover-only, so a tapped row doesn't stay colored on touch screens. */
+  @media (hover: hover) {
+    .bs-track:hover::before {
+      opacity: 1;
+    }
   }
   .bs-faq {
     margin: 2rem 0 0;
