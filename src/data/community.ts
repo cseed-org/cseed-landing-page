@@ -183,6 +183,7 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
     people: [
       {
         name: 'Kurtis Heimerl',
+        photo: photo('kurtis-heimerl'),
         role: 'Professor and Faculty Advisor',
         teams: ['Allen School'],
         linkedin: 'https://www.linkedin.com/in/kurtis-heimerl-8421aa58/',
@@ -217,20 +218,92 @@ export const ADVISORS: { group: string; people: Advisor[] }[] = [
   },
 ];
 
-// Past team members, founders first. The page keeps this order.
+// Past team members, most recent first. The page keeps this order, so add new people at the top.
 export const ALUMNI: Alum[] = [
+  {
+    name: 'Avni Rao',
+    photo: alum('avni-rao'),
+    role: 'Co-President',
+    linkedin: 'https://www.linkedin.com/in/avnirao/',
+  },
+  {
+    name: 'Ayesha Khan',
+    photo: alum('ayesha-khan'),
+    role: 'Head of Design',
+  },
+  {
+    name: 'Vera Chuang',
+    photo: alum('vera-chuang'),
+    role: 'Director of BuildHER',
+    linkedin: 'https://www.linkedin.com/in/veraachuang/',
+  },
+  {
+    name: 'Tim Avilov',
+    photo: alum('tim-avilov'),
+    role: 'Director of Outreach',
+    linkedin: 'https://www.linkedin.com/in/tim-avilov/',
+  },
+  {
+    name: 'Chendur Jayavelu',
+    photo: alum('chendur-jayavelu'),
+    role: 'Co-Director of Buildspace',
+  },
+  {
+    name: 'Akshat Mundra',
+    photo: alum('akshat-mundra'),
+    role: 'Buildspace Community Lead',
+  },
+  {
+    name: 'Arya Sanjay',
+    photo: alum('arya-sanjay'),
+    role: 'Buildspace Community Lead',
+  },
+  {
+    name: 'Prisha Ambekar',
+    photo: alum('prisha-ambekar'),
+    role: 'Buildspace Engagement Lead',
+  },
+  {
+    name: 'Bhavyahshree Navaneetha Krishnan',
+    photo: alum('bhavyahshree-navaneetha-krishnan'),
+    role: 'Buildspace Operations Lead',
+  },
+  {
+    name: 'Jia Ruparel',
+    role: 'BuildHER Project Lead',
+  },
+  {
+    name: 'Chloe Recupero',
+    role: 'BuildHER Project Lead',
+  },
+  {
+    name: 'Aditi Rana',
+    photo: alum('aditi-rana'),
+    role: 'BuildHER Project Lead',
+  },
+  {
+    name: 'Maya Rasche',
+    role: 'Visual Designer',
+  },
+  {
+    name: 'Jacqueline Flynn',
+    role: 'Visual Designer',
+  },
+  {
+    name: 'Allison Yung',
+    photo: alum('allison-yung'),
+    role: 'Creator Series Lead',
+  },
+  {
+    name: 'Karen Zhang',
+    photo: alum('karen-zhang'),
+    role: 'Creator Series Lead',
+  },
   {
     name: 'Hawa Drammeh',
     role: 'Founder and President',
     years: '2023 – 2025',
     linkedin: 'https://www.linkedin.com/in/hawadrammeh/',
-  },
-  {
-    name: 'Judy Kang',
-    photo: alum('judy-kang'),
-    role: 'Co-Founder and Co-President',
-    years: '2023 – 2024',
-    linkedin: 'https://www.linkedin.com/in/judy-kang/',
   },
   {
     name: 'Manasa Lingireddy',
@@ -244,6 +317,7 @@ export const ALUMNI: Alum[] = [
     photo: alum('niyati-trivedi'),
     role: 'Founder and Director of BuildHER',
     years: '2024 – 2025',
+    linkedin: 'https://www.linkedin.com/in/ntriv04/',
   },
   {
     name: 'Harshitha Rebala',
@@ -333,6 +407,13 @@ export const ALUMNI: Alum[] = [
     years: '2024 – 2025',
   },
   {
+    name: 'Judy Kang',
+    photo: alum('judy-kang'),
+    role: 'Co-Founder and Co-President',
+    years: '2023 – 2024',
+    linkedin: 'https://www.linkedin.com/in/judy-kang/',
+  },
+  {
     name: 'Sthiti Patnaik',
     photo: alum('sthiti-patnaik'),
     role: 'Founding Team, Director of Communications',
@@ -345,10 +426,5 @@ export const ALUMNI: Alum[] = [
     role: 'Founding Team, Director of Outreach',
     years: '2023 – 2024',
     linkedin: 'https://www.linkedin.com/in/armanbmo/',
-  },
-  {
-    name: 'Karen Zhang',
-    photo: alum('karen-zhang'),
-    role: 'Creator Series Lead',
   },
 ];
