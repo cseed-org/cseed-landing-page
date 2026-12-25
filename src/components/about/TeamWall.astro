@@ -22,14 +22,14 @@ const filters = [
     <ProgramHeading eyebrow="the cseed team">meet the team</ProgramHeading>
     <div class="team-filters" role="group" aria-label="Filter by team">
       {
-        filters.map(({ label, team, count }) => (
+        filters.map(({ label, team }) => (
           <button
             class="team-filter"
             type="button"
             data-team={team}
             aria-pressed={team ? 'false' : 'true'}
           >
-            {label} <span class="team-count">{count}</span>
+            {label}
           </button>
         ))
       }
@@ -253,10 +253,6 @@ const filters = [
     .team-filter:hover {
       color: var(--cseed-ink);
     }
-  }
-  .team-count {
-    font-size: 0.875rem;
-    font-weight: 400;
   }
 
   .team-people {
