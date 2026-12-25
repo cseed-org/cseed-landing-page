@@ -72,7 +72,7 @@ export const TEAM: TeamMember[] = [
     name: 'Leonard Paya',
     photo: photo('leonard'),
     role: 'President',
-    teams: ['Leadership', 'Core', 'Buildspace', 'Saturdays'],
+    teams: ['Leadership', 'Core', 'Buildspace', 'BuildHER', 'Saturdays'],
     linkedin: 'https://www.linkedin.com/in/lspaya/',
   },
   {
