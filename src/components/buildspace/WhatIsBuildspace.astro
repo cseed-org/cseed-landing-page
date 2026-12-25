@@ -1,0 +1,212 @@
+---
+import Reveal from '../core/Reveal.astro';
+import Rule from '../core/Rule.astro';
+import ProgramHeading from '../program/ProgramHeading.astro';
+import ProgramSection from '../program/ProgramSection.astro';
+
+/* "what is buildspace?": the photo gallery of past build nights, with the three things you do
+   in the program underneath. */
+// The scattered polaroids: left, top and width in % of the collage, tilt in degrees.
+const introPhotos = [
+  {
+    place: '--left:0; --top:11%; --width:29.5%; --tilt:-4deg',
+    ratio: '520 / 620',
+    src: '/images/buildspace/intro-hardware-build.webp',
+    alt: 'Members building an RC car chassis with Raspberry Pis and laptops at a build night',
+  },
+  {
+    place: '--left:26%; --top:2%; --width:32%; --tilt:3deg',
+    ratio: '3 / 2',
+    src: '/images/buildspace.webp',
+    alt: 'A buildspace cohort making the c hand sign together',
+  },
+  {
+    place: '--left:55%; --top:7%; --width:22%; --tilt:5deg',
+    ratio: '380 / 500',
+    src: '/images/buildspace/intro-talk.webp',
+    alt: 'A buildspace member in glasses talking with others during a session',
+  },
+  {
+    place: '--left:74.5%; --top:22%; --width:25.5%; --tilt:-3deg',
+    ratio: '460 / 560',
+    src: '/images/buildspace/intro-cohort3-poster.webp',
+    alt: 'Three buildspace members smiling in front of the cohort 3 poster',
+  },
+];
+
+const steps = [
+  {
+    title: 'build your passion',
+    body: 'Commit to a project you’re passionate about, and report your weekly progress. Get access to any resources and tools you need.',
+  },
+  {
+    title: 'meet the community',
+    body: 'Connect with a space of other amazing people, and learn from experienced mentors.',
+  },
+  {
+    title: 'showcase your project',
+    body: 'At the end of the six weeks, show everyone what you made.',
+  },
+];
+---
+
+<ProgramSection>
+  <div class="bs-split">
+    <ProgramHeading>what is buildspace?</ProgramHeading>
+    <Reveal delay={120}>
+      <p class="bs-lede">
+        buildspace is for you to come and build what you want. It’s a place where creators find{' '}
+        <span class="bs-mark">passion</span>, <span class="bs-mark">community</span>, and{' '}
+        <span class="bs-mark">accountability</span>.
+      </p>
+    </Reveal>
+  </div>
+  <div class="bs-collage">
+    {
+      introPhotos.map((p, i) => (
+        <Reveal delay={i * 110} class="bs-collage-item" style={p.place}>
+          <div class="bs-photo">
+            <img src={p.src} alt={p.alt} style={`--ratio:${p.ratio}`} loading="lazy" />
+          </div>
+        </Reveal>
+      ))
+    }
+  </div>
+  <ol class="bs-steps">
+    {
+      steps.map((s, i) => (
+        <li>
+          <Reveal delay={i * 120}>
+            <Rule width="100%" weight={1} animate delay={i * 120} />
+            <h3 class="bs-subheading">
+              <span class="bs-step-number">{i + 1}.</span> {s.title}
+            </h3>
+            <p class="bs-body">{s.body}</p>
+          </Reveal>
+        </li>
+      ))
+    }
+  </ol>
+</ProgramSection>
+
+<style>
+  .bs-body,
+  .bs-lede {
+    margin: 0;
+    font: 300 var(--size-body) / 1.5 var(--font-body);
+    text-wrap: pretty;
+  }
+  .bs-lede {
+    max-width: 34em;
+    font-size: var(--size-lede);
+  }
+  .bs-subheading {
+    margin: 0;
+    font: 400 var(--size-subheading) / 1.05 var(--font-display);
+    letter-spacing: -0.03em;
+  }
+  /* The site's yellow highlighter. */
+  .bs-mark {
+    background: linear-gradient(
+      transparent 50%,
+      var(--cseed-sun) 50%,
+      var(--cseed-sun) 92%,
+      transparent 92%
+    );
+  }
+  .bs-split {
+    display: grid;
+    gap: 1.5rem 4rem;
+  }
+  .bs-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bs-photo {
+    padding: clamp(0.5rem, 0.9vw, 1rem);
+    background: var(--cseed-white);
+    box-shadow:
+      0 14px 34px -16px rgba(40, 34, 20, 0.28),
+      0 2px 6px rgba(40, 34, 20, 0.06);
+    transform: rotate(var(--tilt, 0deg));
+    transition:
+      transform 500ms var(--ease-soft),
+      box-shadow 500ms var(--ease-soft);
+  }
+  .bs-photo img {
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+  }
+  /* Hover-only, so a tapped photo doesn't stay lifted on touch screens. */
+  @media (hover: hover) {
+    .bs-photo:hover {
+      transform: rotate(0deg) translateY(-10px);
+      box-shadow:
+        0 30px 56px -20px rgba(40, 34, 20, 0.4),
+        0 4px 12px rgba(40, 34, 20, 0.1);
+    }
+  }
+
+  /* Phones: two wide photos, then two side by side. */
+  .bs-collage {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 1.25rem;
+    margin-top: 3rem;
+  }
+  .bs-collage > :global(:nth-child(-n + 2)) {
+    grid-column: 1 / -1;
+  }
+  .bs-collage img {
+    aspect-ratio: 4 / 5;
+  }
+  .bs-collage > :global(:nth-child(-n + 2)) img {
+    aspect-ratio: 3 / 2;
+  }
+
+  .bs-steps {
+    display: grid;
+    gap: 3.5rem clamp(1.5rem, 3vw, 3.5rem);
+    margin-top: clamp(3rem, 6vw, 6rem);
+  }
+  .bs-steps .bs-photo {
+    margin-bottom: 2rem;
+  }
+  .bs-steps .bs-subheading,
+  .bs-detail .bs-subheading {
+    margin: 1.25rem 0 0.75rem;
+  }
+  .bs-step-number {
+    font: 400 var(--size-small) / 1 var(--font-mono);
+    letter-spacing: 0;
+    color: var(--cseed-ink-soft);
+  }
+
+  @media (min-width: 48em) {
+    .bs-split {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+      align-items: end;
+    }
+    .bs-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .bs-collage {
+      display: block;
+      position: relative;
+      aspect-ratio: 1883 / 800;
+    }
+    .bs-collage > :global(.bs-collage-item) {
+      position: absolute;
+      left: var(--left);
+      top: var(--top);
+      width: var(--width);
+    }
+    .bs-collage > :global(.bs-collage-item) img {
+      aspect-ratio: var(--ratio);
+    }
+  }
+</style>
