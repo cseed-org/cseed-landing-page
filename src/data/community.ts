@@ -26,6 +26,7 @@ export const TEAM_NAMES = [
   'Leadership',
   'Core',
   'Design',
+  'Storytelling',
   'Buildspace',
   'BuildHER',
   'Saturdays',
@@ -65,19 +66,28 @@ export const TEAM: TeamMember[] = [
   {
     name: 'Angela Wu',
     photo: photo('angela-wu'),
-    teams: ['Leadership'],
+    role: 'Vice President',
+    teams: ['Core', 'BuildHER'],
     linkedin: 'https://www.linkedin.com/in/angela-s-wu/',
+  },
+  {
+    name: 'Amy Lu',
+    photo: photo('amy-lu'),
+    role: 'Vice President',
+    teams: ['Leadership', 'Buildspace'],
+    linkedin: 'https://www.linkedin.com/in/amyluyx/',
   },
   {
     name: 'Shiloh Dhasan',
     photo: photo('shiloh-dhasan'),
+    role: 'Co-Director',
     teams: ['Buildspace'],
     linkedin: 'https://www.linkedin.com/in/shiloh-dh/',
   },
   {
     name: 'Talal Kheiry',
     photo: photo('talal-kheiry'),
-    role: 'Director',
+    role: 'Co-Director',
     teams: ['Buildspace'],
     linkedin: 'https://www.linkedin.com/in/talal-kheiry/',
   },
@@ -91,6 +101,8 @@ export const TEAM: TeamMember[] = [
   {
     name: 'Aarav Gupta',
     photo: photo('aarav-gupta'),
+    role: 'Operations Lead',
+    teams: ['Core'],
     linkedin: 'https://www.linkedin.com/in/aarav-gupta-016055310/',
   },
   {
@@ -110,17 +122,22 @@ export const TEAM: TeamMember[] = [
   {
     name: 'Maia Womack',
     photo: photo('maia-womack'),
+    role: 'Operations Lead',
+    teams: ['Core'],
     linkedin: 'https://www.linkedin.com/in/maia-womack/',
   },
   {
     name: 'Maya Ma',
     photo: photo('maya-ma'),
+    role: 'Special Projects',
+    teams: ['Core', 'BuildHER', 'Buildspace'],
     linkedin: 'https://www.linkedin.com/in/yushang-ma/',
   },
   {
     name: 'Nel Alaimaleata',
     photo: photo('nel-alaimaleata'),
-    teams: ['Design'],
+    role: 'Narrative Engineer',
+    teams: ['Design', 'Storytelling'],
     linkedin: 'https://www.linkedin.com/in/ranelda/',
   },
   {
@@ -140,28 +157,22 @@ export const TEAM: TeamMember[] = [
   {
     name: 'Shuhui Yang',
     photo: photo('shuhui-yang'),
+    role: 'Community Lead',
+    teams: ['BuildHER'],
     linkedin: 'https://www.linkedin.com/in/shuhuiyang-uofwa/',
-  },
-  {
-    name: 'Amy Lu',
-    photo: photo('amy-lu'),
-    linkedin: 'https://www.linkedin.com/in/amyluyx/',
   },
   {
     name: 'Sky Bisht',
     photo: photo('sky-bisht'),
+    role: 'Special Projects',
+    teams: ['Design', 'Core'],
     linkedin: 'https://www.linkedin.com/in/lakshitabisht/',
-  },
-  {
-    name: 'Surya Duraivenkatesh',
-    photo: photo('surya-duraivenkatesh'),
-    linkedin: 'https://www.linkedin.com/in/suryaduraivenkatesh/',
   },
   {
     name: 'Victoria Tchervenski',
     photo: photo('victoria-tchervenski'),
-    role: 'Operations Lead',
-    teams: ['Buildspace', 'Saturdays'],
+    role: 'Special Projects',
+    teams: ['Buildspace', 'Saturdays', 'BuildHER'],
     linkedin: 'https://www.linkedin.com/in/victoria-tchervenski/',
   },
 ];
