@@ -50,6 +50,8 @@ await Promise.all(
     const html = await response.text();
     const isFixture = FIXTURES.includes(route);
     if (!response.ok) failures.push(`${route}: status ${response.status}`);
+    else if (/data-program-hero[^>]*data-fit|data-fit[^>]*data-program-hero/.test(html))
+      return; // sized to its content on purpose
     else if (html.includes('data-program-hero')) routes.push(route);
     else if (isFixture) failures.push(`${route}: the fixture has no ProgramHero`);
     if (isFixture && !/name="robots" content="noindex"/.test(html))

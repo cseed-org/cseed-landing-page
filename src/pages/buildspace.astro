@@ -3,11 +3,10 @@ import PageLayout from '../layouts/PageLayout.astro';
 import Reveal from '../components/core/Reveal.astro';
 import Rule from '../components/core/Rule.astro';
 import TextLink from '../components/core/TextLink.astro';
-import Galaxy from '../components/buildspace/Galaxy.astro';
 import ProjectDirectory from '../components/buildspace/ProjectDirectory.astro';
 import ProgramFacts from '../components/program/ProgramFacts.astro';
 import ProgramHeading from '../components/program/ProgramHeading.astro';
-import ProgramHero from '../components/program/ProgramHero.astro';
+import SproutHero from '../components/buildspace/SproutHero.astro';
 import ProgramSection from '../components/program/ProgramSection.astro';
 
 const details = [
@@ -98,13 +97,12 @@ const tracks = [
 ];
 ---
 
-<PageLayout title="cseed | buildspace" heroTone="#0b0a0b">
-  <ProgramHero tone="dark">
-    <Galaxy slot="artwork" />
-    <Fragment slot="title">new cohort<br />coming soon.</Fragment>
+<PageLayout title="cseed | buildspace">
+  <SproutHero>
     <p slot="lede">
-      Cohort 6 just wrapped. Six weeks to bring your idea to life, alongside people building their
-      own. Join cseed and follow us on Instagram to hear first when applications open.
+      <strong class="bs-soon">New cohort coming soon.</strong> Cohort 6 just wrapped. Six weeks to bring
+      your idea to life, alongside people building their own. Join cseed and follow us on Instagram to
+      hear first when applications open.
     </p>
     <ProgramFacts
       slot="facts"
@@ -122,7 +120,7 @@ const tracks = [
     >
       follow @cseeduw on instagram
     </TextLink>
-  </ProgramHero>
+  </SproutHero>
 
   <ProgramSection>
     <div class="bs-split bs-intro">
@@ -326,6 +324,9 @@ const tracks = [
 </script>
 
 <style>
+  .bs-soon {
+    font: italic 400 1.15em / 1 var(--font-display);
+  }
   .bs-body,
   .bs-lede {
     margin: 0;

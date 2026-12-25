@@ -16,16 +16,20 @@
 interface Props {
   /** The artwork behind the copy: "dark" gives white text and a see-through nav. */
   tone?: 'light' | 'dark';
+  /** Hug the content instead of filling the screen. Only for a hero whose artwork is in the flow. */
+  fit?: boolean;
 }
-const { tone = 'light', ...unknown } = Astro.props;
+const { tone = 'light', fit = false, ...unknown } = Astro.props;
 const extra = Object.keys(unknown).filter((name) => !name.startsWith('data-astro-'));
-if (extra.length) throw new Error(`ProgramHero takes only "tone", not: ${extra.join(', ')}`);
+if (extra.length)
+  throw new Error(`ProgramHero takes only "tone" and "fit", not: ${extra.join(', ')}`);
 ---
 
 <section
   class="program-hero"
   data-program-hero
   data-tone={tone}
+  data-fit={fit ? '' : undefined}
   data-nav-dark-hero={tone === 'dark' ? true : undefined}
 >
   <div class="program-hero-art" aria-hidden="true"><slot name="artwork" /></div>
@@ -72,6 +76,9 @@ if (extra.length) throw new Error(`ProgramHero takes only "tone", not: ${extra.j
       padding: calc(var(--nav-height) + clamp(1.5rem, 14svh - 2rem, 9rem)) var(--page-inset) 2.5rem !important;
       overflow: visible !important;
       zoom: 1 !important;
+    }
+    .program-hero[data-fit] {
+      min-height: 0 !important;
     }
     .program-hero-art {
       position: absolute !important;
