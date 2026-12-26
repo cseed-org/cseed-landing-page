@@ -88,6 +88,9 @@ test('other requests use assets, never expose internal API routes', async () => 
     '/join/',
     '/join/confirm/',
     '/internal/member-names',
+    '/internal/discord-bot/member-id',
+    '/internal/discord-bot/members-present',
+    '/internal/discord-bot/member-name',
     '/api/membership/confirm/',
     '/api/membership/other',
   ]) {

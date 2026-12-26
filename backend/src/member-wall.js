@@ -1,3 +1,4 @@
+import { hasBearerToken } from './bearer.js';
 import { requestSiteBuild } from './deploy-hook.js';
 import { isBlocked } from './greeting.js';
 
@@ -24,16 +25,9 @@ export async function exportMemberNames(request, env) {
     });
   if (request.method !== 'GET') return reply(405, { error: 'Use GET.' });
   if (!env.MEMBER_NAMES_EXPORT_TOKEN) return reply(503, { error: 'Export unavailable.' });
-  const supplied = request.headers.get('Authorization') || '';
-  const digest = async (value) =>
-    new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
-  const [actual, expected] = await Promise.all([
-    digest(supplied),
-    digest(`Bearer ${env.MEMBER_NAMES_EXPORT_TOKEN}`),
-  ]);
-  let different = 0;
-  for (let i = 0; i < actual.length; i++) different |= actual[i] ^ expected[i];
-  if (different) return reply(401, { error: 'Unauthorized.' });
+  if (!(await hasBearerToken(request, env.MEMBER_NAMES_EXPORT_TOKEN))) {
+    return reply(401, { error: 'Unauthorized.' });
+  }
   try {
     // Read only the name columns, never whole membership records.
     // Rows that repeat an earlier member's address (migration 0003) stay off the wall.

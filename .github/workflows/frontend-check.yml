@@ -45,7 +45,7 @@ jobs:
       - run: npm run test:journal
       - run: npm run test:journal-site
       # The membership API deploys on merge; run its tests on pull requests too.
-      - run: node --test backend/test/membership.test.js backend/test/notion-webhook.test.js
+      - run: node --test backend/test/membership.test.js backend/test/notion-webhook.test.js backend/test/discord-bot.test.js
       - run: npx playwright install --with-deps chromium
       - name: Check rendered SEO without production member credentials
         shell: bash
