@@ -48,6 +48,19 @@ export function canonicalEmail(address) {
   return plus > 0 && plus < at ? lower.slice(0, plus) + lower.slice(at) : lower;
 }
 
+export const SCHOOL_DOMAINS = { uw_email: 'uw.edu', cs_email: 'cs.washington.edu' };
+
+/** Is this lowercase address a valid one at `domain`? */
+export function isAddressAt(address, domain) {
+  const [local, host, extra] = address.split('@');
+  return (
+    extra === undefined &&
+    host === domain &&
+    /^[a-z0-9!#$%&'*+\-/=?^_`{|}~]+(?:\.[a-z0-9!#$%&'*+\-/=?^_`{|}~]+)*$/.test(local) &&
+    local.length <= 64
+  );
+}
+
 const fail = (message) => {
   throw new ValidationError(message);
 };
@@ -108,20 +121,10 @@ export function validateMembership(raw, now = new Date()) {
     +graduation[2] > now.getUTCFullYear() + 5
   )
     fail('Choose a graduation term within the next six years.');
-  for (const [key, domain] of [
-    ['uw_email', 'uw.edu'],
-    ['cs_email', 'cs.washington.edu'],
-  ]) {
+  for (const [key, domain] of Object.entries(SCHOOL_DOMAINS)) {
     if (!result[key]) continue;
     result[key] = result[key].toLowerCase();
-    const [local, host, extra] = result[key].split('@');
-    if (
-      extra !== undefined ||
-      host !== domain ||
-      !/^[a-z0-9!#$%&'*+\-/=?^_`{|}~]+(?:\.[a-z0-9!#$%&'*+\-/=?^_`{|}~]+)*$/.test(local) ||
-      local.length > 64
-    )
-      fail('Use a valid UW or CSE email address.');
+    if (!isAddressAt(result[key], domain)) fail('Use a valid UW or CSE email address.');
   }
   // Accept either school address for every major, including older cached forms.
   if (!result.uw_email && !result.cs_email) fail('Provide a UW or CSE email address.');

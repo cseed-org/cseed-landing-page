@@ -411,6 +411,21 @@ They never return addresses, majors, demographics or anything else. See
   test file (also named in `.github/workflows/frontend-check.yml`), and `DISCORD_BOT_LIMITER` in
   `wrangler.jsonc`. There is nothing to undo in the database.
 
+**Before setting the secret**, know this limit: an address belongs to the member who used it first, and
+older sign-ups never had to prove it was theirs. If someone entered another person's address, that
+person verifies in Discord as whoever entered it, and is offered that name as a nickname. An officer
+should run these two checks, which only read and show no names or addresses, and look into each member
+they list:
+
+```bash
+# Rows that repeated an earlier member's address
+npx wrangler d1 execute DB --remote --command "SELECT person_id, duplicate_of, join_date FROM People WHERE duplicate_of IS NOT NULL"
+# Members who own more than one address
+npx wrangler d1 execute DB --remote --command "SELECT person_id FROM Member_identities GROUP BY person_id HAVING count(*) > 1"
+```
+
+Neither can find a single mistyped address on an old sign-up. Someone affected by one needs an officer.
+
 ## API
 
 ### `POST /internal/discord-bot/*`
@@ -419,11 +434,11 @@ Called by the Discord bot only. `Authorization: Bearer <DISCORD_BOT_LOOKUP_TOKEN
 time. No CORS, and the site Worker does not proxy these routes. JSON only, ≤8 KiB; addresses go in the
 body so they never appear in a URL.
 
-| Route             | Body                            | Reply                                                                                                                                                                                                                                                 |
-| ----------------- | ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `member-id`       | `{ "email": "..." }`            | `{ "memberId": "..." }`, the member who owns the address (case and `+tag` ignored). `null` when nobody does, or when it isn't a valid school address                                                                                                  |
-| `members-present` | `{ "memberIds": ["...", ...] }` | `{ "memberIds": [...], "totalMembers": 123 }`: the IDs still in `People`, in any order, and the number of members (duplicate rows not counted). At most 100 IDs; an empty list is fine. An unexpectedly low total means a fault, not that people left |
-| `member-name`     | `{ "memberId": "..." }`         | `{ "name": "..." }`, as on the member wall. `null` for an unknown ID, a duplicate row or a [blocked name](#blocked-names)                                                                                                                             |
+| Route             | Body                            | Reply                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `member-id`       | `{ "email": "..." }`            | `{ "memberId": "..." }`, the member who owns the address (case and `+tag` ignored). `null` when nobody does, or when sign-up would refuse the address. Email the code to the address in lowercase without its `+tag`, never to the text as typed               |
+| `members-present` | `{ "memberIds": ["...", ...] }` | `{ "memberIds": [...], "totalMembers": 123 }`: the IDs still in `People`, in any order, and the number of rows in `People`. Both include duplicate rows. At most 100 IDs; an empty list is fine. An unexpectedly low total means a fault, not that people left |
+| `member-name`     | `{ "memberId": "..." }`         | `{ "name": "..." }`, as on the member wall. `null` for an unknown ID, a duplicate row or a [blocked name](#blocked-names)                                                                                                                                      |
 
 | Status | When                                                                                  |
 | ------ | ------------------------------------------------------------------------------------- |

@@ -28,6 +28,7 @@ function setup(t) {
   );
   const about = ['Private major', 'Private answer'];
   person.run('ada', 'ada@uw.edu', 'Adaline', 'Early', ' Ada ', ...about, '2026-09-01', null);
+  // Marked as Ada's duplicate for using her address, but owns a second one.
   person.run('copy', 'ada+x@uw.edu', 'Later', 'Copy', null, ...about, '2026-09-02', 'ada');
   person.run('cy', null, 'Cy', 'Cse', '', ...about, '2026-09-03', null);
   blockedNames.add('zorbla');
@@ -36,6 +37,7 @@ function setup(t) {
   const identity = db.prepare('INSERT INTO Member_identities (email, person_id) VALUES (?, ?)');
   identity.run('ada@uw.edu', 'ada');
   identity.run('cy@cs.washington.edu', 'cy');
+  identity.run('later@cs.washington.edu', 'copy');
 
   const logs = [];
   for (const level of ['log', 'info', 'warn', 'error', 'debug'])
@@ -115,7 +117,14 @@ test('unknown, malformed and non-school addresses all get the same null', async 
     'ada@cs.uw.edu',
     // The Kelvin sign lowercases to an ordinary "k".
     '\u212aay@uw.edu',
-    `${'a'.repeat(300)}@uw.edu`,
+    // Sign-up refuses these too. A mail system could read some of them as two recipients.
+    'ada+,mal@uw.edu',
+    'ada+;mal@uw.edu',
+    'ada+<mal@uw.edu',
+    '"ada"@uw.edu',
+    '"ada+x"@uw.edu',
+    'ada+x..y@uw.edu',
+    `ada+${'x'.repeat(61)}@uw.edu`,
     "' OR 1=1 --@uw.edu",
   ])
     assert.deepEqual(await ask('member-id', { email }), { memberId: null }, email);
@@ -127,16 +136,29 @@ test('an address used by several rows belongs to its owner', async (t) => {
   assert.deepEqual(await ask('member-name', { memberId: 'copy' }), { name: null });
 });
 
-test('members-present returns the IDs that still exist and the number of members', async (t) => {
+test("a duplicate row's own address never resolves to the member it duplicates", async (t) => {
+  const { ask } = setup(t);
+  // Whoever typed Ada's address on that row may not be Ada. Following duplicate_of would let
+  // them verify as her from their own mailbox.
+  assert.deepEqual(await ask('member-id', { email: 'later@cs.washington.edu' }), {
+    memberId: 'copy',
+  });
+});
+
+test('members-present returns the IDs that still exist and the total they are part of', async (t) => {
   const { db, ask } = setup(t);
   assert.deepEqual(await ask('members-present', { memberIds: ['cy', 'gone', 'ada', 'ada'] }), {
     memberIds: ['ada', 'cy'],
-    totalMembers: 3,
+    totalMembers: 4,
   });
   assert.deepEqual(await ask('members-present', { memberIds: [] }), {
     memberIds: [],
-    totalMembers: 3,
+    totalMembers: 4,
   });
+  // Duplicate rows are present and counted, so the list is never longer than the total.
+  const everyone = await ask('members-present', { memberIds: ['ada', 'copy', 'cy', 'blocked'] });
+  assert.deepEqual(everyone.memberIds.sort(), ['ada', 'blocked', 'copy', 'cy']);
+  assert.equal(everyone.totalMembers, 4);
   db.exec('DELETE FROM Member_identities; DELETE FROM People');
   assert.deepEqual(await ask('members-present', { memberIds: ['ada'] }), {
     memberIds: [],
@@ -178,6 +200,28 @@ test('a missing or wrong secret is refused before anything else happens', async 
       assert.deepEqual(await response.json(), { error: 'Unauthorized.' });
     }
   assert.deepEqual([queries, limited], [[], []]);
+});
+
+test('a secret is refused when any single byte of its digest differs', async (t) => {
+  const { send, queries } = setup(t);
+  const digest = crypto.subtle.digest.bind(crypto.subtle);
+  let flipped = null;
+  // "Bearer near" gets the right secret's digest, except for one byte.
+  t.mock.method(crypto.subtle, 'digest', async (algorithm, data) => {
+    if (new TextDecoder().decode(data) !== 'Bearer near') return digest(algorithm, data);
+    const bytes = new Uint8Array(
+      await digest(algorithm, new TextEncoder().encode(`Bearer ${SECRET}`)),
+    );
+    if (flipped !== null) bytes[flipped] ^= 1;
+    return bytes.buffer;
+  });
+  const status = async () =>
+    (await send('member-id', ROUTES['member-id'], { headers: { Authorization: 'Bearer near' } }))
+      .status;
+  assert.equal(await status(), 200);
+  queries.length = 0;
+  for (flipped = 0; flipped < 32; flipped++) assert.equal(await status(), 401, `byte ${flipped}`);
+  assert.deepEqual(queries, []);
 });
 
 test('without a configured secret the routes look like any unknown path', async (t) => {
@@ -254,6 +298,7 @@ test('the limiter counts each route apart, and refusing, failing or missing stop
   };
   for (const [limiter, status] of [
     [{ limit: async () => ({ success: false }) }, 429],
+    [{ limit: async () => ({}) }, 429],
     [{ limit: failing }, 503],
     [undefined, 503],
   ]) {
@@ -300,7 +345,7 @@ test('replies hold exactly the documented fields, are not cached, and nothing is
   const { send, logs } = setup(t);
   const expected = {
     'member-id': { memberId: 'ada' },
-    'members-present': { memberIds: ['ada'], totalMembers: 3 },
+    'members-present': { memberIds: ['ada'], totalMembers: 4 },
     'member-name': { name: 'Ada Early' },
   };
   for (const [route, body] of Object.entries(ROUTES)) {

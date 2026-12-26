@@ -1,4 +1,4 @@
-import { canonicalEmail } from './appropriateness.js';
+import { canonicalEmail, isAddressAt, SCHOOL_DOMAINS } from './appropriateness.js';
 import { hasBearerToken } from './bearer.js';
 import { wallName } from './member-wall.js';
 import { readBody } from './request-body.js';
@@ -9,9 +9,13 @@ import { readBody } from './request-body.js';
 
 const MAX_BYTES = 8 * 1024;
 const MAX_IDS = 100;
-// Plain ASCII only: some other letters lowercase to ASCII ones (the Kelvin sign becomes "k"), so
-// an address that isn't a member's could otherwise be taken for one that is.
-const SCHOOL_ADDRESS = /^[!-?A-~]+@(?:uw\.edu|cs\.washington\.edu)$/i;
+
+// Sign-up's own address rule, checked before canonicalEmail() drops a +tag and hides what was in
+// it. ASCII first: some other letters lowercase to ASCII ones (the Kelvin sign becomes "k"), so an
+// address that isn't a member's could otherwise be taken for one that is.
+const isSchoolAddress = (email) =>
+  /^[!-~]+$/.test(email) &&
+  Object.values(SCHOOL_DOMAINS).some((domain) => isAddressAt(email.toLowerCase(), domain));
 
 const isId = (value) => typeof value === 'string' && value.length > 0 && value.length <= 64;
 
@@ -22,7 +26,9 @@ const LOOKUPS = new Map([
     async (body, env) => {
       if (typeof body?.email !== 'string') return null;
       const email = body.email.trim();
-      if (email.length > 254 || !SCHOOL_ADDRESS.test(email)) return { memberId: null };
+      if (!isSchoolAddress(email)) return { memberId: null };
+      // Never follow People.duplicate_of from here: a duplicate row may only have typed the other
+      // member's address, and would then be verified as them.
       const row = await env.DB.prepare('SELECT person_id FROM Member_identities WHERE email = ?')
         .bind(canonicalEmail(email))
         .first();
@@ -34,12 +40,13 @@ const LOOKUPS = new Map([
     async (body, env) => {
       const ids = body?.memberIds;
       if (!Array.isArray(ids) || ids.length > MAX_IDS || !ids.every(isId)) return null;
-      // One batch, so the list and the total describe the same moment.
+      // One batch, so the list and the total describe the same moment. Both include duplicate rows,
+      // because member-id can return one and hiding it would look like someone leaving.
       const results = await env.DB.batch([
         env.DB.prepare(
           'SELECT person_id FROM People WHERE person_id IN (SELECT value FROM json_each(?))',
         ).bind(JSON.stringify(ids)),
-        env.DB.prepare('SELECT count(*) AS total FROM People WHERE duplicate_of IS NULL'),
+        env.DB.prepare('SELECT count(*) AS total FROM People'),
       ]);
       // Never let a failed read look like members who left.
       if (results.some((result) => !result.success)) throw new Error('Lookup failed');
