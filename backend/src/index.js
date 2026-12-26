@@ -13,6 +13,7 @@ import {
 } from './email-check.js';
 import { verifyTurnstile } from './turnstile.js';
 import { exportMemberNames, dispatchMemberWall } from './member-wall.js';
+import { handleDiscordBot, isDiscordBotRoute } from './discord-bot.js';
 import { handleNotionWebhook } from './notion-webhook.js';
 import { readBody } from './request-body.js';
 import { handleSproutClicks } from './sprout-clicks.js';
@@ -59,6 +60,7 @@ export default {
     const { pathname } = new URL(request.url);
     if (pathname === '/internal/member-names') return exportMemberNames(request, env);
     if (pathname === '/internal/notion-webhook') return handleNotionWebhook(request, env);
+    if (isDiscordBotRoute(pathname, env)) return handleDiscordBot(request, env);
     if (pathname === '/api/sprout-clicks') return handleSproutClicks(request, env);
     const origin = request.headers.get('Origin');
     const allowed = (env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim());

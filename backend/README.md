@@ -28,6 +28,8 @@ backend/
 │   ├── member-wall.js     Names-only export + daily rebuild
 │   ├── notion-webhook.js  Rebuilds the site when a journal entry changes in Notion
 │   ├── deploy-hook.js     Site deploy hook call, shared by the two above
+│   ├── discord-bot.js     Member lookups for the public Discord bot; see [Discord bot](#discord-bot)
+│   ├── bearer.js          Constant-time check of an `Authorization: Bearer` secret
 │   └── request-body.js    Reads a request body up to a size limit
 ├── migrations/            D1 schema (0001 membership, 0002 member wall, 0003 one member per address,
 │                          0004 webhook setup, 0005 pending sign-ups)
@@ -61,15 +63,16 @@ This starts a build at 7 a.m.; updated names go live after the build and deploym
 
 **API Worker secrets** (`npx wrangler secret put <NAME>`, run in `backend/`)
 
-| Name                            | What                                                                                                |
-| ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `TURNSTILE_SECRET_KEY`          | Turnstile widget secret. Missing → all submissions fail                                             |
-| `MEMBER_NAMES_EXPORT_TOKEN`     | Random bearer secret for `/internal/member-names`                                                   |
-| `SITE_DEPLOY_HOOK_URL`          | Site Worker deploy hook. Missing → member wall never updates                                        |
-| `RESEND_API_KEY`                | Sending-only Resend key. Only used while the email check is on; missing then → all submissions fail |
-| `NOTION_WEBHOOK_TOKEN`          | Journal webhook verification token. See [Journal](#journal)                                         |
-| `NOTION_TOKEN`                  | Journal Notion connection token, same as the site build's                                           |
-| `NOTION_JOURNAL_DATA_SOURCE_ID` | Journal data source ID, same as the site build's                                                    |
+| Name                            | What                                                                                                                   |
+| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `TURNSTILE_SECRET_KEY`          | Turnstile widget secret. Missing → all submissions fail                                                                |
+| `MEMBER_NAMES_EXPORT_TOKEN`     | Random bearer secret for `/internal/member-names`                                                                      |
+| `SITE_DEPLOY_HOOK_URL`          | Site Worker deploy hook. Missing → member wall never updates                                                           |
+| `RESEND_API_KEY`                | Sending-only Resend key. Only used while the email check is on; missing then → all submissions fail                    |
+| `NOTION_WEBHOOK_TOKEN`          | Journal webhook verification token. See [Journal](#journal)                                                            |
+| `NOTION_TOKEN`                  | Journal Notion connection token, same as the site build's                                                              |
+| `NOTION_JOURNAL_DATA_SOURCE_ID` | Journal data source ID, same as the site build's                                                                       |
+| `DISCORD_BOT_LOOKUP_TOKEN`      | Random bearer secret for the bot's member lookups. Missing → those routes don't exist. See [Discord bot](#discord-bot) |
 
 **Site build variables**: see [setup step D](#d-cloudflare-dashboard-site-build-variables).
 **GitHub Actions secrets**: see [setup step C](#c-github-website-repo-settings--secrets-and-variables--actions).
@@ -384,7 +387,69 @@ To replace a leaked `NOTION_TOKEN`, refresh it in Notion and update it in both p
 
 Notion groups edits made within about a minute into one event.
 
+## Discord bot
+
+The public Discord server's bot ([public-server-bot](https://github.com/cseed-org/public-server-bot))
+checks membership through three routes under `/internal/discord-bot/`. It has no access to D1. The
+routes tell it only which member an address belongs to, which members still exist, and a display name.
+They never return addresses, majors, demographics or anything else. See
+[the API](#post-internaldiscord-bot).
+
+- **Turn on or rotate**, from `backend/`. Use a new random value (`openssl rand -base64 32`), never one
+  used for another secret, and give the bot the same value:
+
+  ```bash
+  npx wrangler secret put DISCORD_BOT_LOOKUP_TOKEN
+  ```
+
+  The old value stops working at once. Until the bot has the new one it gets 401s and nobody can verify.
+
+- **If it leaks**, rotate it. Someone holding it could test whether guessed school addresses belong to
+  members, at the rate limit, and see the names of those who do. They could not list or change anything.
+- **Turn off**: `npx wrangler secret delete DISCORD_BOT_LOOKUP_TOKEN`. The routes return 404 at once.
+- **Remove for good**: delete the secret, then `src/discord-bot.js`, its two lines in `src/index.js`, its
+  test file (also named in `.github/workflows/frontend-check.yml`), and `DISCORD_BOT_LIMITER` in
+  `wrangler.jsonc`. There is nothing to undo in the database.
+
+**Before setting the secret**, know this limit: an address belongs to the member who used it first, and
+older sign-ups never had to prove it was theirs. If someone entered another person's address, that
+person verifies in Discord as whoever entered it, and is offered that name as a nickname. An officer
+should run these two checks, which only read and show no names or addresses, and look into each member
+they list:
+
+```bash
+# Rows that repeated an earlier member's address
+npx wrangler d1 execute DB --remote --command "SELECT person_id, duplicate_of, join_date FROM People WHERE duplicate_of IS NOT NULL"
+# Members who own more than one address
+npx wrangler d1 execute DB --remote --command "SELECT person_id FROM Member_identities GROUP BY person_id HAVING count(*) > 1"
+```
+
+Neither can find a single mistyped address on an old sign-up. Someone affected by one needs an officer.
+
 ## API
+
+### `POST /internal/discord-bot/*`
+
+Called by the Discord bot only. `Authorization: Bearer <DISCORD_BOT_LOOKUP_TOKEN>`, compared in constant
+time. No CORS, and the site Worker does not proxy these routes. JSON only, ≤8 KiB; addresses go in the
+body so they never appear in a URL.
+
+| Route             | Body                            | Reply                                                                                                                                                                                                                                                          |
+| ----------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `member-id`       | `{ "email": "..." }`            | `{ "memberId": "..." }`, the member who owns the address (case and `+tag` ignored). `null` when nobody does, or when sign-up would refuse the address. Email the code to the address in lowercase without its `+tag`, never to the text as typed               |
+| `members-present` | `{ "memberIds": ["...", ...] }` | `{ "memberIds": [...], "totalMembers": 123 }`: the IDs still in `People`, in any order, and the number of rows in `People`. Both include duplicate rows. At most 100 IDs; an empty list is fine. An unexpectedly low total means a fault, not that people left |
+| `member-name`     | `{ "memberId": "..." }`         | `{ "name": "..." }`, as on the member wall. `null` for an unknown ID, a duplicate row or a [blocked name](#blocked-names)                                                                                                                                      |
+
+| Status | When                                                                                  |
+| ------ | ------------------------------------------------------------------------------------- |
+| 400    | Bad JSON, a missing or wrongly typed field, over 100 IDs, or an ID over 64 characters |
+| 401    | Missing or wrong secret                                                               |
+| 404    | `DISCORD_BOT_LOOKUP_TOKEN` not set, or unknown route                                  |
+| 405    | Not POST                                                                              |
+| 413    | Body over 8 KiB                                                                       |
+| 415    | Not `application/json`                                                                |
+| 429    | Over 30 requests a minute to one route (`Retry-After: 60`)                            |
+| 503    | D1 or the rate limiter failed or is missing                                           |
 
 ### `POST /internal/notion-webhook`
 
@@ -479,6 +544,7 @@ Returns `{ "names": [...] }` — SQL reads the name columns only; blocked names 
 ## Validation & abuse controls
 
 - Rate limits: 5/min per IP, 100/min per Cloudflare location (approximate). Tune for shared campus IPs
+- Discord bot lookups: 30/min per route, also per Cloudflare location, counted after the secret check
 - Missing limiter bindings / Turnstile secret → fail closed
 - Turnstile: must pass, action `membership`, hostname = request origin, 8s timeout, no fail-open
 - Text: NFC, trimmed, whitespace collapsed; emails lowercased. Rejects `<`, `>`, control/bidi chars
@@ -503,6 +569,7 @@ Docs: [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/
 - Only schema + code in Git. Workflows never export/download/commit records
 - Worker never logs bodies, IPs, or DB errors
 - Export exposes display names only; token grants nothing else
+- The Discord bot's token grants only its three lookups; see [Discord bot](#discord-bot)
 - `CLOUDFLARE_API_TOKEN` has D1 admin rights → secrets for trusted maintainers only
 - Ignored: DB files, Wrangler state, local secrets, `backend/exports/`
 
@@ -546,5 +613,6 @@ Docs: [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/
 - `signup_email_rejected`: wrong or revoked `RESEND_API_KEY`, or the `EMAIL_FROM` domain isn't verified.
 - `signup_email_failed`: Resend was down or slow. `signup_cleanup_failed`: the cron could not delete
   expired pending sign-ups; check D1 and that migration `0005` ran.
+- `discord_bot_lookup_failed`: a Discord bot lookup got a 503. Check D1 and the `DISCORD_BOT_LIMITER` binding.
 - Old errors cannot be recovered from logs that were disabled. These diagnostics apply
   after deployment; they do not establish the cause of an earlier failure.

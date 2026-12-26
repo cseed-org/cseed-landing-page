@@ -15,6 +15,7 @@
     // TURNSTILE_SECRET_KEY, MEMBER_NAMES_EXPORT_TOKEN, SITE_DEPLOY_HOOK_URL and RESEND_API_KEY
     // must be set with wrangler secret put, never here. The journal webhook also needs
     // NOTION_WEBHOOK_TOKEN, NOTION_TOKEN and NOTION_JOURNAL_DATA_SOURCE_ID (README.md, "Journal").
+    // DISCORD_BOT_LOOKUP_TOKEN turns on the Discord bot's routes (README.md, "Discord bot").
     "ALLOWED_ORIGINS": "https://cseed.co,https://www.cseed.co",
     "SUBMISSIONS_ENABLED": "true",
     // "true" makes new members confirm their school address first. Setup is in README.md.
@@ -44,6 +45,12 @@
       // Clicks on the sprout mascot, per visitor.
       "name": "CLICK_LIMITER",
       "namespace_id": "1003",
+      "simple": { "limit": 30, "period": 60 },
+    },
+    {
+      // The Discord bot's member lookups, per route.
+      "name": "DISCORD_BOT_LIMITER",
+      "namespace_id": "1004",
       "simple": { "limit": 30, "period": 60 },
     },
   ],
