@@ -34,10 +34,12 @@ async function fillForm(page) {
   await page.locator('[name=first_name]').fill('Synthetic');
   await page.locator('[name=last_name]').fill('Test');
   await page.locator('[name=uw]').fill('synthetic@uw.edu');
-  for (const name of ['grad', 'major']) {
-    await page.locator(`[data-jn-select=${name}] [data-jn-select-btn]`).click();
-    await page.locator(`[data-jn-select=${name}] [data-value]`).first().click();
-  }
+  await page.locator('[data-jn-select=grad] [data-jn-select-btn]').click();
+  await page.locator('[data-jn-select=grad] [data-value]').first().click();
+  await page.locator('#jn-major').click();
+  for (const major of ['Informatics', 'Economics'])
+    await page.getByRole('option', { name: major, exact: true }).click();
+  await page.keyboard.press('Escape');
   await page.locator('button[type=submit]').click();
   await page.locator('[name=why]').fill('Synthetic registration regression test.');
   await page.locator('button[type=submit]').click();
@@ -49,8 +51,12 @@ async function fillForm(page) {
   await page.waitForFunction(() => !!window.verificationOptions);
 }
 
-async function openPage(width) {
-  const page = await browser.newPage({ viewport: { width, height: 900 } });
+async function openPage(width, touch = false) {
+  const page = await browser.newPage({
+    viewport: { width, height: 900 },
+    hasTouch: touch,
+    isMobile: touch,
+  });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   // Nothing here may reach a real API; each test adds its own replies on top.
@@ -107,11 +113,205 @@ try {
     assert.equal(requests.length, 2);
     assert.equal(requests[0].submission_id, requests[1].submission_id);
     assert.equal(requests[1].turnstile_token, 'token-retry');
+    for (const request of requests) assert.equal(request.major, 'Informatics, Economics');
     assert.equal(await page.locator('[data-jn-verification]').isVisible(), false);
     assert.deepEqual(errors, []);
     console.log(
       `PASS ${width}px: native widget, expiry, network retry, stable submission ID, success`,
     );
+    await page.close();
+  });
+
+  // Majors: search, several picks, a custom one, the length limit, and what gets sent.
+  await eachWidth([320, 390, 1280], async (width) => {
+    const touch = width < 760;
+    const { page, errors } = await openPage(width, touch);
+    const requests = [];
+    await page.route('**/api/membership', async (route) => {
+      requests.push(route.request().postDataJSON());
+      await route.fulfill({ json: { ok: true }, status: 201 });
+    });
+    const press = (target) => (touch ? target.tap() : target.click());
+    const search = page.getByRole('combobox', { name: 'Major or Intended Major' });
+    const list = page.locator('#jn-major-list');
+    const option = (name) => list.getByRole('option', { name, exact: true });
+    const shown = () => list.locator('[role=option]:visible').allInnerTexts();
+    const remove = (name) => page.getByRole('button', { name: `Remove ${name}`, exact: true });
+    const picks = () => page.locator('[data-jn-picks] button').allInnerTexts();
+    const error = page.locator('#jn-major-error');
+    const custom = page.locator('#jn-major-other');
+    const customError = page.locator('#jn-major-other-error');
+    const next = page.locator('button[type=submit]');
+    const expanded = () => search.getAttribute('aria-expanded');
+    const names = async (expected, message) =>
+      assert.deepEqual(
+        (await picks()).map((text) => text.replace(/\s*×$/, '')),
+        expected,
+        message,
+      );
+
+    await page.goto(`${origin}/join/`);
+    await press(page.locator('[data-jn-start]'));
+    await page.waitForTimeout(900); // the form's rise
+    await press(next);
+    assert.match(await error.textContent(), /Choose your major/);
+    assert.equal(await search.getAttribute('aria-invalid'), 'true');
+
+    // The whole list, in order. Opening it chooses nothing.
+    await press(search);
+    assert.equal(await expanded(), 'true');
+    assert.equal(await list.getAttribute('aria-multiselectable'), 'true');
+    const all = await shown();
+    assert.equal(all.length, 35);
+    assert.deepEqual(all.slice(-3), ['Undeclared', 'Intended CSE', 'other...']);
+    const listed = all.slice(0, -3);
+    assert.deepEqual(
+      listed,
+      [...listed].sort((a, b) => a.localeCompare(b, 'en')),
+    );
+    assert.ok(listed.includes('HCDE') && listed.includes('Design'));
+    assert.ok(await search.evaluate((el) => parseFloat(getComputedStyle(el).fontSize) >= 16));
+
+    // Search ignores case and matches inside names; typing is not an answer.
+    await search.fill('SCIENCE AND');
+    assert.deepEqual(await shown(), [
+      'Computer Science and Engineering',
+      'Materials Science and Engineering',
+      'other...',
+    ]);
+    assert.equal(await error.isVisible(), true, 'searching does not clear the error');
+    await press(option('Materials Science and Engineering'));
+    assert.equal(await error.isVisible(), false, 'picking does');
+    await press(option('Computer Science and Engineering'));
+    assert.equal(await expanded(), 'true', 'stays open between picks');
+    assert.equal(
+      await option('Computer Science and Engineering').getAttribute('aria-selected'),
+      'true',
+    );
+    await search.fill('economics');
+    await press(option('Economics'));
+    await assertFits(page, width, '[data-jn-multi] *:not([role=status])');
+    // Dismissed by pressing elsewhere: the picks show, in order, and each can be removed.
+    await press(page.locator('[data-jn-step-label]'));
+    assert.equal(await expanded(), 'false');
+    assert.equal(await search.inputValue(), '');
+    await names([
+      'Materials Science and Engineering',
+      'Computer Science and Engineering',
+      'Economics',
+    ]);
+    await press(remove('Computer Science and Engineering'));
+    await names(['Materials Science and Engineering', 'Economics']);
+    assert.ok(
+      await remove('Economics').evaluate((el) => el === document.activeElement),
+      'focus stays in the picks',
+    );
+
+    // Nothing matches: "other..." is still there and starts from what was typed.
+    await press(search);
+    await search.fill('Nursing');
+    assert.deepEqual(await shown(), ['other...']);
+    assert.equal(await page.locator('[data-jn-select-none]').isVisible(), true);
+    assert.match(await page.locator('[data-jn-select-status]').textContent(), /No matches/);
+    await press(option('other...'));
+    assert.ok(await custom.evaluate((el) => el === document.activeElement));
+    assert.equal(await custom.inputValue(), 'Nursing');
+    await names(['Materials Science and Engineering', 'Economics', 'Nursing']);
+
+    // "other..." with no text is refused, and clears once answered.
+    await custom.fill('');
+    await press(next);
+    assert.match(await customError.textContent(), /Tell us your other major/);
+    assert.equal(await custom.getAttribute('aria-invalid'), 'true');
+    await custom.fill('Dance');
+    assert.equal(await customError.isVisible(), false);
+
+    // 160 characters in all. Nothing is cut short; the form says what is wrong.
+    const listedPart = 'Materials Science and Engineering, Economics, ';
+    const room = 160 - listedPart.length;
+    await custom.fill('x'.repeat(room + 1));
+    assert.match(await error.textContent(), /161 characters.*160/);
+    assert.equal((await custom.inputValue()).length, room + 1);
+    await press(next);
+    assert.match(await page.locator('[data-jn-step-label]').textContent(), /step 1/);
+    assert.equal(await error.isVisible(), true);
+    await assertFits(page, width, '[data-jn-multi] *:not([role=status])');
+    await custom.fill('x'.repeat(room));
+    assert.equal(await error.isVisible(), false, 'exactly 160 is fine');
+    // Too many listed majors get the same message, with the list still open.
+    await press(search);
+    await page.waitForTimeout(600); // the list unrolling
+    assert.ok(
+      await custom.evaluate((el) => {
+        const { left, top, width, height } = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+        return !el.closest('[data-jn-select-custom]').contains(hit);
+      }),
+      'the open list covers the custom field',
+    );
+    await press(option('Applied and Computational Mathematical Sciences'));
+    assert.equal(await error.isVisible(), true);
+    await press(option('Applied and Computational Mathematical Sciences'));
+    assert.equal(await error.isVisible(), false);
+    await custom.fill('  Dance   Studies ');
+
+    // Keyboard alone.
+    if (!touch) {
+      await search.focus();
+      assert.equal(await expanded(), 'false', 'focus alone does not open it');
+      await page.keyboard.type('astro');
+      const active = () =>
+        search.evaluate(
+          (el) => document.getElementById(el.getAttribute('aria-activedescendant'))?.textContent,
+        );
+      assert.match(await active(), /Aeronautics and Astronautics/);
+      await page.keyboard.press('ArrowDown');
+      assert.match(await active(), /Astronomy/);
+      await page.keyboard.press('Enter');
+      assert.equal(await option('Astronomy').getAttribute('aria-selected'), 'true');
+      await page.keyboard.press('Enter');
+      assert.equal(await option('Astronomy').getAttribute('aria-selected'), 'false');
+      await page.keyboard.press('Escape');
+      assert.equal(await expanded(), 'false');
+      assert.ok(await search.evaluate((el) => el === document.activeElement));
+      await page.keyboard.press('ArrowDown');
+      await page.keyboard.press('Tab');
+      assert.equal(await expanded(), 'false');
+      assert.ok(
+        await remove('Materials Science and Engineering').evaluate(
+          (el) => el === document.activeElement,
+        ),
+      );
+    }
+    await names(['Materials Science and Engineering', 'Economics', 'Dance Studies']);
+
+    // The picks survive going on and coming back, and are sent as one string.
+    await page.locator('[name=first_name]').fill('Synthetic');
+    await page.locator('[name=last_name]').fill('Test');
+    await page.locator('[name=uw]').fill('synthetic@uw.edu');
+    await press(page.locator('[data-jn-select=grad] [data-jn-select-btn]'));
+    await press(page.locator('[data-jn-select=grad] [data-value]').first());
+    await press(next);
+    await page.locator('[name=why]').fill('Synthetic registration regression test.');
+    await press(page.locator('[data-jn-back]'));
+    await names(['Materials Science and Engineering', 'Economics', 'Dance Studies'], 'kept');
+    await press(next);
+    await press(next);
+    await page.locator('[data-jn-coc]').evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+      el.dispatchEvent(new Event('scroll'));
+    });
+    await page.locator('[name=coc]').check();
+    await page.waitForFunction(() => !!window.verificationOptions);
+    await page.waitForTimeout(900);
+    await press(next);
+    await page.locator('[data-jn-welcome]').waitFor({ state: 'visible' });
+    assert.deepEqual(
+      requests.map((request) => request.major),
+      ['Materials Science and Engineering, Economics, Dance Studies'],
+    );
+    assert.deepEqual(errors, []);
+    console.log(`PASS ${width}px: majors search, picks, removal, custom, limit, sent string`);
     await page.close();
   });
 

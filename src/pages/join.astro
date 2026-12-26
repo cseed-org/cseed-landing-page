@@ -34,14 +34,40 @@ const options = {
     'two or more',
     'prefer not to say',
   ],
+  // Alphabetical, then the two that aren't majors.
   major: [
-    'Computer Science and Engineering',
-    'Informatics',
-    'Electrical and Computer Engineering',
-    'Data Science',
-    'HCDE / Design',
+    'Aeronautics and Astronautics',
+    'Applied and Computational Mathematical Sciences',
+    'Architecture',
+    'Art History',
+    'Astronomy',
+    'Biochemistry',
+    'Bioengineering',
+    'Biology',
     'Business — Foster',
+    'Chemical Engineering',
+    'Civil Engineering',
+    'Communication',
+    'Computer Science and Engineering',
+    'Data Science',
+    'Design',
+    'Economics',
+    'Electrical and Computer Engineering',
+    'Environmental Engineering',
+    'HCDE',
+    'Health Informatics and Health Information Management',
+    'Industrial Engineering',
+    'Informatics',
+    'Linguistics',
+    'Materials Science and Engineering',
     'Mathematics',
+    'Mechanical Engineering',
+    'Microbiology',
+    'Neuroscience',
+    'Physics',
+    'Psychology',
+    'Real Estate',
+    'Statistics',
     'Undeclared',
     'Intended CSE',
   ],
@@ -254,6 +280,7 @@ let last = '';
                 label="Major or Intended Major"
                 options={options.major}
                 required
+                multiple
               />
               <SelectField name="demo" label="Demographics" options={options.demographics} />
               <div data-jn-email="uw" style="grid-column: span 2">
@@ -536,6 +563,7 @@ let last = '';
     last_name: 'Enter your last name.',
     grad: 'Choose your graduation date.',
     major: 'Choose your major or intended major.',
+    major_other: 'Tell us your other major.',
     why: 'Tell us in a sentence why you want to join.',
   };
 
@@ -690,6 +718,7 @@ let last = '';
   // Cleans up what was typed and returns what is wrong with a field, or ''.
   function problemWith(field: HTMLElement): string {
     if (field.closest('[hidden]')) return '';
+    if (field === majorField) return majorTooLong() || (majorPicks.length ? '' : missing.major);
     const box = field.querySelector<HTMLInputElement>('input[type="checkbox"]');
     if (box) {
       if (box.checked) return '';
@@ -991,6 +1020,8 @@ let last = '';
   // Clear a field's error as soon as it's dealt with.
   root.addEventListener('input', (e) => {
     const target = e.target as HTMLInputElement;
+    // Searching isn't an answer; picking is.
+    if (target === majorSearch) return;
     const field = target.closest<HTMLElement>('[data-jn-field].is-invalid');
     const fixed = target.type === 'checkbox' ? target.checked : target.value.trim();
     if (field && fixed) setError(field, '');
@@ -1132,6 +1163,189 @@ let last = '';
       values[name] = other.value;
     });
   });
+
+  // Majors: a search box over a list you can pick several from. The picks are sent as one
+  // string, in the order they were picked.
+  const MAJOR_LIMIT = 160; // The API's limit for the whole string.
+  const majors = root.querySelector<HTMLElement>('[data-jn-multi="major"]')!;
+  const majorBox = majors.querySelector<HTMLElement>('[data-jn-select-box]')!;
+  const majorField = majorBox.querySelector<HTMLElement>('[data-jn-field]')!;
+  const majorSearch = majors.querySelector<HTMLInputElement>('[data-jn-select-search]')!;
+  const majorToggle = majors.querySelector<HTMLElement>('[data-jn-select-toggle]')!;
+  const majorList = majors.querySelector<HTMLElement>('[data-jn-select-list]')!;
+  const majorNone = majors.querySelector<HTMLElement>('[data-jn-select-none]')!;
+  const majorChips = majors.querySelector<HTMLElement>('[data-jn-picks]')!;
+  const majorStatus = majors.querySelector<HTMLElement>('[data-jn-select-status]')!;
+  const majorCustom = majors.querySelector<HTMLElement>('[data-jn-select-custom]')!;
+  const majorOther = majorCustom.querySelector<HTMLInputElement>('input')!;
+  const majorOpts = [...majorList.querySelectorAll<HTMLElement>('[role="option"]')];
+  const majorPicks: HTMLElement[] = [];
+  let majorActive: HTMLElement | undefined;
+
+  const isOther = (o: HTMLElement) => o.dataset.other !== undefined;
+  // What a pick adds to the answer. Custom text is cleaned the way the API cleans it.
+  const majorText = (o: HTMLElement) =>
+    isOther(o) ? majorOther.value.normalize('NFC').replace(/\s+/gu, ' ').trim() : o.dataset.value!;
+  const majorName = (o: HTMLElement) => majorText(o) || 'other...';
+  const majorsOpen = () => majors.classList.contains('is-open');
+
+  function majorTooLong() {
+    const { length } = values.major ?? '';
+    return length > MAJOR_LIMIT
+      ? `Your majors add up to ${length} characters and we can take ${MAJOR_LIMIT}. Remove one or shorten your own.`
+      : '';
+  }
+
+  function setMajorActive(o?: HTMLElement) {
+    majorActive = o;
+    majorOpts.forEach((x) => x.classList.toggle('is-active', x === o));
+    if (!o) {
+      majorSearch.removeAttribute('aria-activedescendant');
+      return;
+    }
+    majorSearch.setAttribute('aria-activedescendant', o.id);
+    // Scroll only the list; scrollIntoView would also move the panel and the page.
+    const top = o.offsetTop - majorList.offsetTop;
+    if (top < majorList.scrollTop) majorList.scrollTop = top;
+    else if (top + o.offsetHeight > majorList.scrollTop + majorList.clientHeight)
+      majorList.scrollTop = top + o.offsetHeight - majorList.clientHeight;
+  }
+
+  // "other..." always stays: it's the way in for a major that isn't listed.
+  function filterMajors() {
+    const query = majorSearch.value.trim().replace(/\s+/gu, ' ').toLowerCase();
+    let matches = 0;
+    for (const o of majorOpts) {
+      if (isOther(o)) continue;
+      o.hidden = !o.dataset.value!.toLowerCase().includes(query);
+      if (!o.hidden) matches++;
+    }
+    majorNone.hidden = matches > 0;
+    majorList.scrollTop = 0;
+    setMajorActive(query ? majorOpts.find((o) => !o.hidden) : undefined);
+    if (query)
+      majorStatus.textContent = matches
+        ? `${matches} ${matches === 1 ? 'match' : 'matches'}.`
+        : majorNone.textContent!.trim();
+  }
+
+  function setMajorsOpen(open: boolean) {
+    if (open === majorsOpen()) return;
+    majors.classList.toggle('is-open', open);
+    majorSearch.setAttribute('aria-expanded', String(open));
+    if (!open) {
+      majorSearch.value = '';
+      majorStatus.textContent = '';
+      filterMajors();
+    } else if (window.matchMedia('(pointer: coarse)').matches) {
+      // Leaves room for the list above the on-screen keyboard.
+      majors.scrollIntoView({ behavior: scrollBehavior(), block: 'start' });
+    }
+  }
+
+  // Everything that follows from the picks or the custom text changing.
+  function syncMajors() {
+    values.major = majorPicks.map(majorText).filter(Boolean).join(', ');
+    majorOpts.forEach((o) => o.setAttribute('aria-selected', String(majorPicks.includes(o))));
+    majorCustom.hidden = !majorPicks.some(isOther);
+    majorChips.hidden = !majorPicks.length;
+    majorChips.replaceChildren(
+      ...majorPicks.map((o) => {
+        const item = document.createElement('li');
+        const chip = document.createElement('button');
+        const cross = document.createElement('span');
+        chip.type = 'button';
+        chip.className = 'jn-pick';
+        chip.setAttribute('aria-label', `Remove ${majorName(o)}`);
+        cross.setAttribute('aria-hidden', 'true');
+        cross.textContent = '×';
+        chip.append(majorName(o), cross);
+        chip.addEventListener('click', () => {
+          const at = majorPicks.indexOf(o);
+          toggleMajor(o);
+          const chips = majorChips.querySelectorAll('button');
+          (chips[Math.min(at, chips.length - 1)] ?? majorSearch).focus();
+        });
+        item.append(chip);
+        return item;
+      }),
+    );
+    setError(majorField, majorTooLong());
+  }
+
+  function toggleMajor(o: HTMLElement) {
+    const at = majorPicks.indexOf(o);
+    const name = majorName(o);
+    if (at < 0) majorPicks.push(o);
+    else majorPicks.splice(at, 1);
+    if (at >= 0 && isOther(o)) {
+      majorOther.value = '';
+      setError(majorOther.closest<HTMLElement>('[data-jn-field]')!, '');
+    }
+    syncMajors();
+    majorStatus.textContent =
+      `${name} ${at < 0 ? 'added' : 'removed'}. ${majorPicks.length} picked. ${majorTooLong()}`.trim();
+  }
+
+  function chooseMajor(o: HTMLElement) {
+    if (!isOther(o) || majorPicks.includes(o)) {
+      toggleMajor(o);
+      setMajorActive(o);
+      return;
+    }
+    // A search that found nothing is most likely the major they want to add.
+    const query = majorNone.hidden ? '' : majorSearch.value.trim();
+    setMajorsOpen(false);
+    if (query) majorOther.value = query;
+    toggleMajor(o);
+    majorOther.focus();
+  }
+
+  majorSearch.addEventListener('click', () => setMajorsOpen(true));
+  majorSearch.addEventListener('input', () => {
+    setMajorsOpen(true);
+    filterMajors();
+  });
+  majorToggle.addEventListener('click', () => {
+    const open = !majorsOpen();
+    if (open) majorSearch.focus({ preventScroll: true });
+    setMajorsOpen(open);
+  });
+  // Pressing on the list or its arrow must not take focus from the search box.
+  for (const el of [majorList, majorToggle])
+    el.addEventListener('mousedown', (e) => e.preventDefault());
+  majorOpts.forEach((o) => o.addEventListener('click', () => chooseMajor(o)));
+  // focusin as well: a phone keyboard's "next" button moves on without a Tab key press.
+  for (const type of ['pointerdown', 'focusin'])
+    document.addEventListener(type, (e) => {
+      if (!majorBox.contains(e.target as Node)) setMajorsOpen(false);
+    });
+  majorSearch.addEventListener('keydown', (e) => {
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      setMajorsOpen(true);
+      const shown = majorOpts.filter((o) => !o.hidden);
+      const at = majorActive ? shown.indexOf(majorActive) : -1;
+      const to = e.key === 'ArrowDown' ? at + 1 : at < 0 ? shown.length - 1 : at - 1;
+      setMajorActive(shown[Math.min(shown.length - 1, Math.max(0, to))]);
+    } else if (e.key === 'Enter') {
+      // Never sends the form from here.
+      if (!majorsOpen()) setMajorsOpen(true);
+      else if (majorActive) {
+        chooseMajor(majorActive);
+        // Typing again starts the next search.
+        if (majorsOpen()) majorSearch.select();
+      }
+    } else if (e.key === 'Escape' && majorsOpen()) {
+      setMajorsOpen(false);
+    } else {
+      // Leaves without choosing.
+      if (e.key === 'Tab') setMajorsOpen(false);
+      return;
+    }
+    e.preventDefault();
+  });
+  majorOther.addEventListener('input', syncMajors);
 
   // "How did you hear about us?" chips.
   const heardOther = root.querySelector<HTMLInputElement>('[data-jn-heard-other]')!;

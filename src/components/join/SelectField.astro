@@ -1,6 +1,8 @@
 ---
 /* A select-only combobox: focus stays on the button while the arrow keys move
-   aria-activedescendant through the list. Driven by the script in join.astro. */
+   aria-activedescendant through the list. With `multiple` the control is a search box instead,
+   several options can be picked, and the picks are listed under it. Both are driven by the
+   script in join.astro. */
 import Field from './Field.astro';
 
 interface Props {
@@ -11,78 +13,166 @@ interface Props {
   required?: boolean;
   options: string[];
   allowOther?: boolean;
+  /** Search the options and pick several. */
+  multiple?: boolean;
 }
-const { name, label, help, span = 1, required = false, options, allowOther = true } = Astro.props;
+const {
+  name,
+  label,
+  help,
+  span = 1,
+  required = false,
+  options,
+  allowOther = true,
+  multiple = false,
+} = Astro.props;
 const id = `jn-${name}`;
 const describedBy = help ? `${id}-help ${id}-error` : `${id}-error`;
 ---
 
-<div class="jn-select" data-jn-select={name} style={`grid-column: span ${span}`}>
-  <Field id={id} label={label} help={help} required={required}>
-    <button
-      type="button"
-      class="jn-input jn-select-btn"
-      id={id}
-      role="combobox"
-      aria-haspopup="listbox"
-      aria-expanded="false"
-      aria-controls={`${id}-list`}
-      aria-labelledby={`${id}-label`}
-      aria-describedby={describedBy}
-      aria-required={required ? 'true' : undefined}
-      data-jn-select-btn
-    >
-      <span data-jn-select-value>select...</span>
-      <span class="jn-caret" aria-hidden="true">▾</span>
-    </button>
-    <input
-      class="jn-input"
-      data-jn-select-other
-      maxlength="160"
-      placeholder="tell us"
-      aria-labelledby={`${id}-label`}
-      aria-describedby={describedBy}
-      aria-required={required ? 'true' : undefined}
-      hidden
-    />
-  </Field>
-  <div class="jn-select-panel">
-    <div
-      class="jn-select-list"
-      id={`${id}-list`}
-      role="listbox"
-      tabindex="-1"
-      aria-labelledby={`${id}-label`}
-      data-jn-select-list
-    >
+<div
+  class="jn-select"
+  data-jn-select={multiple ? undefined : name}
+  data-jn-multi={multiple ? name : undefined}
+  style={`grid-column: span ${span}`}
+>
+  <div class="jn-select-box" data-jn-select-box>
+    <Field id={id} label={label} help={help} required={required}>
       {
-        options.map((o, i) => (
-          <div
-            class="jn-option"
-            id={`${id}-option-${i}`}
-            role="option"
-            aria-selected="false"
-            data-value={o}
-          >
-            {o}
-          </div>
-        ))
-      }
-      {
-        allowOther && (
-          <div
-            class="jn-option"
-            id={`${id}-option-other`}
-            role="option"
-            aria-selected="false"
-            data-other
-          >
-            other...
-          </div>
+        multiple ? (
+          <>
+            <input
+              class="jn-input jn-select-search"
+              id={id}
+              type="text"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-controls={`${id}-list`}
+              aria-describedby={describedBy}
+              aria-required={required ? 'true' : undefined}
+              autocomplete="off"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="search and pick all that apply"
+              data-jn-select-search
+            />
+            <button
+              type="button"
+              class="jn-select-toggle"
+              tabindex="-1"
+              aria-label="Show or hide the list"
+              data-jn-select-toggle
+            >
+              <span class="jn-caret" aria-hidden="true">
+                ▾
+              </span>
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              class="jn-input jn-select-btn"
+              id={id}
+              role="combobox"
+              aria-haspopup="listbox"
+              aria-expanded="false"
+              aria-controls={`${id}-list`}
+              aria-labelledby={`${id}-label`}
+              aria-describedby={describedBy}
+              aria-required={required ? 'true' : undefined}
+              data-jn-select-btn
+            >
+              <span data-jn-select-value>select...</span>
+              <span class="jn-caret" aria-hidden="true">
+                ▾
+              </span>
+            </button>
+            <input
+              class="jn-input"
+              data-jn-select-other
+              maxlength="160"
+              placeholder="tell us"
+              aria-labelledby={`${id}-label`}
+              aria-describedby={describedBy}
+              aria-required={required ? 'true' : undefined}
+              hidden
+            />
+          </>
         )
       }
+    </Field>
+    <div class="jn-select-panel">
+      {
+        multiple && (
+          <p class="jn-select-none" data-jn-select-none hidden>
+            No matches. Pick "other..." to add your own.
+          </p>
+        )
+      }
+      <div
+        class="jn-select-list"
+        id={`${id}-list`}
+        role="listbox"
+        tabindex="-1"
+        aria-labelledby={`${id}-label`}
+        aria-multiselectable={multiple ? 'true' : undefined}
+        data-jn-select-list
+      >
+        {
+          options.map((o, i) => (
+            <div
+              class="jn-option"
+              id={`${id}-option-${i}`}
+              role="option"
+              aria-selected="false"
+              data-value={o}
+            >
+              {o}
+            </div>
+          ))
+        }
+        {
+          allowOther && (
+            <div
+              class="jn-option"
+              id={`${id}-option-other`}
+              role="option"
+              aria-selected="false"
+              data-other
+            >
+              other...
+            </div>
+          )
+        }
+      </div>
     </div>
   </div>
+  {
+    multiple && (
+      <>
+        <ul class="jn-picks" aria-label={`${label}: your picks`} data-jn-picks hidden />
+        <div class="jn-select-custom" data-jn-select-custom hidden>
+          {/* No maxlength: it would cut a pasted answer short without saying so. */}
+          <Field id={`${id}-other`} label="Your other major" required>
+            <input
+              class="jn-input"
+              id={`${id}-other`}
+              name={`${name}_other`}
+              aria-describedby={`${id}-other-error`}
+              aria-required="true"
+              autocomplete="off"
+              placeholder="tell us"
+            />
+          </Field>
+        </div>
+        <p class="jn-select-status" role="status" data-jn-select-status />
+      </>
+    )
+  }
 </div>
 
 <style>
@@ -92,6 +182,12 @@ const describedBy = help ? `${id}-help ${id}-error` : `${id}-error`;
   }
   .jn-select.is-open {
     z-index: 5;
+  }
+  /* The panel hangs off this, not the grid cell, which stretches to match a taller neighbour. */
+  .jn-select-box {
+    position: relative;
+    /* Above the custom field that follows it. */
+    z-index: 1;
   }
   .jn-select-btn {
     text-align: left;
@@ -164,5 +260,91 @@ const describedBy = help ? `${id}-help ${id}-error` : `${id}-error`;
     .jn-option:hover {
       background: var(--cseed-white);
     }
+  }
+
+  /* `multiple` only. */
+  .jn-select[data-jn-multi] {
+    /* Opening on a touch screen scrolls the field up here, clear of the fixed nav. */
+    scroll-margin-top: calc(var(--nav-height) + 1rem);
+  }
+  .jn-select-search {
+    display: block;
+    padding-right: 2.75rem;
+    text-overflow: ellipsis;
+  }
+  .jn-select-toggle {
+    appearance: none;
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    width: 2.75rem;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--cseed-ink-soft);
+    font: 300 var(--size-body) / 1.3 var(--font-body);
+    cursor: pointer;
+  }
+  .jn-select[data-jn-multi] .jn-select-list {
+    max-height: min(22rem, 45svh);
+    overscroll-behavior: contain;
+  }
+  .jn-select[data-jn-multi] .jn-option {
+    justify-content: space-between;
+    gap: 1rem;
+    padding-right: 1rem;
+  }
+  .jn-select[data-jn-multi] .jn-option[aria-selected='true']::after {
+    content: '✓' / '';
+  }
+  .jn-select-none {
+    margin: 0;
+    padding: 1rem 1rem 0.25rem;
+    color: var(--cseed-ink-soft);
+    font: 300 var(--size-body) / 1.25 var(--font-body);
+  }
+  .jn-picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .jn-picks > :global(li) {
+    max-width: 100%;
+  }
+  /* Built by the script; the same pill as the form's other chips when they are on. */
+  .jn-picks :global(.jn-pick) {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    max-width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    border: 1px solid var(--cseed-ink);
+    border-radius: 1.375rem;
+    background: var(--cseed-sun);
+    color: var(--cseed-ink);
+    font: 500 var(--size-small) / 1.2 var(--font-body);
+    text-align: left;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  .jn-select-custom {
+    margin-top: 1.25rem;
+  }
+  .jn-select-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 </style>
