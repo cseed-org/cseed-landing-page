@@ -408,7 +408,8 @@ They never return addresses, majors, demographics or anything else. See
 
   The old value stops working at once. Until the bot has the new one it gets 401s and nobody can verify.
 
-- **If it leaks**, rotate it.
+- **If it leaks**, rotate it. Someone holding it could look up members' names by school address, one at a
+  time, or by Discord account, also in lists, at the rate limit. They could not change anything.
 - **Turn off**: `npx wrangler secret delete DISCORD_BOT_LOOKUP_TOKEN`. The routes return 404 at once.
 - **Remove for good**: delete both secrets, then `src/discord-bot.js`, its two lines in `src/index.js`, its
   test file (also named in `.github/workflows/frontend-check.yml`), and `DISCORD_BOT_LIMITER` in
