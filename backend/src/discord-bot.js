@@ -4,11 +4,13 @@ import { wallName } from './member-wall.js';
 import { readBody } from './request-body.js';
 
 /* What the public Discord bot may ask about members, and nothing more: which member an address
-   belongs to, which members still exist, and one member's display name. See "Discord bot" in
-   backend/README.md. */
+   belongs to, which members still exist, and one member's display name. With a second secret it may
+   also store which Discord account a member has. See "Discord bot" in backend/README.md. */
 
 const MAX_BYTES = 8 * 1024;
 const MAX_IDS = 100;
+const MAX_LINKS = 50;
+const LINKS_PATH = '/internal/discord-bot/links';
 
 // Sign-up's own address rule, checked before canonicalEmail() drops a +tag and hides what was in
 // it. ASCII first: some other letters lowercase to ASCII ones (the Kelvin sign becomes "k"), so an
@@ -19,8 +21,55 @@ const isSchoolAddress = (email) =>
 
 const isId = (value) => typeof value === 'string' && value.length > 0 && value.length <= 64;
 
+const isLink = (link) =>
+  isId(link?.memberId) &&
+  typeof link.discordId === 'string' &&
+  /^[0-9]{17,20}$/.test(link.discordId) &&
+  typeof link.username === 'string' &&
+  // No control characters or broken Unicode.
+  /^[^\p{Cc}\p{Cs}]{1,32}$/u.test(link.username);
+
+// The reply never says which members exist, or whether anything changed.
+async function saveLinks(body, env) {
+  const links = body?.links;
+  if (!Array.isArray(links) || !links.length || links.length > MAX_LINKS || !links.every(isLink))
+    return null;
+  // One account per member and one member per account, or the order would decide who wins.
+  for (const key of ['memberId', 'discordId'])
+    if (new Set(links.map((link) => link[key])).size !== links.length) return null;
+  const json = JSON.stringify(links);
+  const results = await env.DB.batch([
+    // A new account replaces the member's old one. An account the member already has replaces
+    // nothing: after a merge a member can have two, and the bot's regular resend of one must not
+    // delete the other (the dashboard could then not undo the merge).
+    env.DB.prepare(
+      `DELETE FROM Member_discord WHERE EXISTS (
+         SELECT 1 FROM json_each(?) AS link
+         WHERE link.value ->> 'memberId' = Member_discord.person_id
+           AND NOT EXISTS (
+             SELECT 1 FROM Member_discord AS kept
+             WHERE kept.discord_id = link.value ->> 'discordId'
+               AND kept.person_id = link.value ->> 'memberId'
+           )
+       )`,
+    ).bind(json),
+    // Skips unknown members, and never writes a row that wouldn't change.
+    env.DB.prepare(
+      `INSERT INTO Member_discord (discord_id, person_id, username)
+       SELECT link.value ->> 'discordId', People.person_id, link.value ->> 'username'
+       FROM json_each(?) AS link JOIN People ON People.person_id = link.value ->> 'memberId'
+       WHERE true
+       ON CONFLICT(discord_id) DO UPDATE
+       SET person_id = excluded.person_id, username = excluded.username
+       WHERE person_id != excluded.person_id OR username != excluded.username`,
+    ).bind(json),
+  ]);
+  if (results.some((result) => !result.success)) throw new Error('Write failed');
+  return { ok: true };
+}
+
 // Each takes the request's JSON and returns the reply, or null when the JSON has the wrong shape.
-const LOOKUPS = new Map([
+const ROUTES = new Map([
   [
     '/internal/discord-bot/member-id',
     async (body, env) => {
@@ -67,11 +116,16 @@ const LOOKUPS = new Map([
       return { name: row ? wallName(row) : null };
     },
   ],
+  [LINKS_PATH, saveLinks],
 ]);
 
-/** Without the secret these routes don't exist: the router answers as for any unknown path. */
+// Writing has its own secret, so a leaked lookup secret can't write.
+const secretFor = (pathname, env) =>
+  pathname === LINKS_PATH ? env.DISCORD_BOT_LINK_TOKEN : env.DISCORD_BOT_LOOKUP_TOKEN;
+
+/** Without its secret a route doesn't exist: the router answers as for any unknown path. */
 export function isDiscordBotRoute(pathname, env) {
-  return Boolean(env.DISCORD_BOT_LOOKUP_TOKEN) && LOOKUPS.has(pathname);
+  return ROUTES.has(pathname) && Boolean(secretFor(pathname, env));
 }
 
 // Server to server: no CORS headers and no Origin check.
@@ -84,10 +138,10 @@ export async function handleDiscordBot(request, env) {
   if (request.method !== 'POST') return reply(405, { error: 'Use POST.' }, { Allow: 'POST' });
 
   try {
-    if (!(await hasBearerToken(request, env.DISCORD_BOT_LOOKUP_TOKEN))) {
+    const { pathname } = new URL(request.url);
+    if (!(await hasBearerToken(request, secretFor(pathname, env)))) {
       return reply(401, { error: 'Unauthorized.' });
     }
-    const { pathname } = new URL(request.url);
     // After the secret, so strangers can't use up the bot's allowance. Counted per route, so the
     // daily check of all members can't block someone verifying. A missing binding throws: 503.
     const { success } = await env.DISCORD_BOT_LIMITER.limit({ key: pathname });
@@ -104,7 +158,7 @@ export async function handleDiscordBot(request, env) {
       return reply(400, { error: 'The body must be valid JSON.' });
     }
 
-    const answer = await LOOKUPS.get(pathname)(body, env);
+    const answer = await ROUTES.get(pathname)(body, env);
     return answer ? reply(200, answer) : reply(400, { error: 'Invalid request.' });
   } catch {
     // Fixed diagnostic only: never log addresses, IDs, names or raw exceptions.

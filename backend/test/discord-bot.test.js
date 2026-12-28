@@ -6,10 +6,16 @@ import worker from '../src/index.js';
 import { blockedNames } from '../src/greeting.js';
 
 const SECRET = 'synthetic-bot-secret';
+const LINK_SECRET = 'synthetic-link-secret';
+const secretFor = (route) => (route === 'links' ? LINK_SECRET : SECRET);
+const DISCORD = '100000000000000001';
+const DISCORD_2 = '100000000000000002';
+const link = (memberId, discordId, username) => ({ memberId, discordId, username });
 const ROUTES = {
   'member-id': { email: 'ada@uw.edu' },
   'members-present': { memberIds: ['ada'] },
   'member-name': { memberId: 'ada' },
+  links: { links: [link('ada', DISCORD, 'ada.e')] },
 };
 
 // Synthetic members, the secret and the limiter in place. `logs` holds everything logged.
@@ -53,6 +59,7 @@ function setup(t) {
   const env = {
     ALLOWED_ORIGINS: 'https://membership.example',
     DISCORD_BOT_LOOKUP_TOKEN: SECRET,
+    DISCORD_BOT_LINK_TOKEN: LINK_SECRET,
     DISCORD_BOT_LIMITER: {
       limit: async ({ key }) => {
         limited.push(key);
@@ -76,7 +83,7 @@ function setup(t) {
       new Request(`https://api.example/internal/discord-bot/${route}`, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${SECRET}`,
+          Authorization: `Bearer ${secretFor(route)}`,
           'Content-Type': 'application/json',
           ...headers,
         },
@@ -90,7 +97,13 @@ function setup(t) {
     assert.equal(response.status, 200, JSON.stringify(body));
     return response.json();
   };
-  return { db, env, send, ask, logs, queries, limited };
+  const save = async (...links) => assert.deepEqual(await ask('links', { links }), { ok: true });
+  const stored = () =>
+    db
+      .prepare('SELECT person_id, discord_id, username FROM Member_discord ORDER BY discord_id')
+      .all()
+      .map((row) => link(row.person_id, row.discord_id, row.username));
+  return { db, env, send, ask, save, stored, logs, queries, limited };
 }
 
 test('member-id finds the member behind an address, whatever its case or +tag', async (t) => {
@@ -183,6 +196,139 @@ test('member-name follows the member wall', async (t) => {
     assert.deepEqual(await ask('member-name', { memberId }), { name: null }, memberId);
 });
 
+test('links stores accounts and says the same about unknown members', async (t) => {
+  const { save, stored } = setup(t);
+  const ada = link('ada', DISCORD, 'ada.e');
+  // Longer than JavaScript's exact numbers, so it must stay text.
+  const cy = link('cy', '99999999999999999999', "cy'; --");
+  await save(ada, link('gone', DISCORD_2, 'gone'), cy);
+  assert.deepEqual(stored(), [ada, cy]);
+  await save(link('gone', DISCORD_2, 'gone'));
+  assert.deepEqual(stored(), [ada, cy]);
+});
+
+test('links updates a changed username and an account that moved to another member', async (t) => {
+  const { save, stored } = setup(t);
+  await save(link('ada', DISCORD, 'old'), link('cy', DISCORD_2, 'cy'));
+  await save(link('ada', DISCORD, 'new'));
+  assert.deepEqual(stored(), [link('ada', DISCORD, 'new'), link('cy', DISCORD_2, 'cy')]);
+  const swapped = [link('cy', DISCORD, 'new'), link('ada', DISCORD_2, 'cy')];
+  await save(...swapped);
+  assert.deepEqual(stored(), swapped);
+  await save(link('blocked', DISCORD, 'new'));
+  assert.deepEqual(stored(), [link('blocked', DISCORD, 'new'), swapped[1]]);
+  // Taking over another member's account replaces one's own.
+  const taken = link('blocked', DISCORD_2, 'cy');
+  await save(taken);
+  assert.deepEqual(stored(), [taken]);
+});
+
+test('a member with an account cannot be deleted without it', async (t) => {
+  const { db, save } = setup(t);
+  await save(link('blocked', DISCORD, 'z'));
+  // The officer dashboard finds the row to delete through this foreign key.
+  const remove = () => db.exec("DELETE FROM People WHERE person_id = 'blocked'");
+  assert.throws(remove, /FOREIGN KEY/);
+  db.exec('DELETE FROM Member_discord');
+  remove();
+});
+
+test("a member's new account replaces the old one", async (t) => {
+  const { save, stored } = setup(t);
+  await save(link('ada', DISCORD, 'ada'), link('cy', '100000000000000003', 'cy'));
+  await save(link('ada', DISCORD_2, 'ada2'));
+  assert.deepEqual(stored(), [
+    link('ada', DISCORD_2, 'ada2'),
+    link('cy', '100000000000000003', 'cy'),
+  ]);
+});
+
+test('a merged member keeps both accounts until a new one is verified', async (t) => {
+  const { db, save, stored } = setup(t);
+  await save(link('ada', DISCORD, 'ada'), link('copy', DISCORD_2, 'ada2'));
+  // What a merge in the officer dashboard does to this table.
+  db.exec("UPDATE Member_discord SET person_id = 'ada' WHERE person_id = 'copy'");
+  await save(link('ada', DISCORD, 'renamed'));
+  assert.deepEqual(stored(), [link('ada', DISCORD, 'renamed'), link('ada', DISCORD_2, 'ada2')]);
+  const third = link('ada', '100000000000000003', 'ada3');
+  await save(third);
+  assert.deepEqual(stored(), [third]);
+});
+
+test('links writes nothing when nothing differs', async (t) => {
+  const { db, save } = setup(t);
+  const links = [link('ada', DISCORD, 'ada'), link('cy', DISCORD_2, 'cy')];
+  await save(...links);
+  const changes = () => db.prepare('SELECT total_changes() AS n').get().n;
+  const before = changes();
+  await save(...links);
+  assert.equal(changes(), before);
+  await save(link('ada', DISCORD, 'ada3'), links[1]);
+  assert.equal(changes(), before + 1);
+});
+
+test('links takes 1 to 50 well-formed entries, all or nothing', async (t) => {
+  const { save, send, stored, queries } = setup(t);
+  const ada = link('ada', DISCORD, 'ada');
+  const many = Array.from({ length: 51 }, (_, i) =>
+    link(crypto.randomUUID(), String(10n ** 19n + BigInt(i)), 'x'.repeat(32)),
+  );
+  for (const links of [
+    [],
+    many,
+    { 0: ada },
+    [ada, null],
+    [ada, link('', DISCORD_2, 'x')],
+    [ada, link('x'.repeat(65), DISCORD_2, 'x')],
+    [ada, link('cy', 100000000000000002, 'x')],
+    [ada, link('cy', '1'.repeat(16), 'x')],
+    [ada, link('cy', '1'.repeat(21), 'x')],
+    [ada, link('cy', `${DISCORD_2}\n`, 'x')],
+    [ada, link('cy', DISCORD_2)],
+    [ada, link('cy', DISCORD_2, '')],
+    [ada, link('cy', DISCORD_2, 'x'.repeat(33))],
+    [ada, link('cy', DISCORD_2, 'a\nb')],
+    [ada, link('cy', DISCORD_2, 'a\u0000b')],
+    [ada, link('cy', DISCORD_2, '\ud800')],
+    // The same member or account twice.
+    [ada, link('ada', DISCORD_2, 'x')],
+    [ada, link('cy', DISCORD, 'x')],
+  ])
+    assert.equal((await send('links', { links })).status, 400, JSON.stringify(links));
+  assert.deepEqual([stored(), queries], [[], []]);
+  await save(...many.slice(0, 49), ada);
+  assert.deepEqual(stored(), [ada]);
+});
+
+test('each secret opens only its own routes, and each can be off alone', async (t) => {
+  const { env, send, queries } = setup(t);
+  const statuses = async (secret) => {
+    const seen = {};
+    for (const [route, body] of Object.entries(ROUTES))
+      seen[route] = (
+        await send(route, body, {
+          headers: { Authorization: `Bearer ${secret ?? secretFor(route)}` },
+        })
+      ).status;
+    return seen;
+  };
+  const expected = (lookups, links) => ({
+    'member-id': lookups,
+    'members-present': lookups,
+    'member-name': lookups,
+    links,
+  });
+  assert.deepEqual(await statuses(SECRET), expected(200, 401));
+  assert.deepEqual(await statuses(LINK_SECRET), expected(401, 200));
+  env.DISCORD_BOT_LINK_TOKEN = undefined;
+  assert.deepEqual(await statuses(), expected(200, 404));
+  env.DISCORD_BOT_LINK_TOKEN = LINK_SECRET;
+  env.DISCORD_BOT_LOOKUP_TOKEN = undefined;
+  queries.length = 0;
+  assert.deepEqual(await statuses(), expected(404, 200));
+  assert.ok(queries.every((sql) => sql.includes('Member_discord')));
+});
+
 test('a missing or wrong secret is refused before anything else happens', async (t) => {
   const { env, send, queries, limited } = setup(t);
   env.MEMBER_NAMES_EXPORT_TOKEN = 'synthetic-export-secret';
@@ -191,8 +337,8 @@ test('a missing or wrong secret is refused before anything else happens', async 
       '',
       'Bearer',
       'Bearer wrong',
-      SECRET,
-      `Bearer ${SECRET}x`,
+      secretFor(route),
+      `Bearer ${secretFor(route)}x`,
       `Bearer ${env.MEMBER_NAMES_EXPORT_TOKEN}`,
     ]) {
       const response = await send(route, body, { headers: { Authorization } });
@@ -229,10 +375,11 @@ test('without a configured secret the routes look like any unknown path', async 
   const seen = async (response) => [response.status, [...response.headers], await response.text()];
   for (const value of [undefined, '']) {
     env.DISCORD_BOT_LOOKUP_TOKEN = value;
+    env.DISCORD_BOT_LINK_TOKEN = value;
     const unknown = await seen(await send('nothing-here', {}));
     assert.equal(unknown[0], 404);
     for (const [route, body] of Object.entries(ROUTES))
-      for (const Authorization of [`Bearer ${SECRET}`, 'Bearer undefined', 'Bearer '])
+      for (const Authorization of [`Bearer ${secretFor(route)}`, 'Bearer undefined', 'Bearer '])
         assert.deepEqual(
           await seen(await send(route, body, { headers: { Authorization } })),
           unknown,
@@ -241,9 +388,9 @@ test('without a configured secret the routes look like any unknown path', async 
   assert.deepEqual([queries, limited], [[], []]);
 });
 
-test('only the three exact paths exist', async (t) => {
+test('only the exact paths exist', async (t) => {
   const { send } = setup(t);
-  for (const route of ['', 'member-id/', 'member-ids', 'constructor'])
+  for (const route of ['', 'member-id/', 'member-ids', 'links/', 'constructor'])
     assert.equal((await send(route, ROUTES['member-id'])).status, 404, route);
 });
 
@@ -291,7 +438,7 @@ test('wrong content types, oversized and malformed bodies never reach D1', async
 test('the limiter counts each route apart, and refusing, failing or missing stops the lookup', async (t) => {
   const { env, send, queries, limited } = setup(t);
   for (const [route, body] of Object.entries(ROUTES)) await send(route, body);
-  assert.equal(new Set(limited).size, 3);
+  assert.equal(new Set(limited).size, 4);
   queries.length = 0;
   const failing = async () => {
     throw new Error('limiter down');
@@ -312,10 +459,10 @@ test('the limiter counts each route apart, and refusing, failing or missing stop
   assert.deepEqual(queries, []);
 });
 
-test('the shipped configuration has the limiter and does not hold the secret', () => {
+test('the shipped configuration has the limiter and does not hold the secrets', () => {
   const config = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
   assert.match(config, /"name": "DISCORD_BOT_LIMITER"/);
-  assert.doesNotMatch(config, /"DISCORD_BOT_LOOKUP_TOKEN"/);
+  assert.doesNotMatch(config, /"DISCORD_BOT_(LOOKUP|LINK)_TOKEN"/);
   const ids = [...config.matchAll(/"namespace_id": "(\d+)"/g)].map((match) => match[1]);
   assert.equal(new Set(ids).size, ids.length);
 });
@@ -331,6 +478,7 @@ test('a database failure is a fixed 503, never "not a member" or "nobody left"',
   env.DB.batch = async (statements) =>
     (await batch(statements)).map((result) => ({ ...result, success: false }));
   await failed('members-present');
+  await failed('links');
   env.DB.prepare = () => {
     throw new Error('private database error for ada@uw.edu');
   };
@@ -347,6 +495,7 @@ test('replies hold exactly the documented fields, are not cached, and nothing is
     'member-id': { memberId: 'ada' },
     'members-present': { memberIds: ['ada'], totalMembers: 4 },
     'member-name': { name: 'Ada Early' },
+    links: { ok: true },
   };
   for (const [route, body] of Object.entries(ROUTES)) {
     const response = await send(route, body, { headers: { Origin: 'https://membership.example' } });
@@ -356,6 +505,8 @@ test('replies hold exactly the documented fields, are not cached, and nothing is
   }
   await send('member-id', { email: 'nobody@uw.edu' });
   await send('member-id', '{"email": "ada@uw.edu"');
+  await send('links', { links: [link('gone', DISCORD, 'private.name')] });
+  await send('links', { links: [link('ada', 'private', 'private.name')] });
   await send('member-id', ROUTES['member-id'], { headers: { Authorization: 'Bearer wrong' } });
   assert.deepEqual(logs, []);
 });
