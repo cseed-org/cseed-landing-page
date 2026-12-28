@@ -16,6 +16,7 @@ const ROUTES = {
   'members-present': { memberIds: ['ada'] },
   'member-name': { memberId: 'ada' },
   links: { links: [link('ada', DISCORD, 'ada.e')] },
+  'account-members': { discordIds: [DISCORD] },
 };
 
 // Synthetic members, the secret and the limiter in place. `logs` holds everything logged.
@@ -55,6 +56,7 @@ function setup(t) {
     args,
     bind: (...values) => statement(sql, values),
     first: async () => db.prepare(sql).get(...args) ?? null,
+    all: async () => (await env.DB.batch([statement(sql, args)]))[0],
   });
   const env = {
     ALLOWED_ORIGINS: 'https://membership.example',
@@ -300,6 +302,84 @@ test('links takes 1 to 50 well-formed entries, all or nothing', async (t) => {
   assert.deepEqual(stored(), [ada]);
 });
 
+test('account-members returns the member of each asked account, and no others', async (t) => {
+  const { ask, save } = setup(t);
+  const long = '99999999999999999999';
+  await save(link('ada', DISCORD, 'ada'), link('cy', long, 'cy'), link('blocked', DISCORD_2, 'z'));
+  const { links } = await ask('account-members', {
+    discordIds: [long, '100000000000000009', DISCORD],
+  });
+  assert.deepEqual(
+    links.sort((a, b) => a.discordId.localeCompare(b.discordId)),
+    [
+      { discordId: DISCORD, memberId: 'ada' },
+      { discordId: long, memberId: 'cy' },
+    ],
+  );
+  assert.deepEqual(await ask('account-members', { discordIds: ['100000000000000009'] }), {
+    links: [],
+  });
+});
+
+test('account-members leaves out a member with two accounts, even when asked about one', async (t) => {
+  const { db, ask, save } = setup(t);
+  const third = '100000000000000003';
+  await save(link('ada', DISCORD, 'ada'), link('copy', DISCORD_2, 'ada2'), link('cy', third, 'cy'));
+  // What a merge in the officer dashboard does to this table.
+  db.exec("UPDATE Member_discord SET person_id = 'ada' WHERE person_id = 'copy'");
+  const cy = { links: [{ discordId: third, memberId: 'cy' }] };
+  assert.deepEqual(await ask('account-members', { discordIds: [DISCORD, DISCORD_2, third] }), cy);
+  assert.deepEqual(await ask('account-members', { discordIds: [DISCORD, third] }), cy);
+});
+
+test('account-members gives a duplicate row its own ID, as member-id does', async (t) => {
+  const { ask, save } = setup(t);
+  await save(link('ada', DISCORD, 'ada'), link('copy', DISCORD_2, 'copy'));
+  const { memberId } = await ask('member-id', { email: 'later@cs.washington.edu' });
+  assert.deepEqual(await ask('account-members', { discordIds: [DISCORD_2] }), {
+    links: [{ discordId: DISCORD_2, memberId }],
+  });
+});
+
+test('account-members takes 1 to 100 distinct, well-formed IDs, and 100 fit the body limit', async (t) => {
+  const { db, ask, send, queries } = setup(t);
+  const ids = Array.from({ length: 101 }, (_, i) => String(10n ** 19n + BigInt(i)));
+  const person = db.prepare(
+    `INSERT INTO People (person_id, first_name, last_name, major, demographics, join_date)
+     VALUES (?, 'Test', 'Member', 'Major', 'Answer', '2026-09-05')`,
+  );
+  const account = db.prepare('INSERT INTO Member_discord VALUES (?, ?, ?)');
+  for (const id of ids) {
+    person.run(`member-${id}`);
+    account.run(id, `member-${id}`, 'x');
+  }
+  const { links } = await ask('account-members', { discordIds: ids.slice(0, 100) });
+  assert.deepEqual(links.map((link) => link.discordId).sort(), ids.slice(0, 100));
+  queries.length = 0;
+  for (const discordIds of [
+    undefined,
+    [],
+    ids,
+    DISCORD,
+    { 0: DISCORD },
+    [DISCORD, DISCORD],
+    [DISCORD, null],
+    [DISCORD, 100000000000000002],
+    [DISCORD, [DISCORD_2]],
+    [DISCORD, '1'.repeat(16)],
+    [DISCORD, '1'.repeat(21)],
+    [DISCORD, `${DISCORD_2}\n`],
+    [DISCORD, ` ${DISCORD_2}`],
+    [DISCORD, '１'.repeat(18)],
+  ])
+    assert.equal(
+      (await send('account-members', { discordIds })).status,
+      400,
+      JSON.stringify(discordIds),
+    );
+  assert.deepEqual(queries, []);
+});
+
 test('each secret opens only its own routes, and each can be off alone', async (t) => {
   const { env, send, queries } = setup(t);
   const statuses = async (secret) => {
@@ -317,6 +397,7 @@ test('each secret opens only its own routes, and each can be off alone', async (
     'members-present': lookups,
     'member-name': lookups,
     links,
+    'account-members': lookups,
   });
   assert.deepEqual(await statuses(SECRET), expected(200, 401));
   assert.deepEqual(await statuses(LINK_SECRET), expected(401, 200));
@@ -438,7 +519,7 @@ test('wrong content types, oversized and malformed bodies never reach D1', async
 test('the limiter counts each route apart, and refusing, failing or missing stops the lookup', async (t) => {
   const { env, send, queries, limited } = setup(t);
   for (const [route, body] of Object.entries(ROUTES)) await send(route, body);
-  assert.equal(new Set(limited).size, 4);
+  assert.equal(new Set(limited).size, 5);
   queries.length = 0;
   const failing = async () => {
     throw new Error('limiter down');
@@ -479,6 +560,7 @@ test('a database failure is a fixed 503, never "not a member" or "nobody left"',
     (await batch(statements)).map((result) => ({ ...result, success: false }));
   await failed('members-present');
   await failed('links');
+  await failed('account-members');
   env.DB.prepare = () => {
     throw new Error('private database error for ada@uw.edu');
   };
@@ -496,6 +578,7 @@ test('replies hold exactly the documented fields, are not cached, and nothing is
     'members-present': { memberIds: ['ada'], totalMembers: 4 },
     'member-name': { name: 'Ada Early' },
     links: { ok: true },
+    'account-members': { links: [{ discordId: DISCORD, memberId: 'ada' }] },
   };
   for (const [route, body] of Object.entries(ROUTES)) {
     const response = await send(route, body, { headers: { Origin: 'https://membership.example' } });
@@ -507,6 +590,7 @@ test('replies hold exactly the documented fields, are not cached, and nothing is
   await send('member-id', '{"email": "ada@uw.edu"');
   await send('links', { links: [link('gone', DISCORD, 'private.name')] });
   await send('links', { links: [link('ada', 'private', 'private.name')] });
+  await send('account-members', { discordIds: ['private'] });
   await send('member-id', ROUTES['member-id'], { headers: { Authorization: 'Bearer wrong' } });
   assert.deepEqual(logs, []);
 });

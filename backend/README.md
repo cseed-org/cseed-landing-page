@@ -392,9 +392,10 @@ Notion groups edits made within about a minute into one event.
 ## Discord bot
 
 The public Discord server's bot ([public-server-bot](https://github.com/cseed-org/public-server-bot))
-checks membership through three lookup routes under `/internal/discord-bot/`. A fourth, with its own
+checks membership through four lookup routes under `/internal/discord-bot/`. A fifth, with its own
 secret, [stores Discord accounts](#discord-accounts). The bot has no access to D1. The lookups
-tell it only which member an address belongs to, which members still exist, and a display name.
+tell it only which member an address belongs to, which members still exist, a display name, and which
+member a Discord account it asks about was stored for.
 They never return addresses, majors, demographics or anything else. See
 [the API](#post-internaldiscord-bot).
 
@@ -407,8 +408,8 @@ They never return addresses, majors, demographics or anything else. See
 
   The old value stops working at once. Until the bot has the new one it gets 401s and nobody can verify.
 
-- **If it leaks**, rotate it. Someone holding it could test whether guessed school addresses belong to
-  members, at the rate limit, and see the names of those who do. They could not list or change anything.
+- **If it leaks**, rotate it. Someone holding it could look up members' names by school address, one at a
+  time, or by Discord account, also in lists, at the rate limit. They could not change anything.
 - **Turn off**: `npx wrangler secret delete DISCORD_BOT_LOOKUP_TOKEN`. The routes return 404 at once.
 - **Remove for good**: delete both secrets, then `src/discord-bot.js`, its two lines in `src/index.js`, its
   test file (also named in `.github/workflows/frontend-check.yml`), and `DISCORD_BOT_LIMITER` in
@@ -440,6 +441,8 @@ read and write. Give the bot the same value:
 npx wrangler secret put DISCORD_BOT_LINK_TOKEN
 ```
 
+- **Reading back**: with the lookup secret, `account-members` returns the stored member of the accounts
+  the bot asks about. The bot has no backup and uses this after losing its database.
 - **The bot never takes an account off.** It stays when the person leaves Discord or the bot deletes its
   own data. It goes when officers remove the member in the dashboard, or by hand, as below.
 - **A new account replaces the member's old one**, in the same transaction. An account the member
@@ -485,23 +488,24 @@ Called by the Discord bot only. `Authorization: Bearer <DISCORD_BOT_LOOKUP_TOKEN
 Worker does not proxy these routes. JSON only, ≤8 KiB; addresses go in the body so they never appear
 in a URL.
 
-| Route             | Body                                                                               | Reply                                                                                                                                                                                                                                                                      |
-| ----------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `member-id`       | `{ "email": "..." }`                                                               | `{ "memberId": "..." }`, the member who owns the address (case and `+tag` ignored). `null` when nobody does, or when sign-up would refuse the address. Email the code to the address in lowercase without its `+tag`, never to the text as typed                           |
-| `members-present` | `{ "memberIds": ["...", ...] }`                                                    | `{ "memberIds": [...], "totalMembers": 123 }`: the IDs still in `People`, in any order, and the number of rows in `People`. Both include duplicate rows. At most 100 IDs; an empty list is fine. An unexpectedly low total means a fault, not that people left             |
-| `member-name`     | `{ "memberId": "..." }`                                                            | `{ "name": "..." }`, as on the member wall. `null` for an unknown ID, a duplicate row or a [blocked name](#blocked-names)                                                                                                                                                  |
-| `links`           | `{ "links": [{ "memberId": "...", "discordId": "...", "username": "..." }, ...] }` | `{ "ok": true }`, also when members are unknown (they are skipped). 1 to 50 entries, each member and account once. `discordId` is a string of 17 to 20 digits; `username` has 1 to 32 characters, none of them control characters. One bad entry refuses the whole request |
+| Route             | Body                                                                               | Reply                                                                                                                                                                                                                                                                                                                  |
+| ----------------- | ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `member-id`       | `{ "email": "..." }`                                                               | `{ "memberId": "..." }`, the member who owns the address (case and `+tag` ignored). `null` when nobody does, or when sign-up would refuse the address. Email the code to the address in lowercase without its `+tag`, never to the text as typed                                                                       |
+| `members-present` | `{ "memberIds": ["...", ...] }`                                                    | `{ "memberIds": [...], "totalMembers": 123 }`: the IDs still in `People`, in any order, and the number of rows in `People`. Both include duplicate rows. At most 100 IDs; an empty list is fine. An unexpectedly low total means a fault, not that people left                                                         |
+| `member-name`     | `{ "memberId": "..." }`                                                            | `{ "name": "..." }`, as on the member wall. `null` for an unknown ID, a duplicate row or a [blocked name](#blocked-names)                                                                                                                                                                                              |
+| `links`           | `{ "links": [{ "memberId": "...", "discordId": "...", "username": "..." }, ...] }` | `{ "ok": true }`, also when members are unknown (they are skipped). 1 to 50 entries, each member and account once. `discordId` is a string of 17 to 20 digits; `username` has 1 to 32 characters, none of them control characters. One bad entry refuses the whole request                                             |
+| `account-members` | `{ "discordIds": ["...", ...] }`                                                   | `{ "links": [{ "discordId": "...", "memberId": "..." }, ...] }`, in any order, only for accounts that were asked about and are stored. Left out: accounts of a member who has more than one. A duplicate row is returned under its own ID, as in `member-id`. 1 to 100 different IDs, each a string of 17 to 20 digits |
 
-| Status | When                                                                                                   |
-| ------ | ------------------------------------------------------------------------------------------------------ |
-| 400    | Bad JSON, a missing or wrongly typed field, over 100 IDs, an ID over 64 characters, or invalid `links` |
-| 401    | Missing or wrong secret                                                                                |
-| 404    | The route's secret not set, or unknown route                                                           |
-| 405    | Not POST                                                                                               |
-| 413    | Body over 8 KiB                                                                                        |
-| 415    | Not `application/json`                                                                                 |
-| 429    | Over 30 requests a minute to one route (`Retry-After: 60`)                                             |
-| 503    | D1 or the rate limiter failed or is missing                                                            |
+| Status | When                                                                                                                   |
+| ------ | ---------------------------------------------------------------------------------------------------------------------- |
+| 400    | Bad JSON, a missing or wrongly typed field, over 100 IDs, an ID over 64 characters, or invalid `links` or `discordIds` |
+| 401    | Missing or wrong secret                                                                                                |
+| 404    | The route's secret not set, or unknown route                                                                           |
+| 405    | Not POST                                                                                                               |
+| 413    | Body over 8 KiB                                                                                                        |
+| 415    | Not `application/json`                                                                                                 |
+| 429    | Over 30 requests a minute to one route (`Retry-After: 60`)                                                             |
+| 503    | D1 or the rate limiter failed or is missing                                                                            |
 
 ### `POST /internal/notion-webhook`
 
@@ -622,7 +626,7 @@ Docs: [D1 migrations](https://developers.cloudflare.com/d1/reference/migrations/
 - Only schema + code in Git. Workflows never export/download/commit records
 - Worker never logs bodies, IPs, or DB errors
 - Export exposes display names only; token grants nothing else
-- The Discord bot's lookup token grants only its three lookups, and its link token only writes Discord accounts; see [Discord bot](#discord-bot)
+- The Discord bot's lookup token grants only its four lookups, and its link token only writes Discord accounts; see [Discord bot](#discord-bot)
 - `CLOUDFLARE_API_TOKEN` has D1 admin rights → secrets for trusted maintainers only
 - Ignored: DB files, Wrangler state, local secrets, `backend/exports/`
 
