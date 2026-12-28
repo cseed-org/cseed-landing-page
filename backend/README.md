@@ -32,7 +32,8 @@ backend/
 │   ├── bearer.js          Constant-time check of an `Authorization: Bearer` secret
 │   └── request-body.js    Reads a request body up to a size limit
 ├── migrations/            D1 schema (0001 membership, 0002 member wall, 0003 one member per address,
-│                          0004 webhook setup, 0005 pending sign-ups)
+│                          0004 webhook setup, 0005 pending sign-ups, 0006 sprout clicks,
+│                          0007 Discord accounts)
 ├── test/                  node:test, synthetic data, in-memory SQLite
 └── wrangler.jsonc         API Worker config, D1 binding, rate limits, cron
 ```
@@ -431,14 +432,16 @@ Neither can find a single mistyped address on an old sign-up. Someone affected b
 ### Discord accounts
 
 The bot sends the Discord ID and username of each verified member to `links`, which keeps them in
-`Member_discord` for the officer dashboard. The route is off until its secret is set:
+`Member_discord` for the officer dashboard. The route is off until its secret is set. Use a new random
+value (`openssl rand -base64 32`), never the lookup secret's: with the same value, either one could both
+read and write. Give the bot the same value:
 
 ```bash
 npx wrangler secret put DISCORD_BOT_LINK_TOKEN
 ```
 
-- **Nothing here unlinks.** An account stays when the person leaves Discord or the bot deletes its own
-  data. It goes when officers remove the member in the dashboard.
+- **The bot never takes an account off.** It stays when the person leaves Discord or the bot deletes its
+  own data. It goes when officers remove the member in the dashboard, or by hand, as below.
 - **A new account replaces the member's old one**, in the same transaction. An account the member
   already has replaces nothing.
 - **Merged members** can have two accounts, because the dashboard moves the other record's account to
@@ -447,10 +450,31 @@ npx wrangler secret put DISCORD_BOT_LINK_TOKEN
   undo a merge once a row it moved has been changed or deleted. Verifying again with one of the two
   accounts keeps both.
 - **If the secret leaks**, rotate it. Someone holding it could put wrong accounts on members whose
-  member ID they know, replacing the right ones. They could not read anything or learn who is a member.
+  member ID they know, replacing the right ones. With one such member ID they could also take an account
+  away from any other member, by sending its Discord ID, which is not secret. They could not read
+  anything or learn who is a member.
   The lookup secret doesn't open this route, and this one doesn't open the lookups.
 - **Turn off**: `npx wrangler secret delete DISCORD_BOT_LINK_TOKEN`. Writing stops at once and the
   lookups go on. To remove the data too, run `DELETE FROM Member_discord` and leave the empty table.
+
+**To take off only the Discord account** when someone asks, and keep the membership:
+
+1. An officer runs `/roles-forget` for them in Discord. Otherwise the bot sends the account again
+   within 6 hours.
+2. Then delete the one row, from `backend/`:
+
+   ```bash
+   npx wrangler d1 execute DB --remote --command "DELETE FROM Member_discord WHERE discord_id = '<Discord ID>' RETURNING person_id"
+   ```
+
+   It shows the member ID the account belonged to. No result means that nothing was deleted: check the
+   ID. The dashboard follows at its next daily copy, or when an officer syncs.
+
+3. The person must not verify again, or the account comes back.
+
+If the account came to this member through a merge in the last 30 days, the dashboard then refuses to undo
+that merge. Undo it first if it was wrong. Deleting the account the member already had before the merge
+doesn't stop the undo.
 
 ## API
 

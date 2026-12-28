@@ -217,6 +217,20 @@ test('links updates a changed username and an account that moved to another memb
   assert.deepEqual(stored(), swapped);
   await save(link('blocked', DISCORD, 'new'));
   assert.deepEqual(stored(), [link('blocked', DISCORD, 'new'), swapped[1]]);
+  // Taking over another member's account replaces one's own.
+  const taken = link('blocked', DISCORD_2, 'cy');
+  await save(taken);
+  assert.deepEqual(stored(), [taken]);
+});
+
+test('a member with an account cannot be deleted without it', async (t) => {
+  const { db, save } = setup(t);
+  await save(link('blocked', DISCORD, 'z'));
+  // The officer dashboard finds the row to delete through this foreign key.
+  const remove = () => db.exec("DELETE FROM People WHERE person_id = 'blocked'");
+  assert.throws(remove, /FOREIGN KEY/);
+  db.exec('DELETE FROM Member_discord');
+  remove();
 });
 
 test("a member's new account replaces the old one", async (t) => {
