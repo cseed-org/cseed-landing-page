@@ -4,8 +4,9 @@ import { wallName } from './member-wall.js';
 import { readBody } from './request-body.js';
 
 /* What the public Discord bot may ask about members, and nothing more: which member an address
-   belongs to, which members still exist, and one member's display name. With a second secret it may
-   also store which Discord account a member has. See "Discord bot" in backend/README.md. */
+   belongs to, which members still exist, one member's display name, and which member a Discord
+   account was stored for. With a second secret it may store those accounts. See "Discord bot" in
+   backend/README.md. */
 
 const MAX_BYTES = 8 * 1024;
 const MAX_IDS = 100;
@@ -21,10 +22,11 @@ const isSchoolAddress = (email) =>
 
 const isId = (value) => typeof value === 'string' && value.length > 0 && value.length <= 64;
 
+const isDiscordId = (value) => typeof value === 'string' && /^[0-9]{17,20}$/.test(value);
+
 const isLink = (link) =>
   isId(link?.memberId) &&
-  typeof link.discordId === 'string' &&
-  /^[0-9]{17,20}$/.test(link.discordId) &&
+  isDiscordId(link.discordId) &&
   typeof link.username === 'string' &&
   // No control characters or broken Unicode.
   /^[^\p{Cc}\p{Cs}]{1,32}$/u.test(link.username);
@@ -117,6 +119,32 @@ const ROUTES = new Map([
     },
   ],
   [LINKS_PATH, saveLinks],
+  [
+    '/internal/discord-bot/account-members',
+    async (body, env) => {
+      const ids = body?.discordIds;
+      if (!Array.isArray(ids) || !ids.length || ids.length > MAX_IDS || !ids.every(isDiscordId))
+        return null;
+      if (new Set(ids).size !== ids.length) return null;
+      // The bot allows one account per member, so it can't use either account of a merged member.
+      // A duplicate row keeps its own ID, for the reason in member-id.
+      const { success, results } = await env.DB.prepare(
+        `SELECT discord_id, person_id FROM Member_discord AS asked
+         WHERE discord_id IN (SELECT value FROM json_each(?))
+           AND NOT EXISTS (
+             SELECT 1 FROM Member_discord AS other
+             WHERE other.person_id = asked.person_id AND other.discord_id != asked.discord_id
+           )`,
+      )
+        .bind(JSON.stringify(ids))
+        .all();
+      // Never let a failed read look like accounts without a member.
+      if (!success) throw new Error('Lookup failed');
+      return {
+        links: results.map((row) => ({ discordId: row.discord_id, memberId: row.person_id })),
+      };
+    },
+  ],
 ]);
 
 // Writing has its own secret, so a leaked lookup secret can't write.
