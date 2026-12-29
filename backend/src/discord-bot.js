@@ -8,7 +8,12 @@ import { readBody } from './request-body.js';
    account was stored for. With a second secret it may store those accounts. See "Discord bot" in
    backend/README.md. */
 
-const MAX_BYTES = 8 * 1024;
+// Member IDs from before the current sign-up are 71 characters; newer ones are 36. Every ID that
+// member-id returns must be accepted back.
+const MAX_ID_LENGTH = 128;
+// Fits the largest requests: 50 links with such IDs and 32 four-byte characters per username come
+// to 16,061 bytes (100 IDs in members-present: 13,115).
+const MAX_BYTES = 16 * 1024;
 const MAX_IDS = 100;
 const MAX_LINKS = 50;
 const LINKS_PATH = '/internal/discord-bot/links';
@@ -20,7 +25,8 @@ const isSchoolAddress = (email) =>
   /^[!-~]+$/.test(email) &&
   Object.values(SCHOOL_DOMAINS).some((domain) => isAddressAt(email.toLowerCase(), domain));
 
-const isId = (value) => typeof value === 'string' && value.length > 0 && value.length <= 64;
+const isId = (value) =>
+  typeof value === 'string' && value.length > 0 && value.length <= MAX_ID_LENGTH;
 
 const isDiscordId = (value) => typeof value === 'string' && /^[0-9]{17,20}$/.test(value);
 

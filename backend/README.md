@@ -485,7 +485,7 @@ doesn't stop the undo.
 
 Called by the Discord bot only. `Authorization: Bearer <DISCORD_BOT_LOOKUP_TOKEN>`, or
 `<DISCORD_BOT_LINK_TOKEN>` for `links`, compared in constant time. No CORS, and the site
-Worker does not proxy these routes. JSON only, ≤8 KiB; addresses go in the body so they never appear
+Worker does not proxy these routes. JSON only, ≤16 KiB; addresses go in the body so they never appear
 in a URL.
 
 | Route             | Body                                                                               | Reply                                                                                                                                                                                                                                                                                                                  |
@@ -496,16 +496,16 @@ in a URL.
 | `links`           | `{ "links": [{ "memberId": "...", "discordId": "...", "username": "..." }, ...] }` | `{ "ok": true }`, also when members are unknown (they are skipped). 1 to 50 entries, each member and account once. `discordId` is a string of 17 to 20 digits; `username` has 1 to 32 characters, none of them control characters. One bad entry refuses the whole request                                             |
 | `account-members` | `{ "discordIds": ["...", ...] }`                                                   | `{ "links": [{ "discordId": "...", "memberId": "..." }, ...] }`, in any order, only for accounts that were asked about and are stored. Left out: accounts of a member who has more than one. A duplicate row is returned under its own ID, as in `member-id`. 1 to 100 different IDs, each a string of 17 to 20 digits |
 
-| Status | When                                                                                                                   |
-| ------ | ---------------------------------------------------------------------------------------------------------------------- |
-| 400    | Bad JSON, a missing or wrongly typed field, over 100 IDs, an ID over 64 characters, or invalid `links` or `discordIds` |
-| 401    | Missing or wrong secret                                                                                                |
-| 404    | The route's secret not set, or unknown route                                                                           |
-| 405    | Not POST                                                                                                               |
-| 413    | Body over 8 KiB                                                                                                        |
-| 415    | Not `application/json`                                                                                                 |
-| 429    | Over 30 requests a minute to one route (`Retry-After: 60`)                                                             |
-| 503    | D1 or the rate limiter failed or is missing                                                                            |
+| Status | When                                                                                                                    |
+| ------ | ----------------------------------------------------------------------------------------------------------------------- |
+| 400    | Bad JSON, a missing or wrongly typed field, over 100 IDs, an ID over 128 characters, or invalid `links` or `discordIds` |
+| 401    | Missing or wrong secret                                                                                                 |
+| 404    | The route's secret not set, or unknown route                                                                            |
+| 405    | Not POST                                                                                                                |
+| 413    | Body over 16 KiB                                                                                                        |
+| 415    | Not `application/json`                                                                                                  |
+| 429    | Over 30 requests a minute to one route (`Retry-After: 60`)                                                              |
+| 503    | D1 or the rate limiter failed or is missing                                                                             |
 
 ### `POST /internal/notion-webhook`
 
