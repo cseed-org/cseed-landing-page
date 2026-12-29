@@ -183,11 +183,73 @@ test('members-present returns the IDs that still exist and the total they are pa
 
 test('members-present takes 100 full-length IDs and no more', async (t) => {
   const { ask, send, queries } = setup(t);
-  const ids = Array.from({ length: 100 }, (_, i) => String(i).padStart(64, '0'));
+  const ids = Array.from({ length: 100 }, (_, i) => String(i).padStart(128, '0'));
   assert.deepEqual((await ask('members-present', { memberIds: ids })).memberIds, []);
   queries.length = 0;
   assert.equal((await send('members-present', { memberIds: [...ids, 'ada'] })).status, 400);
   assert.deepEqual(queries, []);
+});
+
+// The length of the IDs that members from before the current sign-up have.
+const LONG_ID = `legacy-${'0'.repeat(64)}`;
+
+function addLongIdMember(db) {
+  db.prepare(
+    `INSERT INTO People (person_id, first_name, last_name, major, demographics, join_date)
+     VALUES (?, 'Lee', 'Legacy', 'Major', 'Answer', '2025-09-01')`,
+  ).run(LONG_ID);
+  db.prepare('INSERT INTO Member_identities (email, person_id) VALUES (?, ?)').run(
+    'lee@uw.edu',
+    LONG_ID,
+  );
+}
+
+test('members-present takes a long ID, also mixed with others', async (t) => {
+  const { db, ask } = setup(t);
+  addLongIdMember(db);
+  assert.deepEqual(await ask('members-present', { memberIds: [LONG_ID] }), {
+    memberIds: [LONG_ID],
+    totalMembers: 5,
+  });
+  const mixed = await ask('members-present', { memberIds: ['ada', LONG_ID, 'cy'] });
+  assert.deepEqual(mixed.memberIds.sort(), ['ada', 'cy', LONG_ID]);
+});
+
+test('member-name takes a long ID', async (t) => {
+  const { db, ask } = setup(t);
+  addLongIdMember(db);
+  assert.deepEqual(await ask('member-name', { memberId: LONG_ID }), { name: 'Lee Legacy' });
+});
+
+test('links takes a long ID, also mixed with others', async (t) => {
+  const { db, save, stored } = setup(t);
+  addLongIdMember(db);
+  const lee = link(LONG_ID, DISCORD, 'lee');
+  await save(lee);
+  assert.deepEqual(stored(), [lee]);
+  const ada = link('ada', DISCORD_2, 'ada');
+  await save(lee, ada);
+  assert.deepEqual(stored(), [lee, ada]);
+});
+
+test('the ID member-id returns for a long-ID member works in member-name', async (t) => {
+  const { db, ask } = setup(t);
+  addLongIdMember(db);
+  const { memberId } = await ask('member-id', { email: 'lee@uw.edu' });
+  assert.equal(memberId.length, 71);
+  assert.deepEqual(await ask('member-name', { memberId }), { name: 'Lee Legacy' });
+});
+
+test('the largest members-present and links requests fit the body limit', async (t) => {
+  const { ask, save } = setup(t);
+  const ids = Array.from({ length: 100 }, (_, i) => String(i).padStart(128, '0'));
+  assert.deepEqual((await ask('members-present', { memberIds: ids })).memberIds, []);
+  // 20-digit accounts and usernames of 32 characters that are 4 bytes each.
+  await save(
+    ...ids
+      .slice(0, 50)
+      .map((id, i) => link(id, String(10n ** 19n + BigInt(i)), '\u{1F331}'.repeat(32))),
+  );
 });
 
 test('member-name follows the member wall', async (t) => {
@@ -281,7 +343,7 @@ test('links takes 1 to 50 well-formed entries, all or nothing', async (t) => {
     { 0: ada },
     [ada, null],
     [ada, link('', DISCORD_2, 'x')],
-    [ada, link('x'.repeat(65), DISCORD_2, 'x')],
+    [ada, link('x'.repeat(129), DISCORD_2, 'x')],
     [ada, link('cy', 100000000000000002, 'x')],
     [ada, link('cy', '1'.repeat(16), 'x')],
     [ada, link('cy', '1'.repeat(21), 'x')],
@@ -496,7 +558,7 @@ test('wrong content types, oversized and malformed bodies never reach D1', async
     for (const type of ['text/plain', 'application/x-www-form-urlencoded', ''])
       assert.equal((await send(route, body, { headers: { 'Content-Type': type } })).status, 415);
     // Streamed, so no Content-Length gives the size away.
-    const large = new Blob([JSON.stringify({ ...body, pad: 'x'.repeat(8192) })]).stream();
+    const large = new Blob([JSON.stringify({ ...body, pad: 'x'.repeat(16 * 1024) })]).stream();
     assert.equal((await send(route, '', { body: large, duplex: 'half' })).status, 413);
     for (const bad of ['', '{', 'null', '[]', '"ada"', '{}', new Uint8Array([0x22, 0xff, 0x22])])
       assert.equal((await send(route, '', { body: bad })).status, 400, `${route} ${bad}`);
@@ -507,10 +569,10 @@ test('wrong content types, oversized and malformed bodies never reach D1', async
     ['members-present', { memberIds: 'ada' }],
     ['members-present', { memberIds: ['ada', 1] }],
     ['members-present', { memberIds: [''] }],
-    ['members-present', { memberIds: ['x'.repeat(65)] }],
+    ['members-present', { memberIds: ['x'.repeat(129)] }],
     ['member-name', { memberId: 1 }],
     ['member-name', { memberId: '' }],
-    ['member-name', { memberId: 'x'.repeat(65) }],
+    ['member-name', { memberId: 'x'.repeat(129) }],
   ])
     assert.equal((await send(route, body)).status, 400, JSON.stringify(body));
   assert.deepEqual(queries, []);
