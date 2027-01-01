@@ -37,7 +37,7 @@ The source behind [cseed.co](https://cseed.co), with reusable page layouts, shar
 | `/mit-license/`     | The MIT license for the template code                        |
 | `/content-notice/`  | Content and brand rights (all rights reserved)               |
 
-The last three pages render their repository files at build time: `src/data/code-of-conduct.md`, [`LICENSE`](LICENSE), and [`CONTENT-NOTICE.md`](CONTENT-NOTICE.md). Edit the file and the page follows on the next build. Plain-text copies of the two license files are also served at `/license.txt` and `/content-notice.txt`.
+The last three pages render their repository files at build time: `src/data/code-of-conduct.md`, [`LICENSE`](LICENSE), and [`CONTENT-NOTICE.md`](CONTENT-NOTICE.md). Edit the file and the page follows on the next build. Plain-text copies of the two license files are also served at `/license.txt` and `/content-notice.txt`, and the text of every page at `/llms-full.txt`.
 
 ## Get started
 

@@ -13,6 +13,6 @@ export const GET: APIRoute = async () =>
       )
       .join(
         '\n',
-      )}\n\n## Details\n\nConsult the linked pages for current program details and membership requirements. Event locations and application schedules may change.\n`,
+      )}\n\n## Details\n\nConsult the linked pages for current program details and membership requirements. Event locations and application schedules may change.\n\n## Optional\n\n- [Full text](${SITE_URL}/llms-full.txt): every page above as plain text in one file.\n`,
     { headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
   );

@@ -1,6 +1,17 @@
 import assert from 'node:assert/strict';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
+// Width and height from a baseline or progressive JPEG's start-of-frame marker.
+function jpegSize(bytes) {
+  for (let i = 2; i + 9 < bytes.length;) {
+    const marker = bytes[i + 1];
+    if (marker >= 0xc0 && marker <= 0xcf && ![0xc4, 0xc8, 0xcc].includes(marker)) {
+      return [bytes.readUInt16BE(i + 7), bytes.readUInt16BE(i + 5)];
+    }
+    i += 2 + bytes.readUInt16BE(i + 2);
+  }
+  return null;
+}
 const origin = process.argv[2] ?? 'http://localhost:4321';
 const pageRoutes = readdirSync(new URL('../src/pages/', import.meta.url))
   // 404.astro is the not-found page: not a public, indexable route.
@@ -37,6 +48,13 @@ assert.equal(new Set(sitemapUrls).size, sitemapUrls.length, 'sitemap addresses a
 const guideResponse = await fetch(`${origin}/llms.txt`);
 assert.equal(guideResponse.status, 200);
 const guide = await guideResponse.text();
+assert.ok(guide.includes('https://cseed.co/llms-full.txt'), 'guide links the full text');
+const fullResponse = await fetch(`${origin}/llms-full.txt`);
+assert.equal(fullResponse.status, 200);
+assert.match(fullResponse.headers.get('content-type') ?? '', /^text\/plain\b/i);
+const fullText = await fullResponse.text();
+assert.ok(!/<[a-z][^>]*>/i.test(fullText), 'llms-full.txt is text, not markup');
+const cards = new Set();
 
 for (const route of routes) {
   const response = await fetch(`${origin}${route}?utm_source=seo-check`);
@@ -83,13 +101,31 @@ for (const route of routes) {
   );
   assert.ok(head.includes('name="twitter:card" content="summary_large_image"'));
   assert.ok(head.includes(`property="og:url" content="https://cseed.co${route}"`));
-  const image = head.match(/property="og:image" content="([^"]+)"/)?.[1];
-  assert.ok(image?.startsWith('https://cseed.co/'));
-  const imagePath = new URL(image).pathname;
-  // Journal images exist only in the build.
-  if (imagePath.startsWith('/images/journal/'))
-    assert.equal((await fetchPage(`${origin}${imagePath}`)).status, 200, `${route}: og:image`);
-  else assert.ok(existsSync(new URL(`../public${imagePath}`, import.meta.url)));
+  // Link previews: a 1200x630 JPEG that X, LinkedIn, Facebook, iMessage, Slack, Discord,
+  // and WhatsApp all render, with the same title, text, and image for every platform.
+  const meta = (attr, name) => head.match(new RegExp(`${attr}="${name}" content="([^"]*)"`))?.[1];
+  const image = meta('property', 'og:image');
+  assert.match(image ?? '', /^https:\/\/cseed\.co\/images\/social\/[\w-]+\.jpg$/, `${route}: card`);
+  assert.ok(!cards.has(image), `${route}: its own card`);
+  cards.add(image);
+  assert.equal(meta('property', 'og:image:secure_url'), image);
+  assert.equal(meta('property', 'og:image:type'), 'image/jpeg');
+  assert.equal(meta('property', 'og:image:width'), '1200');
+  assert.equal(meta('property', 'og:image:height'), '630');
+  assert.ok(meta('property', 'og:image:alt'), `${route}: card alt text`);
+  assert.equal(meta('name', 'twitter:image'), image, `${route}: X card image`);
+  assert.equal(meta('name', 'twitter:image:alt'), meta('property', 'og:image:alt'));
+  assert.equal(meta('property', 'og:title'), title);
+  assert.equal(meta('name', 'twitter:title'), title);
+  assert.equal(meta('property', 'og:description'), description);
+  assert.equal(meta('name', 'twitter:description'), description);
+  const cardResponse = await fetchPage(`${origin}${new URL(image).pathname}`);
+  assert.equal(cardResponse.status, 200, `${route}: card served`);
+  assert.equal(cardResponse.headers.get('content-type'), 'image/jpeg', `${route}: card type`);
+  const card = Buffer.from(await cardResponse.arrayBuffer());
+  assert.ok(card.length < 300_000, `${route}: card under 300 KB for WhatsApp`);
+  assert.deepEqual(jpegSize(card), [1200, 630], `${route}: card is 1200x630`);
+  assert.ok(fullText.includes(`URL: https://cseed.co${route}\n`), `${route}: in llms-full.txt`);
   const json = head.match(
     /<script\b[^>]*type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/,
   )?.[1];

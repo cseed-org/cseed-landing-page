@@ -8,10 +8,11 @@ Canonical origin: `https://cseed.co`. All seven public pages use trailing slashe
 - Journal entries come from Notion: `publicPages()` in the same file adds `/journal/` and each entry once there is at least one. Until then `/journal/` is `noindex` and stays out of the sitemap.
 - Use `cseed` for the homepage title and `cseed | page name` elsewhere, including social titles. Keep descriptions unique and program links pointed at their pages.
 - `src/components/core/SEO.astro` renders canonical, indexing, social, and JSON-LD metadata in initial HTML. Keep schema consistent with visible, verified content; omit unconfirmed claims and event details.
-- Keep the 192px PNG favicon stable and crawlable alongside the SVG and ICO. Social previews use the community photograph.
+- Keep the 192px PNG favicon stable and crawlable alongside the SVG and ICO.
+- Link previews (Open Graph and X cards) use a 1200x630 JPEG under 300 KB with its size, type, and alt text declared, the one format X, LinkedIn, Facebook, iMessage, Slack, Discord, and WhatsApp all render. `src/pages/images/social/[card].jpg.ts` cuts one per page at build time from the page's `card` photo in `src/data/seo.ts`, a journal entry's cover, or the community photograph. Check a changed card with each platform's preview tool, such as LinkedIn's Post Inspector and Facebook's Sharing Debugger, which also refresh their cached copy.
 - `/sitemap.xml` uses canonical routes and each page's `images` list. Match images to visible content. Add `lastmod` only from reliable content-change dates, never deployment or filesystem timestamps.
 - `/robots.txt` allows search, AI discovery, and user-requested fetches while blocking GPTBot and ClaudeBot training crawlers. Google-Extended remains allowed because it combines Gemini training and grounding. These directives are voluntary, not access controls.
-- `/llms.txt` is an optional reading guide. Neither it nor structured data guarantees indexing, citations, or sitelinks.
+- `/llms.txt` is an optional reading guide. `/llms-full.txt` is the full text of every page in it, journal entries included, rendered from the pages at build time by `src/lib/page-text.ts`; it leaves out navigation, footers, forms, `aria-hidden` decoration, and anything marked `data-llms-skip`, such as the member wall. Neither file nor structured data guarantees indexing, citations, or sitelinks.
 
 ## Launch checklist
 
@@ -31,7 +32,7 @@ Run `npm run check` and `npm run build`; production builds require existing memb
 - Local: start `npm run dev`, then run `npm run check:seo`.
 - Production: run `npm run check:seo -- https://cseed.co`, which also requires the HTTP, `www`, and `public/_redirects` redirects to return 301.
 
-CI checks routes, metadata, JSON-LD, crawler responses, internal links/fragments, sitemap images, favicon dimensions, the legacy bundled-page error, and missing-page 404s without production credentials. Search Console live inspection is still needed to verify actual Google crawler access.
+CI checks routes, metadata, JSON-LD, crawler responses, internal links/fragments, sitemap images, link-preview cards, `/llms-full.txt`, favicon dimensions, the legacy bundled-page error, and missing-page 404s without production credentials. Search Console live inspection is still needed to verify actual Google crawler access.
 
 ## September 2026 audit
 
