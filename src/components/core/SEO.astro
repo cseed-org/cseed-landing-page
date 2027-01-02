@@ -4,6 +4,7 @@ import {
   SOCIAL_PROFILES,
   ORGANIZATION_DESCRIPTION,
   publicPages,
+  socialCard,
   canonicalPath,
 } from '../../data/seo';
 
@@ -17,8 +18,9 @@ const article = page?.article;
 const title = page?.title ?? Astro.props.title ?? 'cseed';
 const description = page?.description ?? Astro.props.description ?? ORGANIZATION_DESCRIPTION;
 const canonical = new URL(path, SITE_URL).href;
-const image = new URL(article?.image ?? '/images/community-wide.webp', SITE_URL).href;
-const imageAlt = article?.image ? article.headline : 'The cseed community gathered together';
+const card = socialCard(path, page);
+const image = new URL(card.image, SITE_URL).href;
+const imageAlt = card.alt;
 const orgId = `${SITE_URL}/#organization`;
 const siteId = `${SITE_URL}/#website`;
 const structuredData = {
@@ -88,7 +90,7 @@ const structuredData = {
             headline: article.headline,
             description,
             datePublished: article.date,
-            image,
+            image: article.image ? new URL(article.image, SITE_URL).href : image,
             inLanguage: 'en-US',
             mainEntityOfPage: { '@id': `${canonical}#webpage` },
             publisher: { '@id': orgId },
@@ -120,7 +122,13 @@ const structuredData = {
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
 <meta property="og:url" content={canonical} />
+<!-- A 1200x630 JPEG with its size and type declared: the format X, LinkedIn, Facebook,
+     iMessage, Slack, Discord, and WhatsApp all render without fetching it first. -->
 <meta property="og:image" content={image} />
+<meta property="og:image:secure_url" content={image} />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content={imageAlt} />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={title} />

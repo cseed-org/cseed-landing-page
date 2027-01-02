@@ -279,11 +279,19 @@ test('images are local and resized; entries have a share image, SEO and a footer
     const info = await sharp(readFileSync(new URL(`.${path}`, dist))).metadata();
     assert.deepEqual([info.format, info.width], ['webp', parseInt(width)]);
   }
-  const share = /property="og:image" content="https:\/\/cseed\.co(\/images\/journal\/[^"]+)"/.exec(
+  // Link previews are cut from the cover as a 1200x630 JPEG; an entry without a cover gets
+  // the community photo, under its own address.
+  const share = /property="og:image" content="https:\/\/cseed\.co(\/images\/social\/[^"]+)"/.exec(
     html,
   );
-  assert.ok(has(`.${share[1]}`), 'the share image exists');
-  assert.match(entryPage('bare-opinion'), /og:image" content="https:\/\/cseed\.co\/images\/comm/);
+  assert.equal(share?.[1], '/images/social/journal-full-opinion.jpg');
+  const card = await sharp(readFileSync(new URL(`.${share[1]}`, dist))).metadata();
+  assert.deepEqual([card.format, card.width, card.height], ['jpeg', 1200, 630]);
+  assert.match(
+    entryPage('bare-opinion'),
+    /og:image" content="https:\/\/cseed\.co\/images\/social\/journal-bare-opinion\.jpg"/,
+  );
+  assert.ok(has('./images/social/journal-bare-opinion.jpg'), 'the fallback card exists');
   assert.match(html, /<title>cseed \| Title of full-opinion<\/title>/);
   assert.match(html, /name="description" content="A summary for the list\."/);
 
@@ -292,6 +300,8 @@ test('images are local and resized; entries have a share image, SEO and a footer
       (node) => node['@type'] === 'BlogPosting',
     );
   assert.deepEqual(posting('full-opinion').author, { '@type': 'Person', name: 'Guest Writer' });
+  // Structured data keeps the full-size cover; only link previews use the card.
+  assert.match(posting('full-opinion').image, /^https:\/\/cseed\.co\/images\/journal\/.+\.webp$/);
   assert.equal(posting('bare-opinion').author, undefined);
   assert.match(posting('full-statement').author['@id'], /organization/);
   assert.match(read('index.html'), /<a[^>]*href="\/journal\/"/);
